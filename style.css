@@ -1565,3 +1565,5 @@ header.top .wrap{gap:10px}
 .mf-pop button[aria-checked="true"]{color:var(--pitch);background:color-mix(in srgb,var(--pitch) 9%,transparent)}
 :root[data-theme="dark"] .mf-btn svg,:root[data-theme="dark"] .mf-pop button[aria-checked="true"]{color:var(--bib)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mf-btn svg,:root:not([data-theme="light"]) .mf-pop button[aria-checked="true"]{color:var(--bib)}}
+
+.q-date.today small{color:var(--bib);font-weight:800;text-transform:uppercase;letter-spacing:.04em}

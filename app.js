@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1794845271";
+const APP_V="1795387437";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -111,7 +111,7 @@ function teamsRow(e){
 }
 function matchRow(e){
   const d=pd(e.date), nowT=new Date().toTimeString().slice(0,5);
-  const isPast=!played(e)&&(e.date<todayISO||(e.date===todayISO&&e.time<=nowT));
+  const isPast=!played(e)&&e.date<todayISO; /* una partita di oggi resta "da giocare" fino a fine giornata */
   const done=played(e)||isPast;
   const st=played(e)?res(e):isPast?"todo":"next";
   const days=Math.round((pd(e.date)-pd(todayISO))/864e5);
@@ -332,7 +332,8 @@ function render(){
 /* ---------- SQUADRA ---------- */
 function vSquadra(){
   const ev=sorted();
-  const upcoming=ev.filter(e=>e.date>todayISO||(e.date===todayISO&&(e.end||e.time)>=new Date().toTimeString().slice(0,5))).filter(e=>!played(e));
+  /* gli impegni di oggi restano in lista per tutta la giornata, con la scritta "Oggi" */
+  const upcoming=ev.filter(e=>e.date===todayISO||(e.date>todayISO&&!played(e)));
   const results=ev.filter(played).reverse();
   const nx=upcoming[0];
   let hero="";
@@ -414,7 +415,7 @@ function heroCard(e,tappable,full){
       <div class="kicker">${esc(S.categoria)} · ${isM?(e.home?"Partita in casa":"Partita in trasferta"):"Allenamento"}</div>
       ${isM?teamsRow(e):`<div class="match">Allenamento</div>`}
       <div class="meta"><span>${esc(dayLabel(e.date))}, ore ${esc(e.time)}${e.end?"–"+esc(e.end):""}</span>${(tappable||full)&&e.place?`<span>${esc(e.place)}</span>`:""}${(tappable||full)&&e.note?`<span>${esc(e.note)}</span>`:""}</div>
-      <div class="countdown">${played(e)?"Finale":(days<0||(days===0&&e.time<=new Date().toTimeString().slice(0,5)))?"Conclusa":days===0?"Oggi":days===1?"Domani":"Tra "+days+" giorni"}</div>
+      <div class="countdown">${days===0?(played(e)?"Oggi · finale":"Oggi"):played(e)?"Finale":days<0?"Conclusa":days===1?"Domani":"Tra "+days+" giorni"}</div>
     </div>`;
 }
 function openEvent(id,fromEl){
@@ -858,7 +859,7 @@ function queue(list){
   return `<div class="queue">${list.map((e,k)=>{const d=pd(e.date);const isM=e.type==="partita";
     const tag="button";
     return `<${tag} class="qitem row-btn" style="--k:${k}" data-open="${e.id}">
-      <div class="q-date"><b>${d.getDate()}</b><small>${GG[d.getDay()]}</small></div>
+      <div class="q-date ${e.date===todayISO?"today":""}"><b>${d.getDate()}</b><small>${e.date===todayISO?"Oggi":GG[d.getDay()]}</small></div>
       <div class="q-main">${isM?`<div class="q-title">${crestImg(e.opponent,false,"sm")}<span>vs ${esc(e.opponent)}</span></div>`:`<div class="q-title"><span>Allenamento</span></div>`}
         <div class="q-sub">ore ${esc(e.time)}${e.end?"–"+esc(e.end):""}${isM?` · ${e.home?"in casa":"trasferta"}`:""}</div></div>
       <span class="tag ${isM?"p":""}">${isM?"Partita":"Allen."}</span></${tag}>`}).join("")}</div>`;
@@ -922,7 +923,7 @@ addEventListener("scroll",()=>{if($("#mfPop"))closeMf()},{passive:true});
 function vPartite(){
   const ms=sorted().filter(e=>e.type==="partita");
   const nowT=new Date().toTimeString().slice(0,5);
-  const past=e=>e.date<todayISO||(e.date===todayISO&&e.time<=nowT);
+  const past=e=>e.date<todayISO;
   const todo=ms.filter(e=>!played(e)&&!past(e)), done=ms.filter(e=>played(e)||past(e)).reverse();
   const add=canEdit?'<button class="btn small primary addbtn" data-add="match">+ Partita</button>':"";
   const tally=k=>done.filter(e=>played(e)&&res(e)===k).length;
