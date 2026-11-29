@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1795974894";
+const APP_V="1795975023";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -662,7 +662,18 @@ function convSplit(e){const nc=new Set(e.nc||[]),all=S.players.slice().sort(bySu
 function convToggle(e,pid){const s=new Set(e.nc||[]);s.has(pid)?s.delete(pid):s.add(pid);const l=[...s].filter(id=>S.players.some(p=>p.id===id));if(l.length)e.nc=l;else delete e.nc;dirty=true;ncPurge(e);return !s.has(pid)}
 /* chi non è convocato esce da tutti i tempi della formazione di quella partita (il suo posto resta libero) */
 function ncPurge(e){const t=e&&(S.tactics||{})[e.id];if(!t||!e.nc||!e.nc.length)return false;const nc=new Set(e.nc);let ch=false;
-  (t.periods||[t]).forEach(P=>(P.slots||[]).forEach(sl=>{if(sl.pid&&nc.has(sl.pid)){sl.pid=null;ch=true}}));
+  const PS=t.periods||[t];
+  /* quante volte ciascuno è già in campo nella partita: a parità si sceglie chi gioca meno */
+  const used=id=>PS.reduce((n,P)=>n+((P.slots||[]).some(x=>x.pid===id)?1:0),0);
+  PS.forEach(P=>(P.slots||[]).forEach((sl,i)=>{if(!sl.pid||!nc.has(sl.pid))return;sl.pid=null;ch=true;
+    /* il posto si riempie: 1) chi ha quel ruolo, 2) chi ce l'ha come seconda scelta, 3) uno dello stesso reparto */
+    const k=(SLOTPOS[P.module]||[])[i];if(!k)return;
+    const on=new Set(P.slots.map(x=>x.pid).filter(Boolean));
+    const rep=Object.keys(ROLEPOS).find(r=>ROLEPOS[r].includes(k));
+    const pool=S.players.filter(p=>!nc.has(p.id)&&!on.has(p.id)&&((k==="POR")===(p.role==="Portiere")));
+    const rank=p=>{const f=fit(p,k);return f===2?0:f===1?1:(p.role===rep||p.role2===rep)?2:9};
+    const best=pool.map(p=>({p,r:rank(p),u:used(p.id)})).filter(x=>x.r<9).sort((a,b)=>a.r-b.r||a.u-b.u||bySur(a.p,b.p))[0];
+    if(best)sl.pid=best.p.id}));
   if(t.cap&&nc.has(t.cap)){delete t.cap;ch=true}if(t.vice&&nc.has(t.vice)){delete t.vice;ch=true}
   if(ch)dirty=true;return ch}
 function convCount(c){return `${c.yes.length}<i>/${c.all.length}</i>`}
