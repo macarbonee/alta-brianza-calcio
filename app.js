@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1795977703";
+const APP_V="1795977840";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -773,16 +773,16 @@ async function convCanvas(e){
   const [bg,opp,us]=await Promise.all([loadImg(MATCHBG),loadImg(logoOf(e.opponent)),loadImg((S.logos||{})[S.team]||LOGO)]);
   g.fillStyle="#fff";g.fillRect(0,0,W,H);
   /* intestazione blu con foto in trasparenza e taglio diagonale */
-  const hh=M(80),gr=g.createLinearGradient(0,0,W*.55,hh*1.6);gr.addColorStop(0,"#2747bd");gr.addColorStop(.55,"#13286e");gr.addColorStop(1,"#0b1854");
+  const hh=M(88),gr=g.createLinearGradient(0,0,W*.55,hh*1.6);gr.addColorStop(0,"#2747bd");gr.addColorStop(.55,"#13286e");gr.addColorStop(1,"#0b1854");
   g.fillStyle=gr;g.fillRect(0,0,W,hh);
   if(bg){g.save();g.beginPath();g.rect(0,0,W,hh);g.clip();g.globalAlpha=.22;g.globalCompositeOperation="luminosity";const k=Math.max(W/bg.width,hh/bg.height);
     g.drawImage(bg,(W-bg.width*k)/2,(hh-bg.height*k)/2,bg.width*k,bg.height*k);g.restore()}
-  g.fillStyle="#fff";g.beginPath();g.moveTo(0,hh+1);g.lineTo(W,M(71));g.lineTo(W,hh+1);g.closePath();g.fill();
+  g.fillStyle="#fff";g.beginPath();g.moveTo(0,hh+1);g.lineTo(W,M(79));g.lineTo(W,hh+1);g.closePath();g.fill();
   const giornata=e.note&&/^Giornata/i.test(e.note)?e.note:"";
   txt([S.categoria,giornata].filter(Boolean).join(" · ").toUpperCase(),M(14),M(17),F(700,10),"#f1d39c",{ls:M(.85)});
   txt("Convocazioni",M(13.6),M(31),F(800,34),"#fff",{ls:-M(.24)});
   g.globalAlpha=.88;txt(matchTitle(e),M(14),M(38.5),F(600,11),"#fff");g.globalAlpha=1;
-  const crest=(img,cx,name)=>{const h=M(30),cy=M(58);g.save();g.shadowColor="rgba(0,0,0,.35)";g.shadowBlur=M(4);g.shadowOffsetY=M(2);
+  const crest=(img,cx,name)=>{const h=M(32),cy=M(61);g.save();g.shadowColor="rgba(0,0,0,.35)";g.shadowBlur=M(4);g.shadowOffsetY=M(2);
     if(img){const w=h*img.width/img.height;g.drawImage(img,cx-w/2,cy-h/2,w,h)}
     else{g.fillStyle="rgba(255,255,255,.14)";g.beginPath();g.arc(cx,cy,h/2.2,0,7);g.fill();g.shadowColor="transparent";
       txt(String(name||"?").split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase(),cx,cy,F(800,20),"#fff",{al:"center",bl:"middle"})}
@@ -795,21 +795,21 @@ async function convCanvas(e){
   txt(GGF[d.getDay()].toUpperCase(),M(196),M(17),F(700,10),"#f1d39c",{al:"right",ls:M(.85)});
   txt(`${d.getDate()} ${MESI[d.getMonth()]}`,M(196),M(28),F(800,20),"#fff",{al:"right"});
   /* due riquadri: ritrovo (un'ora prima) e dove, con più spazio all'indirizzo */
-  const cy0=M(85),ch=M(34),rw=56,dw=182-rw-4;
+  const cy0=M(93),ch=M(34),rw=56,dw=182-rw-4;
   const box=(x,w,hl)=>{g.save();rr(M(x),cy0,M(w),ch,M(5));
     if(hl){const gg=g.createLinearGradient(M(x),cy0,M(x+w),cy0+ch);gg.addColorStop(0,"#c9a46a");gg.addColorStop(1,"#a8833f");g.fillStyle=gg;g.fill()}
     else{g.fillStyle="#f1f3f7";g.fill();g.strokeStyle=line;g.lineWidth=M(.3);g.stroke()}g.restore()};
-  const lab=(t,x,c)=>txt(t.toUpperCase(),M(x),M(85+6.6),F(700,7.5),c,{ls:M(.37)});
+  const lab=(t,x,c)=>txt(t.toUpperCase(),M(x),M(93+6.6),F(700,7.5),c,{ls:M(.37)});
   box(14,rw,true);lab("Ritrovo",18.5,"rgba(255,255,255,.85)");
   const [hh0,mm0]=String(e.time||"").split(":").map(Number);let rit="";
   if(!isNaN(hh0)){const t=(hh0*60+(mm0||0)-60+1440)%1440;rit=`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
-  txt(rit?"Ore "+rit:"—",M(18.5),M(85+19),F(800,26),"#fff",{bl:"middle",ls:-M(.1)});
-  g.globalAlpha=.85;txt(`Calcio d'inizio ${e.time||""}`,M(18.5),M(85+29),F(600,9),"#fff");g.globalAlpha=1;
+  txt(rit?"Ore "+rit:"—",M(18.5),M(93+19),F(800,26),"#fff",{bl:"middle",ls:-M(.1)});
+  g.globalAlpha=.85;txt(`Calcio d'inizio ${e.time||""}`,M(18.5),M(93+29),F(600,9),"#fff");g.globalAlpha=1;
   const dx=14+rw+4;box(dx,dw);lab(e.home?"Dove · in casa":"Dove · trasferta",dx+4.5,mute);
   const pl=String(e.place||"").trim(),ci=pl.indexOf(","),pn=ci>0?pl.slice(0,ci):pl,pa=ci>0?pl.slice(ci+1).trim():"";
   const tx=dx+4.5,tw=dw-9;
   const nl=wrap(pn||"Da definire",F(800,16),M(tw),pa?1:2),al=pa?wrap(pa,F(700,13.5),M(tw-7.5),2):[];
-  const bh=nl.length*6.6+al.length*5.8,y1=85+9+(25-bh)/2+5; /* blocco centrato nel riquadro */
+  const bh=nl.length*6.6+al.length*5.8,y1=93+9+(25-bh)/2+5; /* blocco centrato nel riquadro */
   nl.forEach((l,i)=>txt(l,M(tx),M(y1+i*6.6),F(800,16),ink));
   if(al.length){ /* indirizzo con il segnaposto, grande e ben leggibile */
     const py=y1+nl.length*6.6+0.6;
@@ -818,11 +818,11 @@ async function convCanvas(e){
     al.forEach((l,i)=>txt(l,M(tx+7.5),M(py+i*5.8),F(700,13.5),"#2747bd"))}
   /* elenco convocati in due colonne */
   const yes=convSplit(e).yes;
-  txt("Convocati",M(14),M(130),F(800,17),ink);
-  txt(`${yes.length} giocatori`,M(196),M(130),F(600,10),mute,{al:"right"});
-  g.fillStyle=ink;g.fillRect(M(14),M(132.5),M(182),M(.6));
-  const rows=Math.ceil(yes.length/2)||1,rh=Math.min(14.6,(268-136)/rows),colW=(182-10)/2;
-  yes.forEach((p,i)=>{const c=i<rows?0:1,r=i%rows,x0=M(14+c*(colW+10)),y0=M(136+r*rh);
+  txt("Convocati",M(14),M(138),F(800,17),ink);
+  txt(`${yes.length} giocatori`,M(196),M(138),F(600,10),mute,{al:"right"});
+  g.fillStyle=ink;g.fillRect(M(14),M(140.5),M(182),M(.6));
+  const rows=Math.ceil(yes.length/2)||1,rh=Math.min(14.6,(268-144)/rows),colW=(182-10)/2;
+  yes.forEach((p,i)=>{const c=i<rows?0:1,r=i%rows,x0=M(14+c*(colW+10)),y0=M(144+r*rh);
     const by=y0+M(rh/2)-M(4);rr(x0,by,M(8),M(8),M(2.2));g.fillStyle="#2747bd";g.fill();
     txt(String(p.num!=null&&p.num!==""?p.num:i+1),x0+M(4),by+M(4.15),F(800,9.5),"#fff",{al:"center",bl:"middle"});
     const n=String(p.name||"").trim(),k=n.indexOf(" "),fn=k<0?"":n.slice(0,k)+" ",sn=(k<0?n:n.slice(k+1)).toUpperCase();
