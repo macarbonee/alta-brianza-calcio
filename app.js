@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1795387437";
+const APP_V="1795974894";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -659,7 +659,12 @@ function editVeo(e,after){
 let cvT=null;
 const TICK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function convSplit(e){const nc=new Set(e.nc||[]),all=S.players.slice().sort(bySur);return {all,yes:all.filter(p=>!nc.has(p.id)),no:all.filter(p=>nc.has(p.id))}}
-function convToggle(e,pid){const s=new Set(e.nc||[]);s.has(pid)?s.delete(pid):s.add(pid);const l=[...s].filter(id=>S.players.some(p=>p.id===id));if(l.length)e.nc=l;else delete e.nc;dirty=true;return !s.has(pid)}
+function convToggle(e,pid){const s=new Set(e.nc||[]);s.has(pid)?s.delete(pid):s.add(pid);const l=[...s].filter(id=>S.players.some(p=>p.id===id));if(l.length)e.nc=l;else delete e.nc;dirty=true;ncPurge(e);return !s.has(pid)}
+/* chi non è convocato esce da tutti i tempi della formazione di quella partita (il suo posto resta libero) */
+function ncPurge(e){const t=e&&(S.tactics||{})[e.id];if(!t||!e.nc||!e.nc.length)return false;const nc=new Set(e.nc);let ch=false;
+  (t.periods||[t]).forEach(P=>(P.slots||[]).forEach(sl=>{if(sl.pid&&nc.has(sl.pid)){sl.pid=null;ch=true}}));
+  if(t.cap&&nc.has(t.cap)){delete t.cap;ch=true}if(t.vice&&nc.has(t.vice)){delete t.vice;ch=true}
+  if(ch)dirty=true;return ch}
 function convCount(c){return `${c.yes.length}<i>/${c.all.length}</i>`}
 function convView(e){const c=convSplit(e);if(!c.all.length)return "";
   return `<div class="card cv-card"><div class="cv-h"><span>Convocati</span><b>${convCount(c)}</b></div>
@@ -1067,6 +1072,7 @@ function futureMatches(){const nowT=new Date().toTimeString().slice(0,5);
 function tacOf(mid,upto){ensureTactic();S.tactics=S.tactics||{};let t=S.tactics[mid];
   if(!t)t=S.tactics[mid]={periods:[{module:S.tactic.module,slots:clone(S.tactic.slots)}],note:""};
   else if(!t.periods)t=S.tactics[mid]={periods:[{module:t.module,slots:t.slots}],note:t.note||""};
+  ncPurge(S.events.find(x=>x.id===mid));
   for(let i=1;i<=(upto||0);i++)if(!t.periods[i])t.periods[i]=clone(t.periods[i-1]);
   return t}
 function getT(){return tacOf(tMatch,tPer).periods[tPer]}
@@ -1107,7 +1113,8 @@ function vTattica(){
       <span class="mc-t"><b>${esc(e.opponent)}</b><small>${i===0?"Prossima · ":""}${GG[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</small></span></button>`}).join("")}</div>`;
   const onField=new Set(T.slots.map(x=>x.pid).filter(Boolean));
   const filled=T.slots.filter(x=>x.pid&&S.players.some(p=>p.id===x.pid)).length;
-  const bench=S.players.filter(p=>!onField.has(p.id)).sort((a,b)=>ROLES.indexOf(a.role)-ROLES.indexOf(b.role)||a.num-b.num);
+  const ncs=new Set(M.nc||[]);
+  const bench=S.players.filter(p=>!onField.has(p.id)&&!ncs.has(p.id)).sort((a,b)=>ROLES.indexOf(a.role)-ROLES.indexOf(b.role)||a.num-b.num);
   const d=pd(M.date);
   const hero=`<div class="thero">
       ${MATCHBG?`<div class="th-bg" style="background-image:url('${MATCHBG}')"></div>`:""}
