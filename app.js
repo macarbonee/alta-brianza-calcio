@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1795976466";
+const APP_V="1795977287";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -729,9 +729,9 @@ function openConv(id,fromEl){
     ov.innerHTML=`${canEdit?`<button class="evo-edit ${edit?"on":""}" id="cv_mode">${edit?"Fine":"Modifica"}</button>`:""}<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="evo-in" role="dialog" aria-modal="true" aria-label="Convocazioni">
       <div class="cv-top">${crestImg(e.opponent,false)}<div><small>Convocazioni</small><b>vs ${esc(e.opponent)}</b><span>${esc(dayLabel(e.date))}, ore ${esc(e.time)} · ${e.home?"in casa":"in trasferta"}</span></div></div>
       ${edit?convEditHTML(e):convView(e)}
-      <div class="evo-act">${edit?'<button class="btn primary" id="cv_done">Fatto</button>':'<button class="btn" id="cv_close">Chiudi</button>'}</div></div>`;
+      <div class="evo-act">${edit?'<button class="btn primary" id="cv_done">Fatto</button>':'<button class="btn" id="cv_close">Chiudi</button>'+(convSplit(e).yes.length?'<button class="btn primary cv-pdf" id="cv_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>Crea PDF</span></button>':'')}</div></div>`;
     if(!first)ov.classList.add("static");
-    q(".evo-back").onclick=close;const c=q("#cv_close");if(c)c.onclick=close;
+    q(".evo-back").onclick=close;const c=q("#cv_close");if(c)c.onclick=close;const pb=q("#cv_pdf");if(pb)pb.onclick=()=>{autosave();openConvPdf(e,pb)};
     /* cambio tra elenco e spunte: la scheda fa un piccolo rimbalzo e le righe rientrano a cascata */
     const tog=()=>{edit=!edit;ov.scrollTop=0;draw();if(red)return;
       const card=q(".cv-card");if(card)card.animate([{transform:"scale(.96)",opacity:.5},{transform:"none",opacity:1}],{duration:420,easing:E});
@@ -741,6 +741,109 @@ function openConv(id,fromEl){
   draw(true);enter();
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
 }
+/* ---------- PDF CONVOCAZIONI (disegnato su canvas, nessuna libreria esterna) ---------- */
+const GGF=["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
+function pdfFromJpeg(jpg,w,h){ /* PDF A4 di una pagina con dentro l'immagine JPEG */
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const put=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);len+=b.length};
+  const W=595.28,H=841.89,cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+  put("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const obj=(n,s)=>{offs[n]=len;put(`${n} 0 obj\n${s}\nendobj\n`)};
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`);
+  obj(4,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  offs[5]=len;put(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);put(jpg);put("\nendstream\nendobj\n");
+  const x=len;put("xref\n0 6\n0000000000 65535 f \n"+[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,"0")+" 00000 n \n").join(""));
+  put(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts,{type:"application/pdf"})}
+function loadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+async function convCanvas(e){
+  try{await Promise.all(["400","600","700","800"].map(w=>document.fonts.load(`${w} 20px Sora`)))}catch(_){}
+  const s=7.88,W=Math.round(210*s),H=Math.round(297*s); /* circa 200 dpi */
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
+  const F=(w,pt)=>`${w} ${pt*0.3528*s}px Sora, system-ui, sans-serif`, M=v=>v*s;
+  const txt=(t,x,y,font,col,o={})=>{g.font=font;g.fillStyle=col;g.textAlign=o.al||"left";g.textBaseline=o.bl||"alphabetic";
+    if("letterSpacing" in g)g.letterSpacing=o.ls?(o.ls+"px"):"0px";g.fillText(t,x,y);if("letterSpacing" in g)g.letterSpacing="0px"};
+  const wrap=(t,font,maxW,n)=>{g.font=font;const w=String(t).split(/\s+/),L=[];let cur="";
+    w.forEach(x=>{const tr=cur?cur+" "+x:x;if(g.measureText(tr).width>maxW&&cur){L.push(cur);cur=x}else cur=tr});if(cur)L.push(cur);
+    if(L.length>n){L.length=n;let l=L[n-1];while(l&&g.measureText(l+"…").width>maxW)l=l.slice(0,-1);L[n-1]=l+"…"}return L};
+  const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h)};
+  const ink="#0e1838",mute="#59637f",line="#e2e6ee";
+  const [bg,opp,us]=await Promise.all([loadImg(MATCHBG),loadImg(logoOf(e.opponent)),loadImg((S.logos||{})[S.team]||LOGO)]);
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);
+  /* intestazione blu con foto in trasparenza e taglio diagonale */
+  const hh=M(80),gr=g.createLinearGradient(0,0,W*.55,hh*1.6);gr.addColorStop(0,"#2747bd");gr.addColorStop(.55,"#13286e");gr.addColorStop(1,"#0b1854");
+  g.fillStyle=gr;g.fillRect(0,0,W,hh);
+  if(bg){g.save();g.beginPath();g.rect(0,0,W,hh);g.clip();g.globalAlpha=.22;g.globalCompositeOperation="luminosity";const k=Math.max(W/bg.width,hh/bg.height);
+    g.drawImage(bg,(W-bg.width*k)/2,(hh-bg.height*k)/2,bg.width*k,bg.height*k);g.restore()}
+  g.fillStyle="#fff";g.beginPath();g.moveTo(0,hh+1);g.lineTo(W,M(71));g.lineTo(W,hh+1);g.closePath();g.fill();
+  const giornata=e.note&&/^Giornata/i.test(e.note)?e.note:"";
+  txt([S.categoria,giornata].filter(Boolean).join(" · ").toUpperCase(),M(14),M(17),F(700,10),"#f1d39c",{ls:M(.85)});
+  txt("Convocazioni",M(13.6),M(31),F(800,34),"#fff",{ls:-M(.24)});
+  g.globalAlpha=.88;txt(matchTitle(e),M(14),M(38.5),F(600,11),"#fff");g.globalAlpha=1;
+  const crest=(img,cx,name)=>{const h=M(30),cy=M(58);g.save();g.shadowColor="rgba(0,0,0,.35)";g.shadowBlur=M(4);g.shadowOffsetY=M(2);
+    if(img){const w=h*img.width/img.height;g.drawImage(img,cx-w/2,cy-h/2,w,h)}
+    else{g.fillStyle="rgba(255,255,255,.14)";g.beginPath();g.arc(cx,cy,h/2.2,0,7);g.fill();g.shadowColor="transparent";
+      txt(String(name||"?").split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase(),cx,cy,F(800,20),"#fff",{al:"center",bl:"middle"})}
+    g.restore()};
+  const L=e.home?us:opp,R=e.home?opp:us;crest(L,M(52),e.home?S.team:e.opponent);crest(R,M(158),e.home?e.opponent:S.team);
+  g.globalAlpha=.75;txt("VS",M(105),M(53),F(800,13),"#fff",{al:"center",ls:M(.45)});g.globalAlpha=1;
+  txt(e.time||"",M(105),M(65),F(800,24),"#fff",{al:"center"});
+  /* tre riquadri: quando, ritrovo (un'ora prima), dove */
+  const cw=(182-8)/3,cy0=M(85),ch=M(29);
+  const card=(i,hl)=>{const x=M(14+i*(cw+4));g.save();rr(x,cy0,M(cw),ch,M(5));
+    if(hl){const gg=g.createLinearGradient(x,cy0,x+M(cw),cy0+ch);gg.addColorStop(0,"#c9a46a");gg.addColorStop(1,"#a8833f");g.fillStyle=gg;g.fill()}
+    else{g.fillStyle="#f1f3f7";g.fill();g.strokeStyle=line;g.lineWidth=M(.3);g.stroke()}g.restore();return x+M(4.5)};
+  const lab=(t,x,c)=>txt(t.toUpperCase(),x,M(85+4+2.6),F(700,7.5),c,{ls:M(.37)});
+  const d=pd(e.date);let x=card(0);lab("Quando",x,mute);
+  txt(`${GGF[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()]}`,x,M(85+12.5),F(700,12),ink);
+  txt(`Calcio d'inizio ore ${e.time||""}`,x,M(85+18),F(400,9),mute);
+  x=card(1,true);lab("Ritrovo",x,"rgba(255,255,255,.85)");
+  const [hh0,mm0]=String(e.time||"").split(":").map(Number);let rit="";
+  if(!isNaN(hh0)){const t=(hh0*60+(mm0||0)-60+1440)%1440;rit=`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
+  txt(rit?"Ore "+rit:"—",x,M(85+19.5),F(800,26),"#fff",{bl:"middle",ls:-M(.1)});
+  x=card(2);lab("Dove",x,mute);
+  const pl=String(e.place||"").trim(),ci=pl.indexOf(","),pn=ci>0?pl.slice(0,ci):pl,pa=ci>0?pl.slice(ci+1).trim():"";
+  const pls=wrap(pn||"Da definire",F(700,12),M(cw-9),2);pls.forEach((l,i)=>txt(l,x,M(85+12.5+i*5.3),F(700,12),ink));
+  wrap([pa,e.home?"in casa":"trasferta"].filter(Boolean).join(" · "),F(400,9),M(cw-9),1).forEach(l=>txt(l,x,M(85+12.5+pls.length*5.3+0.5),F(400,9),mute));
+  /* elenco convocati in due colonne */
+  const yes=convSplit(e).yes;
+  txt("Convocati",M(14),M(125),F(800,17),ink);
+  txt(`${yes.length} giocatori`,M(196),M(125),F(600,10),mute,{al:"right"});
+  g.fillStyle=ink;g.fillRect(M(14),M(127.5),M(182),M(.6));
+  const rows=Math.ceil(yes.length/2)||1,rh=Math.min(14.6,(266-131)/rows),colW=(182-10)/2;
+  yes.forEach((p,i)=>{const c=i<rows?0:1,r=i%rows,x0=M(14+c*(colW+10)),y0=M(131+r*rh);
+    const by=y0+M(rh/2)-M(4);rr(x0,by,M(8),M(8),M(2.2));g.fillStyle="#2747bd";g.fill();
+    txt(String(p.num!=null&&p.num!==""?p.num:i+1),x0+M(4),by+M(4.15),F(800,9.5),"#fff",{al:"center",bl:"middle"});
+    const n=String(p.name||"").trim(),k=n.indexOf(" "),fn=k<0?"":n.slice(0,k)+" ",sn=(k<0?n:n.slice(k+1)).toUpperCase();
+    g.font=F(400,11.5);const fw=g.measureText(fn).width;txt(fn,x0+M(11.5),y0+M(rh/2),F(400,11.5),ink,{bl:"middle"});
+    txt(sn,x0+M(11.5)+fw,y0+M(rh/2),F(800,11.5),ink,{bl:"middle"});
+    g.fillStyle=line;g.fillRect(x0,y0+M(rh)-M(.3),M(colW),M(.3))});
+  /* piè di pagina con i mister */
+  g.fillStyle=line;g.fillRect(M(14),M(272),M(182),M(.3));
+  txt("I mister",M(14),M(280),F(400,9),mute);
+  txt((S.staff||[]).join(" · "),M(14),M(284.5),F(700,9),ink);
+  if(us){const h=M(11),w=h*us.width/us.height;g.drawImage(us,M(196)-w,M(277.5),w,h)}
+  return cv}
+async function convPdf(e){
+  const cv=await convCanvas(e);
+  const jb=await new Promise(r=>cv.toBlob(r,"image/jpeg",.9)),jpg=new Uint8Array(await jb.arrayBuffer());
+  return {cv,pdf:pdfFromJpeg(jpg,cv.width,cv.height),name:"Convocazioni-"+String(e.opponent||"partita").replace(/[^\wÀ-ÿ]+/g,"-").replace(/^-|-$/g,"")+".pdf"}}
+function openConvPdf(e,btn){
+  if(btn){btn.disabled=true;btn.dataset.l=btn.innerHTML;btn.textContent="Creo il PDF…"}
+  convPdf(e).then(({cv,pdf,name})=>{
+    if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}
+    const file=new File([pdf],name,{type:"application/pdf"}),url=cv.toDataURL("image/jpeg",.7);
+    const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+    sheet(`<h3>PDF convocazioni</h3><p class="ev-sub">Controlla l'anteprima e mandalo nel gruppo dei genitori.</p>
+      <img class="cvp-img" src="${url}" alt="Anteprima del PDF delle convocazioni">
+      <div class="sheet-actions"><span></span><div><button class="btn" id="cvp_x">Chiudi</button><button class="btn primary" id="cvp_go">${canShare?"Condividi":"Scarica"}</button></div></div>`,bg=>{bg.style.zIndex=60;
+      bg.querySelector("#cvp_x").onclick=closeSheet;
+      bg.querySelector("#cvp_go").onclick=()=>{
+        if(canShare){navigator.share({files:[file],title:name.replace(/\.pdf$/,"")}).catch(()=>{});return}
+        const a=document.createElement("a"),u=URL.createObjectURL(pdf);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}})
+  }).catch(err=>{console.error(err);if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}toast("Non sono riuscito a creare il PDF")})}
 /* ---------- SCHEDA PARTITA GIOCATA ---------- */
 let mMenuNew=false, mEdit=false, mOpen=null, mMenu=false, mScoreEdit=false, mPick=null, mNew=null, mPickNew=false, mSeNew=false;
 const NT=4;
