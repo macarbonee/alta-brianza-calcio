@@ -1567,3 +1567,8 @@ header.top .wrap{gap:10px}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mf-btn svg,:root:not([data-theme="light"]) .mf-pop button[aria-checked="true"]{color:var(--bib)}}
 
 .q-date.today small{color:var(--bib);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+
+.m-info{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 16px;border-radius:16px;font:700 15px var(--f-ui);color:var(--pitch);background:var(--surface);border:1px solid var(--card-border)}
+.m-info:active{transform:scale(.97)}
+:root[data-theme="dark"] .m-info{color:var(--bib)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .m-info{color:var(--bib)}}

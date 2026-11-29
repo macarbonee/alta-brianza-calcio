@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1795975023";
+const APP_V="1795976466";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -771,7 +771,7 @@ function matchSheetHTML(e){
       ${picker}</div>`};
   const editBtn=canEdit?`<button class="evo-edit ${mEdit?"on":""}" id="m_mode">${mEdit?"Fine":"Modifica"}</button>`:"";
   return `${editBtn}<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="evo-in mso" role="dialog" aria-modal="true">
-    <div class="mpres-wrap">${heroCard(e,false).replace('class="next ','class="next mpres ')}
+    <div class="mpres-wrap">${heroCard(e,false,true).replace('class="next ','class="next mpres ')}
       ${can&&mMenu&&!mScoreEdit?`<div class="mmenu ${mMenuNew?"opening":""}"><button class="btn primary" id="m_edit">Modifica risultato</button></div>`:""}
       ${can&&!mMenu&&!mScoreEdit?`<div class="mhint">Tocca la partita per modificare il risultato</div>`:""}
     </div>
@@ -779,6 +779,7 @@ function matchSheetHTML(e){
     <div class="card pers"><div class="pers-h"><span>Tempi</span><small>${esc(Hn)} – ${esc(An)}</small></div>${P.map(per).join("")}</div>
     ${can?convEditHTML(e):convView(e)}
     ${veoCard(e)}
+    ${can?`<button class="btn m-info" id="m_info"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Modifica data, orario e luogo</span></button>`:""}
     ${can?`<button class="btn danger m-del" id="m_del"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg><span>Elimina partita</span></button>`:""}
     <div class="evo-act">${dirty&&canEdit?`<button class="btn bib" id="m_save">${saving?"Salvo…":"Salva"}</button>`:""}<button class="btn" id="m_close">Chiudi</button></div>
   </div>`;
@@ -823,6 +824,11 @@ function drawMatch(){
   const q=sel=>ov.querySelector(sel);
   q("#m_close").onclick=closeMatch;q(".evo-back").onclick=closeMatch;
   const ve=q("#veoEdit");if(ve)ve.onclick=ev=>{ev.preventDefault();editVeo(e,()=>{if(mOpen===e.id){ov.dataset.drawn="";drawMatch()}})};
+  /* data, orario e luogo si cambiano anche dopo la partita: si apre il pannello dell'impegno sopra la scheda */
+  const mi=q("#m_info");if(mi)mi.onclick=()=>{editEvent(e.id);const bg=$("#sheetbg");if(!bg)return;bg.style.zIndex=60;
+    const mo=new MutationObserver(()=>{if(bg.isConnected&&bg.id)return;mo.disconnect();
+      setTimeout(()=>{if(mOpen!==e.id)return;if(!S.events.some(x=>x.id===e.id)){closeMatch();return}ov.dataset.drawn="";drawMatch()},300)});
+    mo.observe(document.body,{childList:true});mo.observe(bg,{attributes:true,attributeFilter:["id"]})};
   /* elimina: primo tocco chiede conferma, secondo elimina; dopo 4 secondi la richiesta si annulla */
   const md=q("#m_del");if(md)md.onclick=()=>{
     if(!md.dataset.c){md.dataset.c=1;md.classList.add("arm");md.querySelector("span").textContent="Tocca di nuovo per eliminare";clearTimeout(md._t);
