@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1795977894";
+const APP_V="1795978009";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -817,7 +817,8 @@ async function convCanvas(e){
     g.stroke(new Path2D("M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"));g.beginPath();g.arc(12,9.5,2.5,0,7);g.stroke();g.restore();
     al.forEach((l,i)=>txt(l,M(tx+7.5),M(py+i*5.8),F(700,13.5),"#2747bd"))}
   /* elenco convocati in due colonne */
-  const yes=convSplit(e).yes;
+  const nk=p=>{const n=parseInt(p.num,10);return isNaN(n)?999:n};
+  const yes=convSplit(e).yes.slice().sort((a,b)=>nk(a)-nk(b)||bySur(a,b)); /* in ordine di numero di maglia */
   txt("Convocati",M(14),M(146),F(800,17),ink);
   txt(`${yes.length} giocatori`,M(196),M(146),F(600,10),mute,{al:"right"});
   g.fillStyle=ink;g.fillRect(M(14),M(148.5),M(182),M(.6));
