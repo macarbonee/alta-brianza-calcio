@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796039732";
+const APP_V="1796040057";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1190,7 +1190,7 @@ const MODULI={ /* calcio a 9: portiere + 8. y = distanza dalla nostra porta (0-1
  "2-3-3":[[50,7],[30,25],[70,25],[16,48],[50,46],[84,48],[16,72],[50,76],[84,72]],
  "3-4-1":[[50,7],[20,26],[50,24],[80,26],[12,50],[37,48],[63,48],[88,50],[50,76]],
  "2-4-2":[[50,7],[30,25],[70,25],[12,50],[37,48],[63,48],[88,50],[35,74],[65,74]]};
-let tSel=null, tMatch=null, tPer=0, tEdit=false, tLastTap=0, tCapMode=null;
+let tFirst=true, tSel=null, tMatch=null, tPer=0, tEdit=false, tLastTap=0, tCapMode=null;
 const tHist={};
 try{Object.assign(tHist,JSON.parse(sessionStorage.getItem("abd-thist")||"{}"))}catch(_){}
 function saveHist(){try{sessionStorage.setItem("abd-thist",JSON.stringify(tHist))}catch(_){}}
@@ -1198,6 +1198,9 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const reducedM=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function futureMatches(){const nowT=new Date().toTimeString().slice(0,5);
   return sorted().filter(e=>e.type==="partita"&&!played(e)&&(e.date>todayISO||(e.date===todayISO&&e.time>nowT)))}
+/* partite in tattica: le precedenti (più vecchie a sinistra) e poi quelle da giocare */
+function tacMatches(){const fm=futureMatches(),f=new Set(fm.map(e=>e.id));
+  const past=sorted().filter(e=>e.type==="partita"&&!f.has(e.id));return {fm,all:[...past,...fm],np:past.length}}
 /* ogni partita ha 4 formazioni, una per tempo; un tempo nuovo parte dalla copia del precedente */
 function tacOf(mid,upto){ensureTactic();S.tactics=S.tactics||{};let t=S.tactics[mid];
   if(!t)t=S.tactics[mid]={periods:[{module:S.tactic.module,slots:clone(S.tactic.slots)}],note:""};
@@ -1232,15 +1235,15 @@ function miniForm(m){const pts=MODULI[m];
   return `<svg class="mf" viewBox="0 0 40 54" aria-hidden="true"><rect x="1" y="1" width="38" height="52" rx="4"/><line x1="1" y1="27" x2="39" y2="27"/><rect x="12" y="45" width="16" height="8"/>
     ${pts.map((p,i)=>`<circle cx="${(p[0]*.38+1).toFixed(1)}" cy="${((100-p[1])*.5+2).toFixed(1)}" r="${i===0?2.6:2.9}" class="${i===0?"g":""}"/>`).join("")}</svg>`}
 function vTattica(){
-  const fm=futureMatches();
+  const TMs=tacMatches(),fm=TMs.all;
   if(!fm.length)return `<section><h2>Tattica</h2><div class="card empty">Nessuna partita in programma. Quando aggiungi le prossime partite, qui potrai preparare la formazione per ognuna.</div></section>`;
-  if(!fm.some(e=>e.id===tMatch))tMatch=fm[0].id;
+  if(!fm.some(e=>e.id===tMatch))tMatch=(TMs.fm[0]||fm[fm.length-1]).id;
   const M=fm.find(e=>e.id===tMatch);
   const TM=tacOf(tMatch,tPer), T=TM.periods[tPer], can=canEdit, ed=can&&tEdit, H=hist();
   const me=S.short||S.team, L=S.logos||{};
-  const chips=`<div class="mbar" id="mbar">${fm.map((e,i)=>{const d=pd(e.date);return `<button class="mchip ${e.id===tMatch?"on":""}" data-tm="${e.id}">
+  const chips=`<div class="mbar" id="mbar">${fm.map((e,i)=>{const d=pd(e.date);return `<button class="mchip ${e.id===tMatch?"on":""}${i<TMs.np?" past":""}" data-tm="${e.id}">
       <span class="mc-crests">${crestImg(e.home?me:e.opponent,e.home,"sm")}${crestImg(e.home?e.opponent:me,!e.home,"sm")}</span>
-      <span class="mc-t"><b>${esc(e.opponent)}</b><small>${i===0?"Prossima · ":""}${GG[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</small></span></button>`}).join("")}</div>`;
+      <span class="mc-t"><b>${esc(e.opponent)}</b><small>${i===TMs.np?"Prossima · ":i<TMs.np?(played(e)?`${e.gf}-${e.ga} · `:"Giocata · "):""}${GG[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</small></span></button>`}).join("")}</div>`;
   const onField=new Set(T.slots.map(x=>x.pid).filter(Boolean));
   const filled=T.slots.filter(x=>x.pid&&S.players.some(p=>p.id===x.pid)).length;
   const ncs=new Set(M.nc||[]);
@@ -1333,7 +1336,8 @@ function histStep(back){const h=hist();const from=back?h.p:h.f,to=back?h.f:h.p;i
   tSel=null;anim="";const sy=window.scrollY;tChanged();render();window.scrollTo(0,sy);flipTok(prev)}
 function bindTattica(){
   if(tab!=="tattica")return;
-  const fm=futureMatches();
+  if(tFirst){tFirst=false;const mb=$("#mbar"),c=mb&&mb.querySelector(".mchip.on");if(c)mb.scrollLeft+=c.getBoundingClientRect().left-mb.getBoundingClientRect().left-(c.previousElementSibling?34:2)}
+  const fm=tacMatches().all;
   document.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{if(b.dataset.tm===tMatch)return;
     const oi=fm.findIndex(e=>e.id===tMatch),ni=fm.findIndex(e=>e.id===b.dataset.tm);
     tSwitch(ni>oi?1:-1,()=>{tMatch=b.dataset.tm;tPer=0})});
@@ -1553,7 +1557,7 @@ function placeGlass(fromX){
 function goTab(t,fromX){
   if(t===tab)return;
   const from=ORDER.indexOf(tab),to=ORDER.indexOf(t);anim=to>from?"a-in-l":"a-in-r";
-  pillFromX=fromX??glassX();tab=t;try{history.replaceState(null,"","#"+tab)}catch(_){location.hash=tab}
+  pillFromX=fromX??glassX();if(t==='tattica'&&tab!=='tattica'){tMatch=null;tPer=0;tFirst=true}tab=t;try{history.replaceState(null,"","#"+tab)}catch(_){location.hash=tab}
   render();window.scrollTo(0,0);autosave();
 }
 function bindGlass(){
