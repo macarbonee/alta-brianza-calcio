@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796053732";
+const APP_V="1796055567";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -11,7 +11,13 @@ const EMPTY={team:"Alta Brianza Tavernerio",short:"Alta Brianza Tavernerio",cate
 function withLogos(d){return Object.assign({},EMPTY,d||{},{logos:LOGOS})}
 function stripLogos(o){const {logos,...r}=o;return r}
 let S=withLogos((()=>{try{return JSON.parse(localStorage.getItem("ab-cache")||"null")}catch(_){return null}})());
-const ORDER=["squadra","allenamenti","partite","rosa","tattica"];
+const ORDER_ALL=["squadra","allenamenti","partite","rosa","tattica"],ORDER_FAM=["squadra","partite"];
+/* account famiglia (cognome del ragazzo): solo lettura, vede solo i dati pubblici della squadra */
+let FAM=(()=>{try{return localStorage.getItem("ab-fam")==="1"}catch(_){return false}})();
+let ORDER=FAM?ORDER_FAM:ORDER_ALL;document.documentElement.classList.toggle("fam",FAM);
+const FAM_DOM="@famiglia.altabrianza.app";
+function setFam(on){FAM=!!on;document.documentElement.classList.toggle("fam",FAM);ORDER=FAM?ORDER_FAM:ORDER_ALL;try{FAM?localStorage.setItem("ab-fam","1"):localStorage.removeItem("ab-fam")}catch(_){}
+  if(!ORDER.includes(tab))tab="squadra"}
 let anim="", calAnim="", dayAnim=false, pillFromX=null, dayTouched=false, dragJustEnded=false;
 let dirty=false, canEdit=false, editMode=false, art=null, saving=false;
 /* accesso: solo al primo ingresso, poi resta collegato su questo telefono */
@@ -28,25 +34,32 @@ const sessReady=(async()=>{
   if(!SB){return}
   const offlineMode=()=>{/* senza rete: si usa la copia sul telefono, le modifiche partono al ritorno della connessione */
     let id=null;try{id=localStorage.getItem("ab-myid")}catch(_){}
-    if(ABD_ME&&id){MYID=id;art=true;canEdit=true;render()}};
+    if(ABD_ME&&id){MYID=id;art=true;canEdit=!FAM;render()}};
   try{const {data,error}=await SB.auth.getSession();const u=data&&data.session&&data.session.user;
-    if(u){MYID=u.id;try{localStorage.setItem("ab-myid",u.id)}catch(_){}const m=u.user_metadata||{};if(!ABD_ME&&m.first)ABD_ME={first:m.first,last:m.last};onLogged()}
+    if(u){MYID=u.id;try{localStorage.setItem("ab-myid",u.id)}catch(_){}const m=u.user_metadata||{};setFam(String(u.email||"").endsWith(FAM_DOM));
+      if(!ABD_ME)ABD_ME=FAM?famMe(u.email):m.first?{first:m.first,last:m.last}:null;onLogged()}
     else if(ABD_ME&&(!navigator.onLine||error))offlineMode();
     else if(ABD_ME){/* sessione scaduta: si rientra */ABD_ME=null;try{localStorage.removeItem("abd-user")}catch(_){}}
   }catch(_){offlineMode()}
 })();
-async function abdSignIn(first,last,code){
+function famMe(email){const w=String(email||"").split("@")[0].split(".").map(capW).join(" ");return {first:"Famiglia",last:w}}
+async function abdSignIn(words,code){
   if(!SB)throw {msg:"App non ancora collegata al database."};
-  const pw=code.trim().toLowerCase();
-  let r=await SB.auth.signInWithPassword({email:`${slug(first)}.${slug(last)}@altabrianza.app`,password:pw});
-  if(r.error&&/invalid/i.test(r.error.message||"")){const r2=await SB.auth.signInWithPassword({email:`${slug(last)}.${slug(first)}@altabrianza.app`,password:pw});
-    if(!r2.error){r=r2;[first,last]=[last,first]}}
+  const pw=code.trim().toLowerCase(),tries=[];
+  if(words.length>=2){const first=words[0],last=words.slice(1).join(" ");
+    tries.push({email:`${slug(first)}.${slug(last)}@altabrianza.app`,first,last},{email:`${slug(last)}.${slug(first)}@altabrianza.app`,first:last,last:first})}
+  tries.push({email:words.map(slug).join("")+FAM_DOM,fam:true});
+  let r=null,t=null;
+  for(t of tries){r=await SB.auth.signInWithPassword({email:t.email,password:pw});
+    if(!r.error||!/invalid/i.test(r.error.message||""))break}
   if(r.error){const net=!navigator.onLine||/fetch|network/i.test(r.error.message||"");throw {msg:net?"Nessuna connessione: riprova quando sei online.":"Nome o codice non corretti."}}
   const u=r.data.user, m=u.user_metadata||{};MYID=u.id;try{localStorage.setItem("ab-myid",u.id)}catch(_){}
-  const me={first:m.first||capW(first.toLowerCase()),last:(m.last||last).toUpperCase()};
+  setFam(String(u.email||"").endsWith(FAM_DOM));
+  const me=FAM?famMe(u.email):{first:m.first||capW(t.first.toLowerCase()),last:(m.last||t.last).toUpperCase()};
   ABD_ME=me;try{localStorage.setItem("abd-user",JSON.stringify(me))}catch(_){}
   onLogged();await loadData(true).catch(()=>{});return me}
-function onLogged(){art=true;canEdit=true;subscribe();if(isPending()){dirty=true;save().then(ok=>{if(ok)loadData().catch(()=>{})})}else loadData().catch(()=>{});render()}
+function onLogged(){art=true;canEdit=!FAM;subscribe();if(FAM){setPending(false);dirty=false;loadData().catch(()=>{});render();return}
+  if(isPending()){dirty=true;save().then(ok=>{if(ok)loadData().catch(()=>{})})}else loadData().catch(()=>{});render()}
 /* ---------- DATABASE ---------- */
 let REMOTE_AT=null, pendingRemote=null, rtChan=null;
 function cacheS(){try{localStorage.setItem("ab-cache",JSON.stringify(stripLogos(S)))}catch(_){}}
@@ -56,7 +69,7 @@ function isPending(){try{return localStorage.getItem("ab-pending")==="1"}catch(_
 function idleUI(){const a=document.activeElement;return !dirty&&!saving&&!document.getElementById("sheetbg")&&!document.getElementById("mOpen")&&!document.getElementById("cvOpen")&&!document.getElementById("trOpen")&&!document.getElementById("rpOpen")&&!tEdit&&!(a&&a.matches&&a.matches("input,textarea,select"))}
 async function loadData(force){
   if(!SB||!MYID)return;
-  const {data,error}=await SB.from("app_state").select("data,updated_at").eq("id","main").maybeSingle();
+  const {data,error}=await SB.from(FAM?"app_public":"app_state").select("data,updated_at").eq("id","main").maybeSingle();
   if(error)throw error;if(data)applyRemote(data,force);runFixes()}
 /* correzioni una tantum sui dati condivisi */
 function runFixes(){if(!canEdit||isPending()||dirty)return;
@@ -75,8 +88,8 @@ function applyRemote(row,force){
 setInterval(()=>{if(pendingRemote&&idleUI())applyRemote(pendingRemote)},1500);
 function subscribe(){
   if(!SB||rtChan)return;
-  try{rtChan=SB.channel("ab-state").on("postgres_changes",{event:"UPDATE",schema:"public",table:"app_state",filter:"id=eq.main"},p=>{
-    const n=p&&p.new;if(n&&n.updated_by!==MYID)applyRemote(n)}).subscribe()}catch(_){}}
+  try{rtChan=SB.channel("ab-state").on("postgres_changes",{event:"UPDATE",schema:"public",table:FAM?"app_public":"app_state",filter:"id=eq.main"},p=>{
+    const n=p&&p.new;if(n&&(FAM||n.updated_by!==MYID))applyRemote(n)}).subscribe()}catch(_){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&MYID)loadData().catch(()=>{})});
 addEventListener("online",async()=>{if(!MYID||!SB)return;
   try{const {data}=await SB.auth.getSession();if(!(data&&data.session)){/* sessione da rinnovare: riprova tra poco */return}}catch(_){return}
@@ -676,11 +689,11 @@ function ncPurge(e){const t=e&&(S.tactics||{})[e.id];if(!t||!e.nc||!e.nc.length)
     if(best)sl.pid=best.p.id}));
   if(t.cap&&nc.has(t.cap)){delete t.cap;ch=true}if(t.vice&&nc.has(t.vice)){delete t.vice;ch=true}
   if(ch)dirty=true;return ch}
-function convCount(c){return `${c.yes.length}<i>/${c.all.length}</i>`}
+function convCount(c){return FAM?`${c.yes.length}`:`${c.yes.length}<i>/${c.all.length}</i>`}
 function convView(e){const c=convSplit(e);if(!c.all.length)return "";
   return `<div class="card cv-card"><div class="cv-h"><span>Convocati</span><b>${convCount(c)}</b></div>
     ${c.yes.length?`<ul class="cv-ul">${c.yes.map(p=>`<li><span>${nameHTML(p.name)}</span></li>`).join("")}</ul>`:'<p class="ev-sub">Nessun convocato.</p>'}
-    ${c.no.length?`<div class="cv-no"><div class="cv-h"><span>Non convocati</span><b>${c.no.length}</b></div><ul class="cv-ul">${c.no.map(p=>`<li><span>${nameHTML(p.name)}</span></li>`).join("")}</ul></div>`:""}</div>`}
+    ${c.no.length&&!FAM?`<div class="cv-no"><div class="cv-h"><span>Non convocati</span><b>${c.no.length}</b></div><ul class="cv-ul">${c.no.map(p=>`<li><span>${nameHTML(p.name)}</span></li>`).join("")}</ul></div>`:""}</div>`}
 function convEditHTML(e){const c=convSplit(e),nc=new Set(e.nc||[]);if(!c.all.length)return "";
   return `<div class="card cv-card edit"><div class="cv-h"><span>Convocati</span><b id="cvN">${convCount(c)}</b></div>
     <p class="ev-sub cv-help">Togli la spunta a chi non è convocato.</p>
@@ -1528,7 +1541,7 @@ function buildDoc(){
   const json=JSON.stringify(S).replace(/</g,"\\u003c");
   return reset+head+'\n<div id="app"></div>\n<script type="application/json" id="data">'+json+'<\/script>\n'+js+"</body></html>";
 }
-async function save(){
+async function save(){if(FAM)return false;
   if(!SB||!MYID||saving)return false;saving=true;const wasFailed=saveFailed;
   const snap=JSON.stringify(stripLogos(S));
   try{const {data,error}=await SB.from("app_state").update({data:JSON.parse(snap),updated_by:MYID}).eq("id","main").select("updated_at").single();
@@ -1596,12 +1609,12 @@ function bind(){
   document.querySelectorAll('[data-add="player"]').forEach(b=>b.onclick=()=>editPlayer(null));
   const es=$("#editSt");if(es)es.onclick=editStandings;
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goTab(b.dataset.go));
-  document.querySelectorAll("[data-att]").forEach(b=>b.onclick=()=>openTrain(b.dataset.att,b));
+  document.querySelectorAll("[data-att]").forEach(b=>b.onclick=()=>FAM?openEvent(b.dataset.att,b):openTrain(b.dataset.att,b));
   bindPres();
   document.querySelectorAll("[data-match]").forEach(el=>el.onclick=()=>openMatch(el.dataset.match,el));
   /* un allenamento apre la sua schermata, con Resoconto e Presenze e RPE */
   const openEv=el=>{const ev=S.events.find(x=>x.id===el.dataset.open);
-    if(ev&&ev.type!=="partita"){openTrain(ev.id,el);return}
+    if(ev&&ev.type!=="partita"&&!FAM){openTrain(ev.id,el);return}
     openEvent(el.dataset.open,el)};
   document.querySelectorAll("[data-open]").forEach(el=>{el.onclick=()=>openEv(el);el.onkeydown=k=>{if(k.key==="Enter"||k.key===" "){k.preventDefault();openEv(el)}}});
   bindTattica();
@@ -1706,7 +1719,7 @@ function runSplash(){if(RESUME&&ABD_ME){RESUME=null;anim="a-open";document.body.
       <form class="sp-form" id="spForm" novalidate autocomplete="on">
         <button type="button" class="sp-x" id="spX" aria-label="Chiudi">×</button>
         <b class="sp-ft">Accedi</b>
-        <label>Nome e cognome<input id="spName" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Es. Mario Rossi"></label>
+        <label>Nome e cognome<input id="spName" autocomplete="username" autocapitalize="words" enterkeyhint="next" placeholder="Es. Mario Rossi"><small class="sp-hint">Famiglie: solo il cognome del ragazzo</small></label>
         <label>Codice persona<span class="sp-pw"><input id="spCode" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Il tuo codice"><button type="button" class="sp-eye" id="spEye" aria-label="Mostra codice" aria-pressed="false"><svg class="e-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></span></label>
         <p class="sp-err" id="spErr" role="alert"></p>
         <button type="submit" class="sp-go" id="spGo">Entra</button>
@@ -1727,10 +1740,10 @@ function runSplash(){if(RESUME&&ABD_ME){RESUME=null;anim="a-open";document.body.
     let busy=false;
     form.onsubmit=async e=>{e.preventDefault();if(busy)return;err.textContent="";
       const w=norm(nm.value);
-      if(w.length<2||!cd.value.trim()){err.textContent=w.length===1?"Scrivi nome e cognome.":"Scrivi nome, cognome e codice.";shake();return}
+      if(!w.length||!cd.value.trim()){err.textContent=w.length?"Scrivi il codice.":"Scrivi il nome e il codice.";shake();return}
       busy=true;go.disabled=true;go.innerHTML='<span class="spin" aria-hidden="true"></span>Entra';
-      try{const me=await abdSignIn(w[0],w.slice(1).join(" "),cd.value);
-        nm.blur();cd.blur();go.disabled=false;go.classList.add("ok");go.textContent="Ciao "+me.first+"!";
+      try{const me=await abdSignIn(w,cd.value);
+        nm.blur();cd.blur();go.disabled=false;go.classList.add("ok");go.textContent=FAM?"Benvenuti!":"Ciao "+me.first+"!";
         setTimeout(()=>{lg.style.transition="opacity .35s ease, transform .45s cubic-bezier(.4,0,.2,1)";lg.style.opacity="0";lg.style.transform="translateY(-10px) scale(.97)";hide()},650)}
       catch(x){busy=false;go.disabled=false;go.textContent="Entra";err.textContent=(x&&x.msg)||"Accesso non riuscito.";shake()}};
     function shake(){if(!reduced&&form.animate)form.animate([{transform:"translateX(0)"},{transform:"translateX(-9px)"},{transform:"translateX(8px)"},{transform:"translateX(-5px)"},{transform:"translateX(0)"}],{duration:380,easing:"ease-out"})}
@@ -1775,7 +1788,7 @@ document.addEventListener("click",e=>{
     if(!ABD_ME)return;const r=b.getBoundingClientRect();
     const m=document.createElement("div");m.className="prof-pop";m.setAttribute("role","menu");
     m.style.top=(r.bottom+8)+"px";m.style.right=Math.max(12,innerWidth-r.right)+"px";
-    m.innerHTML=`<div class="pp-who"><span class="pp-av">${esc(ABD_ME.first[0])}${esc(ABD_ME.last[0])}</span><div><small>Collegato come</small><b>${esc(ABD_ME.first)} ${esc(ABD_ME.last)}</b><em>Mister</em></div></div>
+    m.innerHTML=`<div class="pp-who"><span class="pp-av">${esc(ABD_ME.first[0])}${esc(ABD_ME.last[0])}</span><div><small>Collegato come</small><b>${esc(ABD_ME.first)} ${esc(ABD_ME.last)}</b><em>${FAM?"Famiglia":"Mister"}</em></div></div>
       <button class="pp-out" id="profOut" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Esci</button>`;
     document.body.appendChild(m);b.setAttribute("aria-expanded","true");
     m.querySelector("#profOut").onclick=ev=>{ev.stopPropagation();closeProf();doLogout()};
@@ -1786,7 +1799,7 @@ function doLogout(){
       const out=async()=>{try{if(SB)await SB.auth.signOut()}catch(_){}
         try{if(rtChan){SB.removeChannel(rtChan);rtChan=null}}catch(_){}
         ABD_ME=null;MYID=null;art=null;canEdit=false;dirty=false;REMOTE_AT=null;
-        try{["abd-user","ab-cache","ab-pending","ab-myid"].forEach(k=>localStorage.removeItem(k))}catch(_){}
+        try{["abd-user","ab-cache","ab-pending","ab-myid"].forEach(k=>localStorage.removeItem(k))}catch(_){}setFam(false);
         S=withLogos(null);RESUME=null;render();runSplash()};
       if(dirty&&!saving&&canEdit&&art){clearTimeout(asT);save().finally(out)}else out()}
 addEventListener("scroll",closeProf,{passive:true});
@@ -1818,10 +1831,10 @@ function drawerHTML(){const me=ABD_ME,th=curTheme();
     <button type="button" class="dr-btn" id="drPriv"><span class="dr-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>Informativa sulla privacy<span class="dr-chev r" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
     ${me?`<div class="dr-prof">
       <div class="dr-pan up" id="drProfP"><div class="dr-in">
-        <button type="button" class="dr-act" id="drEdit"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Modifica profilo</button>
+        ${FAM?"":`<button type="button" class="dr-act" id="drEdit"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Modifica profilo</button>`}
         <button type="button" class="dr-act out" id="drOut"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Esci</button>
       </div></div>
-      <button type="button" class="dr-me" id="drMe" aria-expanded="false" aria-controls="drProfP"><span class="pp-av">${ini}</span><span class="dr-me-t"><b>${esc(me.first)} ${esc(me.last)}</b><small>Mister · collegato</small></span><span class="dr-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
+      <button type="button" class="dr-me" id="drMe" aria-expanded="false" aria-controls="drProfP"><span class="pp-av">${ini}</span><span class="dr-me-t"><b>${esc(me.first)} ${esc(me.last)}</b><small>${FAM?"Famiglia":"Mister"} · collegato</small></span><span class="dr-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
     </div>`:""}`}
 function openDrawer(){if($("#drawer"))return;
   const sc=document.createElement("div");sc.className="dr-scrim";sc.id="drScrim";

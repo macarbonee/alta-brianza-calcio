@@ -1591,3 +1591,9 @@ header.top .wrap{gap:10px}
   .cal .day{font-size:19.5px;height:46px;border-radius:11px}
   .cal .marks{height:5px}.cal .mk{width:5px;height:5px}
 }
+/* account famiglia: due sole sezioni, barra stretta e centrata */
+@media (orientation: portrait){
+  html.fam .tabbar{left:50%;right:auto;width:240px;margin-left:-120px}
+  html.fam .tabbar .in{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.sp-hint{display:block;font-size:11.5px;font-weight:500;opacity:.7;margin-top:5px;letter-spacing:0;text-transform:none}
