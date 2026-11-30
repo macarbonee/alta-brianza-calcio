@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796055567";
+const APP_V="1796055936";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -42,13 +42,16 @@ const sessReady=(async()=>{
     else if(ABD_ME){/* sessione scaduta: si rientra */ABD_ME=null;try{localStorage.removeItem("abd-user")}catch(_){}}
   }catch(_){offlineMode()}
 })();
-function famMe(email){const w=String(email||"").split("@")[0].split(".").map(capW).join(" ");return {first:"Famiglia",last:w}}
+function famMe(email){const w=String(email||"").split("@")[0].split(".");return {first:"Famiglia",last:capW(w[w.length-1]),kid:w.length>1?capW(w[0]):""}}
 async function abdSignIn(words,code){
   if(!SB)throw {msg:"App non ancora collegata al database."};
   const pw=code.trim().toLowerCase(),tries=[];
   if(words.length>=2){const first=words[0],last=words.slice(1).join(" ");
     tries.push({email:`${slug(first)}.${slug(last)}@altabrianza.app`,first,last},{email:`${slug(last)}.${slug(first)}@altabrianza.app`,first:last,last:first})}
-  tries.push({email:words.map(slug).join("")+FAM_DOM,fam:true});
+  /* famiglie: nome e cognome del ragazzo (anche composti o scritti al contrario) */
+  if(words.length===1)tries.push({email:slug(words[0])+FAM_DOM});
+  for(let i=1;i<words.length;i++){const a=words.slice(0,i).map(slug).join(""),b=words.slice(i).map(slug).join("");
+    tries.push({email:`${a}.${b}${FAM_DOM}`},{email:`${b}.${a}${FAM_DOM}`})}
   let r=null,t=null;
   for(t of tries){r=await SB.auth.signInWithPassword({email:t.email,password:pw});
     if(!r.error||!/invalid/i.test(r.error.message||""))break}
@@ -1719,7 +1722,7 @@ function runSplash(){if(RESUME&&ABD_ME){RESUME=null;anim="a-open";document.body.
       <form class="sp-form" id="spForm" novalidate autocomplete="on">
         <button type="button" class="sp-x" id="spX" aria-label="Chiudi">×</button>
         <b class="sp-ft">Accedi</b>
-        <label>Nome e cognome<input id="spName" autocomplete="username" autocapitalize="words" enterkeyhint="next" placeholder="Es. Mario Rossi"><small class="sp-hint">Famiglie: solo il cognome del ragazzo</small></label>
+        <label>Nome e cognome<input id="spName" autocomplete="username" autocapitalize="words" enterkeyhint="next" placeholder="Es. Mario Rossi"><small class="sp-hint">Famiglie: nome e cognome del ragazzo</small></label>
         <label>Codice persona<span class="sp-pw"><input id="spCode" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Il tuo codice"><button type="button" class="sp-eye" id="spEye" aria-label="Mostra codice" aria-pressed="false"><svg class="e-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></span></label>
         <p class="sp-err" id="spErr" role="alert"></p>
         <button type="submit" class="sp-go" id="spGo">Entra</button>
