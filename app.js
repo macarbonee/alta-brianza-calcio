@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796061854";
+const APP_V="1796062553";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -29,6 +29,8 @@ const IS_APP=!!(navigator.standalone||(window.matchMedia&&(matchMedia("(display-
 function webOK(){if(/[?&]installa\b/.test(location.search))return false;try{return localStorage.getItem("ab-web")==="1"}catch(_){return true}}
 const slug=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z]/g,"");
 const capW=w=>w.charAt(0).toUpperCase()+w.slice(1);
+/* tiene aggiornati i codici di accesso degli account salvati */
+if(SB&&SB.auth&&SB.auth.onAuthStateChange)SB.auth.onAuthStateChange((ev,sess)=>{if((ev==="TOKEN_REFRESHED"||ev==="SIGNED_IN")&&sess&&sess.user&&sess.user.id===MYID)accRemember(sess)});
 /* controlla la sessione salvata sul telefono */
 const sessReady=(async()=>{
   if(!SB){return}
@@ -61,8 +63,54 @@ async function abdSignIn(words,code){
   const me=FAM?famMe(u.email):{first:m.first||capW(t.first.toLowerCase()),last:(m.last||t.last).toUpperCase()};
   ABD_ME=me;try{localStorage.setItem("abd-user",JSON.stringify(me))}catch(_){}
   onLogged();await loadData(true).catch(()=>{});return me}
-function onLogged(){art=true;canEdit=!FAM;subscribe();if(FAM){setPending(false);dirty=false;loadData().catch(()=>{});render();return}
+function onLogged(){art=true;canEdit=!FAM;subscribe();accRemember();if(FAM){setPending(false);dirty=false;loadData().catch(()=>{});render();return}
   if(isPending()){dirty=true;save().then(ok=>{if(ok)loadData().catch(()=>{})})}else loadData().catch(()=>{});render()}
+/* ---------- PIÙ ACCOUNT SUL TELEFONO: si passa dall'uno all'altro senza rifare l'accesso ---------- */
+function accList(){try{return JSON.parse(localStorage.getItem("ab-accounts")||"[]")}catch(_){return []}}
+function accStore(l){try{localStorage.setItem("ab-accounts",JSON.stringify(l))}catch(_){}}
+function accName(a){return a.me?`${a.me.first} ${a.me.last}`:a.email}
+async function accRemember(sess){if(!SB)return;
+  try{if(!sess){const {data}=await SB.auth.getSession();sess=data&&data.session}}catch(_){return}
+  if(!sess||!sess.user)return;const u=sess.user,l=accList(),i=l.findIndex(a=>a.id===u.id);
+  const fam=String(u.email||"").endsWith(FAM_DOM),me=(MYID===u.id&&ABD_ME)||(i>=0?l[i].me:null)||(fam?famMe(u.email):null);
+  const a={id:u.id,email:u.email,fam,me,at:sess.access_token,rt:sess.refresh_token,t:Date.now()};
+  if(i>=0)l[i]=a;else l.push(a);accStore(l)}
+function accForget(id){accStore(accList().filter(a=>a.id!==id))}
+let accBusy=false;
+async function accSwitch(id,leaving){
+  if(accBusy||!SB)return false;const a=accList().find(x=>x.id===id);if(!a)return false;
+  if(a.id===MYID&&art&&!leaving)return true;
+  if(!navigator.onLine){toast("Serve la connessione per cambiare account");return false}
+  accBusy=true;
+  try{
+    if(!leaving&&art&&canEdit&&(dirty||isPending())){clearTimeout(asT);const ok=await save();if(!ok){toast("Modifiche non ancora salvate: riprova tra poco");return false}}
+    if(!leaving)await accRemember();
+    const r=await SB.auth.setSession({access_token:a.at,refresh_token:a.rt});
+    if(r.error||!r.data||!r.data.session){accForget(a.id);toast("Accesso scaduto per "+accName(a)+": rientra con il codice");return false}
+    try{if(rtChan){SB.removeChannel(rtChan);rtChan=null}}catch(_){}
+    MYID=r.data.session.user.id;setFam(a.fam);ABD_ME=a.me||(a.fam?famMe(a.email):ABD_ME);
+    try{localStorage.setItem("ab-myid",MYID);localStorage.setItem("abd-user",JSON.stringify(ABD_ME));["ab-cache","ab-pending"].forEach(k=>localStorage.removeItem(k))}catch(_){}
+    S=withLogos(null);REMOTE_AT=null;pendingRemote=null;dirty=false;tMatch=null;tFirst=true;
+    await accRemember(r.data.session);
+    onLogged();await loadData(true).catch(()=>{});
+    anim="a-soft";render();window.scrollTo(0,0);anim="";return true}
+  finally{accBusy=false}}
+/* aggiungi account: si torna alla schermata di accesso, l'account attuale resta salvato */
+async function accAdd(){
+  if(art&&canEdit&&(dirty||isPending())){clearTimeout(asT);await save()}
+  await accRemember();
+  try{if(rtChan){SB.removeChannel(rtChan);rtChan=null}}catch(_){}
+  ABD_ME=null;art=null;canEdit=false;dirty=false;REMOTE_AT=null;
+  try{["abd-user","ab-cache","ab-pending","ab-myid"].forEach(k=>localStorage.removeItem(k))}catch(_){}
+  S=withLogos(null);RESUME=null;render();runSplash()}
+function accHTML(){const l=accList();if(!l.length&&!MYID)return "";
+  const cur=l.find(a=>a.id===MYID),rows=(cur?[cur]:[]).concat(l.filter(a=>a.id!==MYID));
+  const ini=a=>{const m=a.me||{};return esc((m.first||"?")[0])+esc((m.last||"?")[0])};
+  return `<strong>Account</strong><div class="acc-l">${rows.map(a=>`<button type="button" class="acc-r${a.id===MYID?" on":""}" data-acc="${esc(a.id)}"${a.id===MYID?' aria-current="true"':""}>
+      <span class="pp-av">${ini(a)}</span><span class="acc-t"><b>${esc(accName(a))}</b><small>${a.fam?"Famiglia":"Mister"}${a.id===MYID?" · in uso":""}</small></span>
+      ${a.id===MYID?'<svg class="acc-ok" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':""}</button>`).join("")}
+    <button type="button" class="acc-r acc-add" id="accAdd"><span class="pp-av">+</span><span class="acc-t"><b>Aggiungi account</b><small>Resti collegato anche a questo</small></span></button></div>
+    <small class="dr-note">Tocca un account per passare all'altro senza rifare l'accesso.</small>`}
 /* ---------- DATABASE ---------- */
 let REMOTE_AT=null, pendingRemote=null, rtChan=null;
 function cacheS(){try{localStorage.setItem("ab-cache",JSON.stringify(stripLogos(S)))}catch(_){}}
@@ -1722,17 +1770,23 @@ function runSplash(){if(RESUME&&ABD_ME){RESUME=null;anim="a-open";document.body.
       <form class="sp-form" id="spForm" novalidate autocomplete="on">
         <button type="button" class="sp-x" id="spX" aria-label="Chiudi">×</button>
         <b class="sp-ft">Accedi</b>
+        ${(()=>{const l=accList();return l.length?`<div class="sp-accs"><small>Account salvati</small>${l.map(a=>`<button type="button" class="sp-ac" data-sacc="${esc(a.id)}"><span class="pp-av">${esc(((a.me||{}).first||"?")[0])}${esc(((a.me||{}).last||"?")[0])}</span><span><b>${esc(accName(a))}</b><small>${a.fam?"Famiglia":"Mister"}</small></span></button>`).join("")}<small class="sp-or">oppure entra con un altro account</small></div>`:""})()}
         <label>Nome e cognome<input id="spName" autocomplete="username" autocapitalize="words" enterkeyhint="next" placeholder="Es. Mario Rossi"><small class="sp-hint">Famiglie: nome e cognome del ragazzo</small></label>
         <label>Codice persona<span class="sp-pw"><input id="spCode" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Il tuo codice"><button type="button" class="sp-eye" id="spEye" aria-label="Mostra codice" aria-pressed="false"><svg class="e-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></span></label>
         <p class="sp-err" id="spErr" role="alert"></p>
         <button type="submit" class="sp-go" id="spGo">Entra</button>
       </form>`;
     sp.appendChild(lg);
+    let busy=false;
     const acc=lg.querySelector("#spAcc"),form=lg.querySelector("#spForm"),nm=lg.querySelector("#spName"),cd=lg.querySelector("#spCode"),err=lg.querySelector("#spErr"),go=lg.querySelector("#spGo");
     requestAnimationFrame(()=>lg.classList.add("in"));
     const open=on=>{sp.classList.toggle("login-open",on);if(on){setTimeout(()=>nm.focus({preventScroll:true}),320)}else{nm.blur();cd.blur();err.textContent=""}};
     acc.onclick=e=>{e.stopPropagation();open(true)};
     lg.querySelector("#spX").onclick=e=>{e.stopPropagation();open(false)};
+    lg.querySelectorAll("[data-sacc]").forEach(b=>b.onclick=async e=>{e.preventDefault();e.stopPropagation();if(busy)return;busy=true;b.classList.add("busy");
+      const ok=await accSwitch(b.dataset.sacc);busy=false;b.classList.remove("busy");
+      if(!ok){b.remove();return}
+      lg.style.transition="opacity .35s ease, transform .45s cubic-bezier(.4,0,.2,1)";lg.style.opacity="0";lg.style.transform="translateY(-10px) scale(.97)";hide()});
     lg.addEventListener("click",e=>e.stopPropagation());
     const eye=lg.querySelector("#spEye");
     eye.addEventListener("pointerdown",e=>e.preventDefault()); /* la tastiera resta aperta */
@@ -1740,7 +1794,6 @@ function runSplash(){if(RESUME&&ABD_ME){RESUME=null;anim="a-open";document.body.
       eye.setAttribute("aria-pressed",show);eye.setAttribute("aria-label",show?"Nascondi codice":"Mostra codice");eye.classList.toggle("on",show)};
     nm.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();cd.focus()}});
     const norm=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().split(/\s+/).filter(Boolean);
-    let busy=false;
     form.onsubmit=async e=>{e.preventDefault();if(busy)return;err.textContent="";
       const w=norm(nm.value);
       if(!w.length||!cd.value.trim()){err.textContent=w.length?"Scrivi il codice.":"Scrivi il nome e il codice.";shake();return}
@@ -1799,12 +1852,16 @@ document.addEventListener("click",e=>{
   if(!e.target.closest(".prof-pop"))closeProf();
 },true);
 function doLogout(){
-      const out=async()=>{try{if(SB)await SB.auth.signOut()}catch(_){}
+      const out=async()=>{try{if(SB)await SB.auth.signOut({scope:"local"})}catch(_){}
         try{if(rtChan){SB.removeChannel(rtChan);rtChan=null}}catch(_){}
         ABD_ME=null;MYID=null;art=null;canEdit=false;dirty=false;REMOTE_AT=null;
         try{["abd-user","ab-cache","ab-pending","ab-myid"].forEach(k=>localStorage.removeItem(k))}catch(_){}setFam(false);
         S=withLogos(null);RESUME=null;render();runSplash()};
-      if(dirty&&!saving&&canEdit&&art){clearTimeout(asT);save().finally(out)}else out()}
+      /* esce solo da questo account: se sul telefono ce n'è un altro salvato, si passa a quello */
+      const gone=MYID,other=accList().find(a=>a.id!==gone);
+      const go=async()=>{if(gone)accForget(gone);if(other&&navigator.onLine){try{await SB.auth.signOut({scope:"local"})}catch(_){}
+          if(await accSwitch(other.id,true))return}out()};
+      if(dirty&&!saving&&canEdit&&art){clearTimeout(asT);save().finally(go)}else go()}
 addEventListener("scroll",closeProf,{passive:true});
 
 /* ---------- MENU LATERALE (come nel Fanta Consigliere) ---------- */
@@ -1821,6 +1878,7 @@ function drawerHTML(){const me=ABD_ME,th=curTheme();
   return `<div class="dr-head"><img src="${LOGO}" alt=""><div><b>Alta Brianza Calcio</b><small>${esc(S.categoria||"")} · ${esc(S.stagione||"")}</small></div></div>
     <button type="button" class="dr-btn" id="drSet" aria-expanded="false" aria-controls="drSetP"><span class="dr-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Impostazioni<span class="dr-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
     <div class="dr-pan" id="drSetP"><div class="dr-in">
+      ${accHTML()}
       <strong>Aspetto</strong>
       <div class="seg3" id="themeSeg" data-val="${th}" role="group" aria-label="Aspetto">
         <button type="button" data-th="auto" aria-pressed="${th==="auto"}">Automatico</button>
@@ -1856,6 +1914,8 @@ function openDrawer(){if($("#drawer"))return;
   const tg=(btn,pan)=>{const o=!pan.classList.contains("open");pan.classList.toggle("open",o);btn.setAttribute("aria-expanded",String(o))};
   q("#drSet").onclick=()=>tg(q("#drSet"),q("#drSetP"));
   q("#themeSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
+  d.querySelectorAll("[data-acc]").forEach(b=>b.onclick=async()=>{if(b.dataset.acc===MYID)return;b.classList.add("busy");closeDrawer();await accSwitch(b.dataset.acc)});
+  const aa=q("#accAdd");if(aa)aa.onclick=()=>{closeDrawer();setTimeout(accAdd,200)};
   q("#drPriv").onclick=()=>{closeDrawer();setTimeout(openPrivacy,180)};
   const me=q("#drMe");if(me)me.onclick=()=>tg(me,q("#drProfP"));
   const ed=q("#drEdit");if(ed)ed.onclick=()=>{closeDrawer();setTimeout(editProfile,180)};
