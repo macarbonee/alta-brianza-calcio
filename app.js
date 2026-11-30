@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796064568";
+const APP_V="1796065451";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -63,7 +63,7 @@ async function abdSignIn(words,code){
   const me=FAM?famMe(u.email):{first:m.first||capW(t.first.toLowerCase()),last:(m.last||t.last).toUpperCase()};
   ABD_ME=me;try{localStorage.setItem("abd-user",JSON.stringify(me))}catch(_){}
   onLogged();await loadData(true).catch(()=>{});return me}
-function onLogged(){art=true;canEdit=!FAM;subscribe();accRemember();if(FAM){setPending(false);dirty=false;loadData().catch(()=>{});render();return}
+function onLogged(){art=true;canEdit=!FAM;subscribe();accRemember();pushSub(false).catch(()=>{});if(FAM){setPending(false);dirty=false;loadData().catch(()=>{});render();return}
   if(isPending()){dirty=true;save().then(ok=>{if(ok)loadData().catch(()=>{})})}else loadData().catch(()=>{});render()}
 /* ---------- PIÙ ACCOUNT SUL TELEFONO: si passa dall'uno all'altro senza rifare l'accesso ---------- */
 function accList(){try{return JSON.parse(localStorage.getItem("ab-accounts")||"[]")}catch(_){return []}}
@@ -111,6 +111,23 @@ function accHTML(){const l=accList();if(!l.length&&!MYID)return "";
       ${a.id===MYID?'<svg class="acc-ok" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':""}</button>`).join("")}
     <button type="button" class="acc-r acc-add" id="accAdd"><span class="pp-av">+</span><span class="acc-t"><b>Aggiungi account</b><small>Resti collegato anche a questo</small></span></button></div>
     <small class="dr-note">Tocca un account per passare all'altro senza rifare l'accesso.</small>`}
+/* ---------- NOTIFICHE PUSH ---------- */
+const VAPID_PUB="BFRg2lO8cS6fMA1UJeHzY6BEAtUIUdbKKSXl0gYz3vkWntiuWXeXixyGQyhZ8WZHrNIwgliZbU2hgA_w_auU3wk";
+const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+function b64u(s){const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushSub(ask){
+  if(!pushOK()||!SB||!MYID)return false;
+  if(Notification.permission==="denied")return false;
+  if(Notification.permission!=="granted"){if(!ask)return false;const r=await Notification.requestPermission();if(r!=="granted")return false}
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+  const j=sub.toJSON();const {error}=await SB.from("ab_push").upsert({endpoint:j.endpoint,user_id:MYID,sub:j},{onConflict:"endpoint,user_id"});
+  if(error)console.warn(error);return !error}
+async function pushForget(){try{if(!pushOK()||!SB||!MYID)return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+  if(sub)await SB.from("ab_push").delete().eq("endpoint",sub.endpoint).eq("user_id",MYID)}catch(_){}}
+function pushState(){if(!pushOK())return "no";return Notification.permission}
+async function notifyTeam(title,body,tag){if(!SB||!navigator.onLine)return;
+  try{const {error}=await SB.functions.invoke("notify",{body:{title,body,tag,url:"./"}});if(error)console.warn(error)}catch(x){console.warn(x)}}
 /* ---------- DATABASE ---------- */
 let REMOTE_AT=null, pendingRemote=null, rtChan=null;
 function cacheS(){try{localStorage.setItem("ab-cache",JSON.stringify(stripLogos(S)))}catch(_){}}
@@ -405,6 +422,8 @@ function vSquadra(){
     hero=`<section><h2>Prossimo impegno ${canEdit?'<button class="btn small primary addbtn" data-add="event">+ Impegno</button>':""}</h2>${heroCard(nx,true)}
 ${queue(upcoming.slice(1,4))}</section>`;
   }
+  const askPush=pushState()==="default"&&(()=>{try{return !localStorage.getItem("ab-push-ask")}catch(_){return false}})();
+  hero=(askPush?`<div class="card push-ask"><span class="pa-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><div><b>Attiva le notifiche</b><small>Ti avvisiamo quando escono le convocazioni.</small></div><div class="pa-b"><button class="btn small" id="paNo">Non ora</button><button class="btn small primary" id="paYes">Attiva</button></div></div>`:"")+hero;
   return hero+vCal()+`
   <section><h2>Campionato · Risultati
     <span class="form">${results.slice(0,5).reverse().map(e=>`<span class="res ${res(e)}" title="${esc(matchTitle(e))}">${res(e)}</span>`).join("")}</span></h2>
@@ -796,7 +815,7 @@ function openConv(id,fromEl){
       ${edit?convEditHTML(e):convView(e)+cvPubHTML(e)}
       <div class="evo-act">${edit?'<button class="btn primary" id="cv_done">Fatto</button>':'<button class="btn" id="cv_close">Chiudi</button>'+(convSplit(e).yes.length?'<button class="btn primary cv-pdf" id="cv_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>'+(e.cv?"Crea e carica (nuovo)":"Carica e condividi")+'</span></button>':'')}</div></div>`;
     if(!first)ov.classList.add("static");
-    q(".evo-back").onclick=close;const c=q("#cv_close");if(c)c.onclick=close;const pb=q("#cv_pdf");if(pb)pb.onclick=()=>{autosave();openConvPdf(e,pb,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}})};bindCvPub(ov);
+    q(".evo-back").onclick=close;const c=q("#cv_close");if(c)c.onclick=close;const pb=q("#cv_pdf");if(pb)pb.onclick=()=>{autosave();openConvPdf(e,pb,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}})};bindCvPub(ov,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}});
     /* cambio tra elenco e spunte: la scheda fa un piccolo rimbalzo e le righe rientrano a cascata */
     const tog=()=>{edit=!edit;ov.scrollTop=0;draw();if(red)return;
       const card=q(".cv-card");if(card)card.animate([{transform:"scale(.96)",opacity:.5},{transform:"none",opacity:1}],{duration:420,easing:E});
@@ -934,15 +953,30 @@ function cvPubHTML(e,inl){if(!(e&&e.cv&&e.cv.p))return "";
   return `<button type="button" class="${inl?"cv-pub inl":"card cv-pub"}" data-cvimg="${esc(e.id)}" aria-label="Apri le convocazioni pubblicate">
     <span class="cv-pub-t"><small>${FAM?"Convocazioni":"PDF pubblicato per le famiglie"}</small><b>Pubblicate il ${esc(cvWhen(e))}</b><span>Tocca per aprire e ingrandire</span></span>
     <span class="cv-thumb"><span class="spin" aria-hidden="true"></span></span></button>`}
-function bindCvPub(root){(root||document).querySelectorAll("[data-cvimg]").forEach(b=>{const e=S.events.find(x=>x.id===b.dataset.cvimg);if(!e)return;
+function bindCvPub(root,onChange){(root||document).querySelectorAll("[data-cvimg]").forEach(b=>{const e=S.events.find(x=>x.id===b.dataset.cvimg);if(!e)return;
+  let lp=null,long=false;
+  if(canEdit&&!FAM){
+    const cancel=()=>{clearTimeout(lp);lp=null;b.classList.remove("press")};
+    b.addEventListener("contextmenu",ev=>ev.preventDefault());
+    b.addEventListener("pointerdown",()=>{long=false;b.classList.add("press");lp=setTimeout(()=>{long=true;cancel();if(navigator.vibrate)navigator.vibrate(12);
+      sheet(`<h3>Eliminare le convocazioni pubblicate?</h3><p class="ev-sub">La foto viene tolta e le famiglie tornano a leggere "Non ancora pubblicate". Puoi ripubblicarle quando vuoi.</p>
+        <div class="sheet-actions"><span></span><div><button class="btn" id="cvd_x">Annulla</button><button class="btn danger" id="cvd_ok">Elimina</button></div></div>`,bg=>{bg.style.zIndex=60;
+        bg.querySelector("#cvd_x").onclick=closeSheet;
+        const ok=bg.querySelector("#cvd_ok");ok.onclick=async()=>{if(!ok.dataset.c){ok.dataset.c=1;ok.textContent="Tocca di nuovo per eliminare";return}
+          ok.disabled=true;const r=await cvUnpublish(e);closeSheet();toast(r?"Convocazioni pubblicate eliminate":"Non riesco a eliminarle ora: riprova");if(onChange)onChange()}})},550)});
+    ["pointerup","pointerleave","pointercancel"].forEach(t=>b.addEventListener(t,cancel));
+    b.addEventListener("pointermove",ev=>{if(lp&&(Math.abs(ev.movementX)>6||Math.abs(ev.movementY)>6))cancel()})}
   const th=b.querySelector(".cv-thumb");
   cvImgURL(e).then(u=>{if(th&&u)th.innerHTML=`<img src="${u}" alt="">`}).catch(()=>{if(th)th.innerHTML='<span class="cv-err">!</span>'});
-  b.onclick=()=>cvImgURL(e).then(u=>u&&openZoom(u,"Convocazioni vs "+e.opponent)).catch(()=>toast("Non riesco ad aprire le convocazioni: controlla la connessione"))})}
+  b.onclick=()=>{if(long){long=false;return}cvImgURL(e).then(u=>u&&openZoom(u,"Convocazioni vs "+e.opponent)).catch(()=>toast("Non riesco ad aprire le convocazioni: controlla la connessione"))}})}
 /* visore a tutto schermo: pizzica per ingrandire, doppio tocco per zoom, trascina per spostarti */
 function openZoom(src,label){
   const ov=document.createElement("div");ov.className="pz";ov.setAttribute("role","dialog");ov.setAttribute("aria-label",label||"Immagine");
   ov.innerHTML=`<button type="button" class="pz-x" aria-label="Chiudi">×</button><div class="pz-stage"><img src="${src}" alt="${esc(label||"")}" draggable="false"></div><small class="pz-hint">Pizzica o tocca due volte per ingrandire</small>`;
   document.body.appendChild(ov);const img=ov.querySelector("img"),st=ov.querySelector(".pz-stage");
+  const fit=()=>{if(!img.naturalWidth)return;const cs=getComputedStyle(st),aw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    const k=Math.min(aw/img.naturalWidth,ah/img.naturalHeight);img.style.width=Math.floor(img.naturalWidth*k)+"px";img.style.height=Math.floor(img.naturalHeight*k)+"px";s=1;x=0;y=0;apply(false)};
+  if(img.complete)requestAnimationFrame(fit);else img.onload=fit;addEventListener("resize",fit);
   let s=1,x=0,y=0;const pts=new Map();let base=null,lastTap=0;
   const clamp=()=>{const r=st.getBoundingClientRect(),w=img.offsetWidth*s,h=img.offsetHeight*s;
     const mx=Math.max(0,(w-r.width)/2),my=Math.max(0,(h-r.height)/2);x=Math.min(mx,Math.max(-mx,x));y=Math.min(my,Math.max(-my,y))};
@@ -960,7 +994,7 @@ function openZoom(src,label){
   const up=ev=>{pts.delete(ev.pointerId);base=pts.size?{s,x,y,pts:[...pts.values()].map(p=>({...p}))}:null};
   st.addEventListener("pointerup",up);st.addEventListener("pointercancel",up);
   st.addEventListener("wheel",ev=>{ev.preventDefault();zoomAt(Math.min(5,Math.max(1,s*(ev.deltaY<0?1.15:1/1.15))),ev.clientX,ev.clientY);apply(false)},{passive:false});
-  const close=()=>{document.removeEventListener("keydown",key);ov.classList.add("out");setTimeout(()=>ov.remove(),reducedM()?0:220)};
+  const close=()=>{document.removeEventListener("keydown",key);removeEventListener("resize",fit);ov.classList.add("out");setTimeout(()=>ov.remove(),reducedM()?0:220)};
   const key=ev=>{if(ev.key==="Escape")close()};document.addEventListener("keydown",key);
   ov.querySelector(".pz-x").onclick=close;requestAnimationFrame(()=>ov.classList.add("in"))}
 /* carica l'immagine per le famiglie e segna le convocazioni come pubblicate */
@@ -974,7 +1008,11 @@ async function cvPublish(e,cv){
   cvImgCache.set(path,Promise.resolve(URL.createObjectURL(blob)));
   dirty=true;const ok=await save();
   if(old&&ok)SB.storage.from(CV_BUCKET).remove([old]).catch(()=>{});
+  if(ok){const us=S.short||S.team;notifyTeam("Convocazioni pubblicate!",e.home?`${us} - ${e.opponent}`:`${e.opponent} - ${us}`,"cv-"+e.id)}
   return ok}
+/* il mister toglie la pubblicazione: le famiglie tornano a leggere "Non ancora pubblicate" */
+async function cvUnpublish(e){const old=e.cv&&e.cv.p;delete e.cv;dirty=true;const ok=await save();
+  if(old&&ok)SB.storage.from(CV_BUCKET).remove([old]).catch(()=>{});return ok}
 /* ---------- SCHEDA PARTITA GIOCATA ---------- */
 let mMenuNew=false, mEdit=false, mOpen=null, mMenu=false, mScoreEdit=false, mPick=null, mNew=null, mPickNew=false, mSeNew=false;
 const NT=4;
@@ -1703,7 +1741,10 @@ function bindGlass(){
   bar.onpointerup=end;bar.onpointercancel=end;
 }
 addEventListener("resize",()=>placeGlass(null));
-function bind(){
+function bindPushAsk(){const y=$("#paYes"),n=$("#paNo");if(!y)return;
+  const gone=()=>{try{localStorage.setItem("ab-push-ask","1")}catch(_){}const c=$(".push-ask");if(c){c.style.transition="opacity .25s,transform .25s";c.style.opacity=0;c.style.transform="scale(.97)";setTimeout(()=>{const y0=scrollY;render();scrollTo(0,y0)},260)}};
+  n.onclick=gone;y.onclick=async()=>{y.disabled=true;const ok=await pushSub(true).catch(()=>false);toast(ok?"Notifiche attivate":"Notifiche non attivate");gone()}}
+function bind(){bindPushAsk();
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(dragJustEnded)return;if(b.dataset.tab===tab){window.scrollTo({top:0,behavior:"smooth"});return}goTab(b.dataset.tab)});
   const sv=$("#save");if(sv)sv.onclick=save;
   const pm=$("#prevM"),nm=$("#nextM");
@@ -1916,7 +1957,7 @@ function doLogout(){
         S=withLogos(null);RESUME=null;render();runSplash()};
       /* esce solo da questo account: se sul telefono ce n'è un altro salvato, si passa a quello */
       const gone=MYID,other=accList().find(a=>a.id!==gone);
-      const go=async()=>{if(gone)accForget(gone);if(other&&navigator.onLine){try{await SB.auth.signOut({scope:"local"})}catch(_){}
+      const go=async()=>{await pushForget();if(gone)accForget(gone);if(other&&navigator.onLine){try{await SB.auth.signOut({scope:"local"})}catch(_){}
           if(await accSwitch(other.id,true))return}out()};
       if(dirty&&!saving&&canEdit&&art){clearTimeout(asT);save().finally(go)}else go()}
 addEventListener("scroll",closeProf,{passive:true});
@@ -1936,6 +1977,12 @@ function drawerHTML(){const me=ABD_ME,th=curTheme();
     <button type="button" class="dr-btn" id="drSet" aria-expanded="false" aria-controls="drSetP"><span class="dr-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Impostazioni<span class="dr-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
     <div class="dr-pan" id="drSetP"><div class="dr-in">
       ${accHTML()}
+      <strong>Notifiche</strong>
+      ${(()=>{const st=pushState();
+        if(st==="no")return `<small class="dr-note">Su iPhone e iPad le notifiche arrivano solo con l'app aggiunta alla schermata Home (Condividi → Aggiungi alla schermata Home).</small>`;
+        if(st==="denied")return `<small class="dr-note">Bloccate: riattivale da Impostazioni del telefono → Notifiche → Alta Brianza.</small>`;
+        if(st==="granted")return `<div class="push-on"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Attive su questo dispositivo</div>`;
+        return `<button type="button" class="btn small primary" id="drPush">Attiva notifiche</button><small class="dr-note">Ti avvisiamo quando escono le convocazioni.</small>`})()}
       <strong>Aspetto</strong>
       <div class="seg3" id="themeSeg" data-val="${th}" role="group" aria-label="Aspetto">
         <button type="button" data-th="auto" aria-pressed="${th==="auto"}">Automatico</button>
@@ -1972,6 +2019,7 @@ function openDrawer(){if($("#drawer"))return;
   q("#drSet").onclick=()=>tg(q("#drSet"),q("#drSetP"));
   q("#themeSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
   d.querySelectorAll("[data-acc]").forEach(b=>b.onclick=async()=>{if(b.dataset.acc===MYID)return;b.classList.add("busy");closeDrawer();await accSwitch(b.dataset.acc)});
+  const dp=q("#drPush");if(dp)dp.onclick=async()=>{dp.disabled=true;const ok=await pushSub(true).catch(()=>false);toast(ok?"Notifiche attivate":"Notifiche non attivate");closeDrawer()};
   const aa=q("#accAdd");if(aa)aa.onclick=()=>{closeDrawer();setTimeout(accAdd,200)};
   q("#drPriv").onclick=()=>{closeDrawer();setTimeout(openPrivacy,180)};
   const me=q("#drMe");if(me)me.onclick=()=>tg(me,q("#drProfP"));
