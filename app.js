@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796055936";
+const APP_V="1796061854";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -55,7 +55,7 @@ async function abdSignIn(words,code){
   let r=null,t=null;
   for(t of tries){r=await SB.auth.signInWithPassword({email:t.email,password:pw});
     if(!r.error||!/invalid/i.test(r.error.message||""))break}
-  if(r.error){const net=!navigator.onLine||/fetch|network/i.test(r.error.message||"");throw {msg:net?"Nessuna connessione: riprova quando sei online.":"Nome o codice non corretti."}}
+  if(r.error){const net=!navigator.onLine||/fetch|network/i.test(r.error.message||"");const em=r.error.message||"";throw {msg:net?"Nessuna connessione: riprova quando sei online.":/confirm/i.test(em)?"Account non ancora confermato: va confermato su Supabase.":/rate|many/i.test(em)?"Troppi tentativi: aspetta un minuto e riprova.":"Nome o codice non corretti."}}
   const u=r.data.user, m=u.user_metadata||{};MYID=u.id;try{localStorage.setItem("ab-myid",u.id)}catch(_){}
   setFam(String(u.email||"").endsWith(FAM_DOM));
   const me=FAM?famMe(u.email):{first:m.first||capW(t.first.toLowerCase()),last:(m.last||t.last).toUpperCase()};
