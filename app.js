@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796062553";
+const APP_V="1796064568";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -498,7 +498,7 @@ function openEvent(id,fromEl){
       ${isM?convRow(e):""}
       ${!(isM&&/^Giornata/.test(e.note||""))?row("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"M14 6l4 4\"/></svg>","Note",esc(e.note||"")):""}
     </div>
-    <div class="evo-act">${canEdit?`<button class="btn" id="evEdit">Modifica</button>`:""}${isM?`<button class="btn primary" id="evConv">Convocazioni</button>`:""}<button class="btn" id="evClose">Chiudi</button></div>
+    <div class="evo-act">${canEdit?`<button class="btn" id="evEdit">Modifica</button>`:""}${isM&&!FAM?`<button class="btn primary" id="evConv">Convocazioni</button>`:""}<button class="btn" id="evClose">Chiudi</button></div>
   </div>`;
   document.body.appendChild(ov);lockScroll(true);
   const box=ov.querySelector(".evo-in");
@@ -527,7 +527,7 @@ function openEvent(id,fromEl){
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
   ov.querySelector("#evClose").onclick=close;ov.querySelector(".evo-back").onclick=close;
   const eb=ov.querySelector("#evEdit");if(eb)eb.onclick=()=>{ov.remove();lockScroll(false);editEvent(e.id)};
-  const cb=ov.querySelector("#evConv");if(cb)cb.onclick=()=>openConv(e.id,cb);
+  const cb=ov.querySelector("#evConv");if(cb)cb.onclick=()=>openConv(e.id,cb);bindCvPub(ov);
   ov.querySelector("#evClose").focus({preventScroll:true});
 }
 /* ---------- SCHERMATA ALLENAMENTO ---------- */
@@ -752,7 +752,8 @@ function convEditHTML(e){const c=convSplit(e),nc=new Set(e.nc||[]);if(!c.all.len
 function bindConv(root,e,after){root.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>{if(!canEdit)return;
   const on=convToggle(e,b.dataset.cv);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.style.setProperty("--sc",on?"var(--win)":"var(--loss)");
   const n=root.querySelector("#cvN");if(n)n.innerHTML=convCount(convSplit(e));if(navigator.vibrate)navigator.vibrate(8);after&&after()})}
-function convRow(e){const c=convSplit(e);if(!c.all.length)return "";
+function convRow(e){if(FAM)return e.cv&&e.cv.p?cvPubHTML(e,true):`<div class="drow cv-drow"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg></span><div><small>Convocazioni</small><div>Non ancora pubblicate</div></div></div>`;
+  const c=convSplit(e);if(!c.all.length)return "";
   return `<div class="drow cv-drow"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg></span><div><small>Convocati</small><div>${c.no.length?`${c.yes.length} su ${c.all.length}`:`Tutti (${c.all.length})`}</div>${c.no.length?`<p class="cv-out"><em>Non convocati</em>${c.no.map(p=>nameHTML(p.name)).join(", ")}</p>`:""}</div></div>`}
 function openConv(id,fromEl){
   const e=S.events.find(x=>x.id===id);if(!e)return;
@@ -792,10 +793,10 @@ function openConv(id,fromEl){
   const draw=first=>{
     ov.innerHTML=`${canEdit?`<button class="evo-edit ${edit?"on":""}" id="cv_mode">${edit?"Fine":"Modifica"}</button>`:""}<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="evo-in" role="dialog" aria-modal="true" aria-label="Convocazioni">
       <div class="cv-top">${crestImg(e.opponent,false)}<div><small>Convocazioni</small><b>vs ${esc(e.opponent)}</b><span>${esc(dayLabel(e.date))}, ore ${esc(e.time)} · ${e.home?"in casa":"in trasferta"}</span></div></div>
-      ${edit?convEditHTML(e):convView(e)}
-      <div class="evo-act">${edit?'<button class="btn primary" id="cv_done">Fatto</button>':'<button class="btn" id="cv_close">Chiudi</button>'+(convSplit(e).yes.length?'<button class="btn primary cv-pdf" id="cv_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>Crea PDF</span></button>':'')}</div></div>`;
+      ${edit?convEditHTML(e):convView(e)+cvPubHTML(e)}
+      <div class="evo-act">${edit?'<button class="btn primary" id="cv_done">Fatto</button>':'<button class="btn" id="cv_close">Chiudi</button>'+(convSplit(e).yes.length?'<button class="btn primary cv-pdf" id="cv_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>'+(e.cv?"Crea e carica (nuovo)":"Carica e condividi")+'</span></button>':'')}</div></div>`;
     if(!first)ov.classList.add("static");
-    q(".evo-back").onclick=close;const c=q("#cv_close");if(c)c.onclick=close;const pb=q("#cv_pdf");if(pb)pb.onclick=()=>{autosave();openConvPdf(e,pb)};
+    q(".evo-back").onclick=close;const c=q("#cv_close");if(c)c.onclick=close;const pb=q("#cv_pdf");if(pb)pb.onclick=()=>{autosave();openConvPdf(e,pb,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}})};bindCvPub(ov);
     /* cambio tra elenco e spunte: la scheda fa un piccolo rimbalzo e le righe rientrano a cascata */
     const tog=()=>{edit=!edit;ov.scrollTop=0;draw();if(red)return;
       const card=q(".cv-card");if(card)card.animate([{transform:"scale(.96)",opacity:.5},{transform:"none",opacity:1}],{duration:420,easing:E});
@@ -904,13 +905,16 @@ async function convPdf(e){
   const cv=await convCanvas(e);
   const jb=await new Promise(r=>cv.toBlob(r,"image/jpeg",.9)),jpg=new Uint8Array(await jb.arrayBuffer());
   return {cv,pdf:pdfFromJpeg(jpg,cv.width,cv.height),name:"Convocazioni-"+String(e.opponent||"partita").replace(/[^\wÀ-ÿ]+/g,"-").replace(/^-|-$/g,"")+".pdf"}}
-function openConvPdf(e,btn){
-  if(btn){btn.disabled=true;btn.dataset.l=btn.innerHTML;btn.textContent="Creo il PDF…"}
-  convPdf(e).then(({cv,pdf,name})=>{
+function openConvPdf(e,btn,after){
+  if(btn){btn.disabled=true;btn.dataset.l=btn.innerHTML;btn.textContent="Creo e carico…"}
+  convPdf(e).then(async({cv,pdf,name})=>{
+    let pub=false;try{pub=await cvPublish(e,cv)}catch(x){console.error(x)}
     if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}
+    if(after)after();
+    toast(pub?"Convocazioni pubblicate per le famiglie":"Non sono riuscito a caricarle per le famiglie: puoi comunque condividerle");
     const file=new File([pdf],name,{type:"application/pdf"}),url=cv.toDataURL("image/jpeg",.7);
     const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
-    sheet(`<h3>PDF convocazioni</h3><p class="ev-sub">Controlla l'anteprima e mandalo nel gruppo dei genitori.</p>
+    sheet(`<h3>PDF convocazioni</h3><p class="ev-sub">${pub?"Pubblicato per le famiglie. Ora puoi mandarlo anche nel gruppo dei genitori.":"Controlla l'anteprima e mandalo nel gruppo dei genitori."}</p>
       <img class="cvp-img" src="${url}" alt="Anteprima del PDF delle convocazioni">
       <div class="sheet-actions"><span></span><div><button class="btn" id="cvp_x">Chiudi</button><button class="btn primary" id="cvp_go">${canShare?"Condividi":"Scarica"}</button></div></div>`,bg=>{bg.style.zIndex=60;
       bg.querySelector("#cvp_x").onclick=closeSheet;
@@ -918,6 +922,59 @@ function openConvPdf(e,btn){
         if(canShare){navigator.share({files:[file],title:name.replace(/\.pdf$/,"")}).catch(()=>{});return}
         const a=document.createElement("a"),u=URL.createObjectURL(pdf);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}})
   }).catch(err=>{console.error(err);if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}toast("Non sono riuscito a creare il PDF")})}
+/* ---------- CONVOCAZIONI PUBBLICATE: immagine del PDF caricata per le famiglie ---------- */
+const CV_BUCKET="convocazioni",cvImgCache=new Map();
+async function cvImgURL(e){const p=e&&e.cv&&e.cv.p;if(!p||!SB)return null;
+  if(cvImgCache.has(p))return cvImgCache.get(p);
+  const pr=(async()=>{const {data,error}=await SB.storage.from(CV_BUCKET).download(p);if(error||!data)throw error||new Error("vuoto");return URL.createObjectURL(data)})();
+  cvImgCache.set(p,pr);pr.catch(()=>cvImgCache.delete(p));return pr}
+function cvWhen(e){const d=new Date(e.cv.at);return `${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} alle ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`}
+/* riquadro con la miniatura: si tocca e si apre a tutto schermo, ingrandibile */
+function cvPubHTML(e,inl){if(!(e&&e.cv&&e.cv.p))return "";
+  return `<button type="button" class="${inl?"cv-pub inl":"card cv-pub"}" data-cvimg="${esc(e.id)}" aria-label="Apri le convocazioni pubblicate">
+    <span class="cv-pub-t"><small>${FAM?"Convocazioni":"PDF pubblicato per le famiglie"}</small><b>Pubblicate il ${esc(cvWhen(e))}</b><span>Tocca per aprire e ingrandire</span></span>
+    <span class="cv-thumb"><span class="spin" aria-hidden="true"></span></span></button>`}
+function bindCvPub(root){(root||document).querySelectorAll("[data-cvimg]").forEach(b=>{const e=S.events.find(x=>x.id===b.dataset.cvimg);if(!e)return;
+  const th=b.querySelector(".cv-thumb");
+  cvImgURL(e).then(u=>{if(th&&u)th.innerHTML=`<img src="${u}" alt="">`}).catch(()=>{if(th)th.innerHTML='<span class="cv-err">!</span>'});
+  b.onclick=()=>cvImgURL(e).then(u=>u&&openZoom(u,"Convocazioni vs "+e.opponent)).catch(()=>toast("Non riesco ad aprire le convocazioni: controlla la connessione"))})}
+/* visore a tutto schermo: pizzica per ingrandire, doppio tocco per zoom, trascina per spostarti */
+function openZoom(src,label){
+  const ov=document.createElement("div");ov.className="pz";ov.setAttribute("role","dialog");ov.setAttribute("aria-label",label||"Immagine");
+  ov.innerHTML=`<button type="button" class="pz-x" aria-label="Chiudi">×</button><div class="pz-stage"><img src="${src}" alt="${esc(label||"")}" draggable="false"></div><small class="pz-hint">Pizzica o tocca due volte per ingrandire</small>`;
+  document.body.appendChild(ov);const img=ov.querySelector("img"),st=ov.querySelector(".pz-stage");
+  let s=1,x=0,y=0;const pts=new Map();let base=null,lastTap=0;
+  const clamp=()=>{const r=st.getBoundingClientRect(),w=img.offsetWidth*s,h=img.offsetHeight*s;
+    const mx=Math.max(0,(w-r.width)/2),my=Math.max(0,(h-r.height)/2);x=Math.min(mx,Math.max(-mx,x));y=Math.min(my,Math.max(-my,y))};
+  const apply=an=>{img.style.transition=an?"transform .28s cubic-bezier(.22,1,.36,1)":"none";img.style.transform=`translate(${x}px,${y}px) scale(${s})`};
+  const zoomAt=(ns,cx,cy)=>{const r=st.getBoundingClientRect(),ox=cx-r.left-r.width/2,oy=cy-r.top-r.height/2;
+    x=ox-(ox-x)*ns/s;y=oy-(oy-y)*ns/s;s=ns;if(s<=1.01){s=1;x=0;y=0}clamp()};
+  st.addEventListener("pointerdown",ev=>{st.setPointerCapture(ev.pointerId);pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+    const now=Date.now();if(pts.size===1&&now-lastTap<300){zoomAt(s>1.2?1:2.6,ev.clientX,ev.clientY);apply(true);lastTap=0;return}lastTap=now;
+    base={s,x,y,pts:[...pts.values()].map(p=>({...p}))}});
+  st.addEventListener("pointermove",ev=>{if(!pts.has(ev.pointerId)||!base)return;pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const P=[...pts.values()];
+    if(P.length>=2&&base.pts.length>=2){const d0=Math.hypot(base.pts[0].x-base.pts[1].x,base.pts[0].y-base.pts[1].y)||1,d1=Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y);
+      const cx=(P[0].x+P[1].x)/2,cy=(P[0].y+P[1].y)/2;s=base.s;x=base.x;y=base.y;zoomAt(Math.min(5,Math.max(1,base.s*d1/d0)),cx,cy)}
+    else if(P.length===1&&s>1){x=base.x+P[0].x-base.pts[0].x;y=base.y+P[0].y-base.pts[0].y;clamp()}
+    apply(false)});
+  const up=ev=>{pts.delete(ev.pointerId);base=pts.size?{s,x,y,pts:[...pts.values()].map(p=>({...p}))}:null};
+  st.addEventListener("pointerup",up);st.addEventListener("pointercancel",up);
+  st.addEventListener("wheel",ev=>{ev.preventDefault();zoomAt(Math.min(5,Math.max(1,s*(ev.deltaY<0?1.15:1/1.15))),ev.clientX,ev.clientY);apply(false)},{passive:false});
+  const close=()=>{document.removeEventListener("keydown",key);ov.classList.add("out");setTimeout(()=>ov.remove(),reducedM()?0:220)};
+  const key=ev=>{if(ev.key==="Escape")close()};document.addEventListener("keydown",key);
+  ov.querySelector(".pz-x").onclick=close;requestAnimationFrame(()=>ov.classList.add("in"))}
+/* carica l'immagine per le famiglie e segna le convocazioni come pubblicate */
+async function cvPublish(e,cv){
+  if(!SB||!navigator.onLine)throw new Error("offline");
+  const k=Math.min(1,1400/cv.width),c2=document.createElement("canvas");c2.width=Math.round(cv.width*k);c2.height=Math.round(cv.height*k);
+  c2.getContext("2d").drawImage(cv,0,0,c2.width,c2.height);
+  const blob=await new Promise(r=>c2.toBlob(r,"image/jpeg",.86)),path=`${e.id}/${Date.now()}.jpg`,old=e.cv&&e.cv.p;
+  const {error}=await SB.storage.from(CV_BUCKET).upload(path,blob,{contentType:"image/jpeg",upsert:true});if(error)throw error;
+  e.cv={p:path,at:new Date().toISOString(),yes:convSplit(e).yes.map(p=>p.id)};
+  cvImgCache.set(path,Promise.resolve(URL.createObjectURL(blob)));
+  dirty=true;const ok=await save();
+  if(old&&ok)SB.storage.from(CV_BUCKET).remove([old]).catch(()=>{});
+  return ok}
 /* ---------- SCHEDA PARTITA GIOCATA ---------- */
 let mMenuNew=false, mEdit=false, mOpen=null, mMenu=false, mScoreEdit=false, mPick=null, mNew=null, mPickNew=false, mSeNew=false;
 const NT=4;

@@ -1616,3 +1616,21 @@ header.top .wrap{gap:10px}
 .sp-ac .pp-av{width:30px;height:30px;font-size:12px;flex:none}
 .sp-ac span:last-child{display:flex;flex-direction:column}
 .sp-ac b{font-size:14px}.sp-ac small{font-size:11px;opacity:.65}
+/* convocazioni pubblicate: miniatura e visore ingrandibile */
+.cv-pub{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:14px 16px;transition:transform .15s}
+.cv-pub:active{transform:scale(.985)}
+.cv-pub.inl{background:none;border:0;border-top:1px solid var(--line);padding:12px 0 2px;margin-top:4px}
+.cv-pub-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.cv-pub-t small{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold,#c9a46a)}
+.cv-pub-t b{font-size:15px}
+.cv-pub-t span{font-size:12.5px;opacity:.7}
+.cv-thumb{flex:none;width:64px;height:90px;border-radius:8px;overflow:hidden;background:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.cv-thumb img{width:100%;height:100%;object-fit:cover;object-position:top}
+.cv-thumb .spin{border-color:rgba(20,40,110,.25);border-top-color:#2747bd}
+.cv-err{color:#c33;font-weight:800}
+.pz{position:fixed;inset:0;z-index:90;background:rgba(5,10,28,.94);display:flex;flex-direction:column;opacity:0;transition:opacity .22s ease;touch-action:none}
+.pz.in{opacity:1}.pz.out{opacity:0}
+.pz-stage{flex:1;display:grid;place-items:center;overflow:hidden;touch-action:none;padding:calc(env(safe-area-inset-top,0px) + 56px) 12px calc(env(safe-area-inset-bottom,0px) + 40px)}
+.pz-stage img{max-width:100%;max-height:100%;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5);transform-origin:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pz-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(14px,env(safe-area-inset-right,0px));z-index:2;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+.pz-hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);text-align:center;color:rgba(255,255,255,.6);font-size:12px}
