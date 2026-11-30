@@ -1580,3 +1580,14 @@ header.top .wrap{gap:10px}
 /* tattica: partite precedenti un po' più spente */
 .mchip.past:not(.on){opacity:.72}
 .mchip.past:not(.on) small{font-variant-numeric:tabular-nums}
+/* calendario: numeri un po' più grandi */
+.cal .day{font-size:14px;height:35px}
+.cal .dow{font-size:10.5px}
+/* orizzontale: calendario più grande e centrato nella colonna */
+@media (orientation: landscape) and (min-width:600px){
+  .card.cal{max-width:540px;margin-left:auto;margin-right:auto;padding:12px 16px 14px}
+  .cal .cal-head strong{font-size:18px}
+  .cal .dow{font-size:11.5px;padding-bottom:4px}
+  .cal .day{font-size:16px;height:44px;border-radius:11px}
+  .cal .marks{height:5px}.cal .mk{width:5px;height:5px}
+}
