@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796085787";
+const APP_V="1796086989";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -11,7 +11,7 @@ const EMPTY={team:"Alta Brianza Tavernerio",short:"Alta Brianza Tavernerio",cate
 function withLogos(d){return Object.assign({},EMPTY,d||{},{logos:LOGOS})}
 function stripLogos(o){const {logos,...r}=o;return r}
 let S=withLogos((()=>{try{return JSON.parse(localStorage.getItem("ab-cache")||"null")}catch(_){return null}})());
-const ORDER_ALL=["squadra","allenamenti","partite","rosa","tattica"],ORDER_FAM=["squadra","partite"];
+const ORDER_ALL=["squadra","allenamenti","partite","rosa","tattica"],ORDER_FAM=["squadra","partite","rosa","giocatore"];
 /* account famiglia (cognome del ragazzo): solo lettura, vede solo i dati pubblici della squadra */
 let FAM=(()=>{try{return localStorage.getItem("ab-fam")==="1"}catch(_){return false}})();
 let ORDER=FAM?ORDER_FAM:ORDER_ALL;document.documentElement.classList.toggle("fam",FAM);
@@ -63,7 +63,7 @@ async function abdSignIn(words,code){
   const me=FAM?famMe(u.email):{first:m.first||capW(t.first.toLowerCase()),last:(m.last||t.last).toUpperCase()};
   ABD_ME=me;try{localStorage.setItem("abd-user",JSON.stringify(me))}catch(_){}
   onLogged();await loadData(true).catch(()=>{});return me}
-function onLogged(){art=true;canEdit=!FAM;subscribe();accRemember();pushSub(false).catch(()=>{});if(FAM){setPending(false);dirty=false;loadData().catch(()=>{});render();return}
+function onLogged(){art=true;canEdit=!FAM;subscribe();accRemember();pushSub(false).catch(()=>{});if(FAM){setPending(false);dirty=false;loadData().catch(()=>{});loadKid();render();return}
   if(isPending()){dirty=true;save().then(ok=>{if(ok)loadData().catch(()=>{})})}else loadData().catch(()=>{});render()}
 /* ---------- PIÙ ACCOUNT SUL TELEFONO: si passa dall'uno all'altro senza rifare l'accesso ---------- */
 function accList(){try{return JSON.parse(localStorage.getItem("ab-accounts")||"[]")}catch(_){return []}}
@@ -89,7 +89,7 @@ async function accSwitch(id,leaving){
     if(r.error||!r.data||!r.data.session){accForget(a.id);toast("Accesso scaduto per "+accName(a)+": rientra con il codice");return false}
     try{if(rtChan){SB.removeChannel(rtChan);rtChan=null}}catch(_){}
     MYID=r.data.session.user.id;setFam(a.fam);ABD_ME=a.me||(a.fam?famMe(a.email):ABD_ME);
-    try{localStorage.setItem("ab-myid",MYID);localStorage.setItem("abd-user",JSON.stringify(ABD_ME));["ab-cache","ab-pending"].forEach(k=>localStorage.removeItem(k))}catch(_){}
+    try{localStorage.setItem("ab-myid",MYID);localStorage.setItem("abd-user",JSON.stringify(ABD_ME));["ab-cache","ab-pending","ab-kid"].forEach(k=>localStorage.removeItem(k))}catch(_){}MYKID=null;kidLoaded=false;
     S=withLogos(null);REMOTE_AT=null;pendingRemote=null;dirty=false;tMatch=null;tFirst=true;
     await accRemember(r.data.session);
     onLogged();await loadData(true).catch(()=>{});
@@ -391,6 +391,7 @@ function openAtt(id,onClose){
 function pname(id){const p=S.players.find(p=>p.id===id);return p?p.name:"Giocatore rimosso"}
 
 const ICON={
+giocatore:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></svg>',
 squadra:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>',
 partite:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/><path d="M2.5 9.5h2.5v5H2.5M21.5 9.5H19v5h2.5"/></svg>',
 allenamenti:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l7.5 15.5h-15z"/><path d="M8 12.2h8M6.3 15.8h11.4"/></svg>',
@@ -400,7 +401,7 @@ tattica:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
 function render(){
   const app=$("#app");
   const sub=`${esc(S.categoria)} · Stagione ${esc(S.stagione)}`;
-  let body = tab==="squadra"?vSquadra():tab==="partite"?vPartite():tab==="allenamenti"?vAllen():tab==="rosa"?vRosa():vTattica();
+  let body = tab==="squadra"?vSquadra():tab==="partite"?vPartite():tab==="allenamenti"?vAllen():tab==="rosa"?vRosa():tab==="giocatore"?vGiocatore():vTattica();
   const hdr=`<header class="top"><div class="wrap">
     <button class="burger" id="menuBtn" aria-label="Apri menu" aria-controls="drawer" aria-expanded="false"><span></span></button>
     <img class="crest" src="${LOGO}" alt="">
@@ -412,7 +413,7 @@ function render(){
   </main>
   ${dirty&&saveFailed?`<div class="savebar"><div class="in">Modifiche non salvate <button class="btn bib small" id="save" ${saving?"disabled":""}>${saving?'<span class="spin" aria-hidden="true"></span>':""}Salva</button></div></div>`:""}
   <nav class="tabbar" aria-label="Sezioni"><div class="in"><span class="glass" id="glass" aria-hidden="true"></span>
-    ${ORDER.map(t=>`<button data-tab="${t}" ${t===tab?'aria-current="page"':""}>${ICON[t]}${{squadra:"Home",partite:"Partite",allenamenti:"Allenam.",rosa:"Rosa",tattica:"Tattica"}[t]}</button>`).join("")}
+    ${ORDER.map(t=>`<button data-tab="${t}" ${t===tab?'aria-current="page"':""}>${ICON[t]}${{squadra:"Home",partite:"Partite",allenamenti:"Allenam.",rosa:"Rosa",tattica:"Tattica",giocatore:"Giocatore"}[t]}</button>`).join("")}
   </div></nav>`;
   /* l'intestazione resta ferma: si ridisegna solo se cambia (niente sfarfallio di logo e scritta) */
   const H=app.querySelector("header.top");
@@ -443,7 +444,7 @@ ${queue(upcoming.slice(1,4))}</section>`;
     <div class="mlist">${results.slice(0,3).map(evRow).join("")||'<div class="card empty">Nessuna partita giocata.</div>'}</div>
     ${results.length?'<div class="more-wrap"><button class="btn more" data-go="partite">Altro<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>':""}
   </section>
-  ${vMarcatori()}`;
+  ${FAM?"":vMarcatori()}`;
 }
 function evRow(e){
   if(e.type==="partita")return matchRow(e);
@@ -1295,7 +1296,7 @@ function vRosa(){
           <div class="rep-pos"><small>Posizioni in campo ${canEdit?`<button class="rep-ed" data-edit-pl="${p.id}">Modifica</button>`:""}</small><div class="pchips">${posChips(p)}</div>
             ${(p.pos2||[]).length?'<span class="pleg"><i></i>principale <i class="d"></i>alternativa</span>':""}</div>
         </div>
-        ${(()=>{const a=playerAtt(p.id);return a.tot?`<div class="rep-att"><div><small>Presenze allenamenti</small><b>${a.pres}<i>/${a.tot}</i> <em>${Math.round(a.pres/a.tot*100)}%</em></b></div><div><small>RPE medio</small><b style="color:${RPEC(a.rpe==null?null:Math.round(a.rpe))}">${a.rpe==null?"–":a.rpe.toFixed(1)}</b></div></div>`:""})()}
+        ${(()=>{if(FAM)return "";const a=playerAtt(p.id);return a.tot?`<div class="rep-att"><div><small>Presenze allenamenti</small><b>${a.pres}<i>/${a.tot}</i> <em>${Math.round(a.pres/a.tot*100)}%</em></b></div><div><small>RPE medio</small><b style="color:${RPEC(a.rpe==null?null:Math.round(a.rpe))}">${a.rpe==null?"–":a.rpe.toFixed(1)}</b></div></div>`:""})()}
         <div class="rep-goals"><div class="rg-h"><small>Gol stagione</small><b>${g[p.id]||0}</b></div>
           ${ms.length?`<div class="rg-list">${ms.map(e=>{const d=pd(e.date);return `<div><span>${crestImg(e.opponent,false,"sm")}vs ${esc(e.opponent)}</span><span class="rg-d">${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</span><b>${e.scorers[p.id]}</b></div>`}).join("")}</div>`:'<div class="ev-sub">Ancora nessun gol in partita.</div>'}
         </div>
@@ -1341,6 +1342,47 @@ function bindRosa(){
   });
 }
 
+/* ---------- GIOCATORE (account famiglia): resoconto del proprio ragazzo ---------- */
+let MYKID=(()=>{try{return JSON.parse(localStorage.getItem("ab-kid")||"null")}catch(_){return null}})(),kidLoaded=false;
+async function loadKid(){if(!FAM||!SB)return;try{const {data,error}=await SB.rpc("ab_my_player");if(error)throw error;
+  MYKID=data||null;kidLoaded=true;try{localStorage.setItem("ab-kid",JSON.stringify(MYKID))}catch(_){}if(tab==="giocatore"||tab==="rosa")render()}catch(x){console.warn("ab_my_player",x);kidLoaded=true}}
+/* foto dei giocatori: cartella privata "foto" su Supabase */
+const imgCache=new Map();
+async function storeImg(bucket,path){if(!path||!SB)return null;const k=bucket+"/"+path;if(imgCache.has(k))return imgCache.get(k);
+  const pr=(async()=>{const {data,error}=await SB.storage.from(bucket).download(path);if(error||!data)throw error||new Error("vuoto");return URL.createObjectURL(data)})();
+  imgCache.set(k,pr);pr.catch(()=>imgCache.delete(k));return pr}
+function bindPhotos(root){(root||document).querySelectorAll("[data-photo]").forEach(el=>{const p=el.dataset.photo;if(!p||el.dataset.done)return;el.dataset.done=1;
+  storeImg("foto",p).then(u=>{if(!u)return;const i=new Image();i.alt="";i.onload=()=>{el.innerHTML="";el.appendChild(i);el.classList.add("has")};i.src=u}).catch(()=>{})})}
+const KID_SAMPLE={id:"_esempio",name:"Nome Cognome",num:10,role:"Centrocampista",role2:"Attaccante",pos1:["CC"],pos2:["TRQ"],att:{pres:18,tot:22},_sample:true};
+function vGiocatore(){
+  const k=MYKID||(kidLoaded||!SB?KID_SAMPLE:null);
+  if(!k)return `<section><h2>Giocatore</h2><div class="card empty"><span class="spin" aria-hidden="true"></span> Carico il resoconto…</div></section>`;
+  const sample=!!k._sample,p=sample?k:Object.assign({},S.players.find(x=>x.id===k.id)||{},k);
+  const g=sample?3:(goalsMap()[p.id]||0);
+  const ms=sample?[]:S.events.filter(e=>e.type==="partita"&&(e.scorers||{})[p.id]>0).sort((a,b)=>a.date.localeCompare(b.date));
+  const conv=sample?6:S.events.filter(e=>e.type==="partita"&&e.cv&&(e.cv.yes||[]).includes(p.id)).length;
+  const a=k.att||{pres:0,tot:0},pct=a.tot?Math.round(a.pres/a.tot*100):0;
+  const n=String(p.name||"").trim(),sp=n.indexOf(" "),fn=sp<0?n:n.slice(0,sp),sn=sp<0?"":n.slice(sp+1);
+  return `<section><h2>Giocatore</h2>
+  ${sample?`<div class="card gk-note">Questo account non è collegato a nessun ragazzo: qui sotto vedi un <b>esempio</b> di come appare la sezione alle famiglie.</div>`:""}
+  <div class="card gk-hero r-${ROLEKEY[p.role]||"cen"}" style="--rc:${RCOL[p.role]||"var(--accent)"}">
+    <div class="gk-photo"${p.photo?` data-photo="${esc(p.photo)}"`:""}>${jersey(p)}</div>
+    <div class="gk-id"><small>Maglia n° ${esc(p.num)}</small><h3>${esc(fn)} <b>${esc(sn.toUpperCase())}</b></h3>${rolesHTML(p)}</div>
+    <span class="pl-wm" aria-hidden="true">${esc(p.num)}</span>
+  </div>
+  <div class="gk-stats">
+    <div class="card gk-st"><small>Presenze allenamenti</small><b>${a.pres}<i>/${a.tot}</i></b><div class="gk-bar"><span style="width:${pct}%"></span></div><em>${pct}%</em></div>
+    <div class="card gk-st"><small>Gol stagione</small><b>${g}</b><em>${g===1?"gol":"gol"} in partita</em></div>
+    <div class="card gk-st"><small>Convocazioni</small><b>${conv}</b><em>partite</em></div>
+  </div>
+  <div class="card gk-box"><small class="gk-h">Ruoli</small>
+    <div class="gk-roles"><div><span>Principale</span><b><i style="background:${RCOL[p.role]}"></i>${esc(p.role||"–")}</b></div>
+    ${p.role2&&p.role2!==p.role?`<div><span>Secondo ruolo</span><b><i style="background:${RCOL[p.role2]}"></i>${esc(p.role2)}</b></div>`:""}</div>
+    ${(p.pos1||[]).length||(p.pos2||[]).length?`<small class="gk-h">Posizioni in campo</small><div class="pchips">${posChips(p)}</div>${(p.pos2||[]).length?'<span class="pleg"><i></i>principale <i class="d"></i>alternativa</span>':""}`:""}
+  </div>
+  <div class="card gk-box rep-goals"><div class="rg-h"><small>Gol stagione</small><b>${g}</b></div>
+    ${ms.length?`<div class="rg-list">${ms.map(e=>{const d=pd(e.date);return `<div><span>${crestImg(e.opponent,false,"sm")}vs ${esc(e.opponent)}</span><span class="rg-d">${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</span><b>${e.scorers[p.id]}</b></div>`}).join("")}</div>`:`<div class="ev-sub">${sample?"Qui compare l'elenco dei gol, partita per partita.":"Ancora nessun gol in partita."}</div>`}
+  </div></section>`}
 /* ---------- MARCATORI ---------- */
 function vMarcatori(){
   const g=goalsMap();
@@ -1638,6 +1680,10 @@ function editPlayer(id){
   const pvHTML=d=>`<span class="pl-wm" aria-hidden="true">${esc(d.num||"")}</span>${jersey(d)}<div><div class="pl-name">${d.name?nameHTML(d.name):"Nuovo giocatore"}</div>${rolesHTML(d)}</div>`;
   const pvCard=`<div class="card pl pv r-${ROLEKEY[p.role]||"cen"}" id="pvCard">${pvHTML(p)}</div>`;
   sheet(`<h3>${isNew?"Nuovo giocatore":"Modifica giocatore"}</h3>
+   <div class="field">Foto<div class="ph-row"><span class="ph-prev" id="p_phv"${p.photo?` data-photo="${esc(p.photo)}"`:""}>${jersey(p)}</span>
+     <label class="btn small ph-pick">${p.photo?"Cambia foto":"Scegli foto"}<input type="file" accept="image/*" id="p_photo" hidden></label>
+     <button type="button" class="btn small danger" id="p_phx"${p.photo?"":" hidden"}>Togli</button></div>
+     <span class="ev-sub" style="font-weight:500">Facoltativa. La vede solo la famiglia del ragazzo, nella sezione Giocatore; senza foto compare la maglia con il numero.</span></div>
    <label class="field">Numero di maglia<input type="number" min="0" inputmode="numeric" id="p_num" value="${esc(p.num)}"></label>
    <div class="field">Ruolo principale<div class="rchips">${ROLES.map((r,i)=>`<label style="--rc:${RCOL[r]}"><input type="radio" name="p_role" id="pr1_${i}" value="${r}" ${r===p.role?"checked":""}><span>${r}</span></label>`).join("")}</div></div>
    <div class="field">Secondo ruolo<div class="rchips">${["",...ROLES].map((r,i)=>`<label style="--rc:${r?RCOL[r]:"var(--muted)"}"><input type="radio" name="p_role2" id="pr2_${i}" value="${r}" ${(p.role2||"")===r?"checked":""}><span>${r||"Nessuno"}</span></label>`).join("")}</div></div>
@@ -1647,18 +1693,36 @@ function editPlayer(id){
    <div class="sheet-actions">${isNew?"<span></span>":'<button class="btn danger" id="del">Togli dalla rosa</button>'}<div><button class="btn" id="cancel">Annulla</button><button class="btn primary" id="ok">Fatto</button></div></div>`,
   bg=>{
     const rv=n=>(bg.querySelector(`input[name=${n}]:checked`)||{}).value||"";
+    /* foto: ritagliata quadrata e rimpicciolita, poi caricata nella cartella privata */
+    let photo=p.photo||null;const ups=[];bindPhotos(bg);
+    const phv=bg.querySelector("#p_phv"),phx=bg.querySelector("#p_phx"),phi=bg.querySelector("#p_photo"),pick=bg.querySelector(".ph-pick");
+    phi.onchange=async()=>{const f=phi.files&&phi.files[0];phi.value="";if(!f)return;
+      if(!SB||!navigator.onLine){toast("Serve la connessione per caricare la foto");return}
+      pick.classList.add("busy");
+      try{const bmp=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)});
+        const S0=640,c=document.createElement("canvas");c.width=c.height=S0;const m=Math.min(bmp.naturalWidth,bmp.naturalHeight);
+        c.getContext("2d").drawImage(bmp,(bmp.naturalWidth-m)/2,(bmp.naturalHeight-m)/2*0.6,m,m,0,0,S0,S0);
+        const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.86)),path=`${p.id}/${Date.now()}.jpg`;
+        const {error}=await SB.storage.from("foto").upload(path,blob,{contentType:"image/jpeg",upsert:true});if(error)throw error;
+        ups.push(path);photo=path;imgCache.set("foto/"+path,Promise.resolve(URL.createObjectURL(blob)));
+        phv.dataset.photo=path;delete phv.dataset.done;bindPhotos(bg);phx.hidden=false;pick.firstChild.textContent="Cambia foto"}
+      catch(x){console.error(x);toast("Non sono riuscito a caricare la foto")}
+      pick.classList.remove("busy")};
+    phx.onclick=()=>{photo=null;phx.hidden=true;phv.classList.remove("has");delete phv.dataset.photo;delete phv.dataset.done;phv.innerHTML=jersey({num:bg.querySelector("#p_num").value,role:rv("p_role")||p.role});pick.firstChild.textContent="Scegli foto"};
+    const dropUps=keep=>{const x=ups.filter(u=>u!==keep);if(x.length&&SB)SB.storage.from("foto").remove(x).catch(()=>{})};
     const live=()=>{const d={num:bg.querySelector("#p_num").value,name:bg.querySelector("#p_name").value.trim(),role:rv("p_role")||"Centrocampista",role2:rv("p_role2")};
       const c=bg.querySelector("#pvCard");c.className=`card pl pv r-${ROLEKEY[d.role]||"cen"}`;c.innerHTML=pvHTML(d)};
     bg.querySelectorAll("#p_num,#p_name,input[name=p_role],input[name=p_role2]").forEach(i=>{i.addEventListener("input",live);i.addEventListener("change",live)});
     bg.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>{const st=(b.classList.contains("s2")?2:b.classList.contains("s1")?1:0);const n=st===0?2:st===2?1:0;
       b.className=`pp s${n}`;b.querySelector("i").textContent=n===2?"1°":n===1?"2°":"";
       if(b.animate&&!reducedM())b.animate([{transform:"scale(.9)"},{transform:"scale(1.04)"},{transform:"none"}],{duration:320,easing:"cubic-bezier(.3,1.3,.5,1)"})});
-    bg.querySelector("#cancel").onclick=closeSheet;
-    const del=bg.querySelector("#del"); if(del) del.onclick=()=>{if(del.dataset.c){S.players=S.players.filter(x=>x.id!==p.id);closeSheet();changed()}else{del.dataset.c=1;del.textContent="Conferma"}};
+    bg.querySelector("#cancel").onclick=()=>{dropUps(null);closeSheet()};
+    const del=bg.querySelector("#del"); if(del) del.onclick=()=>{if(del.dataset.c){dropUps(null);if(p.photo&&SB)SB.storage.from("foto").remove([p.photo]).catch(()=>{});S.players=S.players.filter(x=>x.id!==p.id);closeSheet();changed()}else{del.dataset.c=1;del.textContent="Conferma"}};
     bg.querySelector("#ok").onclick=()=>{
       const name=bg.querySelector("#p_name").value.trim(); if(!name){bg.querySelector("#p_name").focus();return}
       const r2=rv("p_role2");const n={id:p.id,num:+bg.querySelector("#p_num").value||0,name,role:rv("p_role")||"Centrocampista"};if(r2&&r2!==n.role)n.role2=r2;
       n.pos1=[...bg.querySelectorAll(".pp.s2")].map(b=>b.dataset.pp);n.pos2=[...bg.querySelectorAll(".pp.s1")].map(b=>b.dataset.pp);
+      if(photo)n.photo=photo;dropUps(photo);if(p.photo&&p.photo!==photo&&SB)SB.storage.from("foto").remove([p.photo]).catch(()=>{});
       if(isNew)S.players.push(n);else S.players[S.players.findIndex(x=>x.id===p.id)]=n;
       closeSheet();changed();
     };
@@ -1733,7 +1797,7 @@ function placeGlass(fromX){
 function goTab(t,fromX){
   if(t===tab)return;
   const from=ORDER.indexOf(tab),to=ORDER.indexOf(t);anim=to>from?"a-in-l":"a-in-r";
-  pillFromX=fromX??glassX();if(t==='tattica'&&tab!=='tattica'){tMatch=null;tPer=0;tFirst=true}tab=t;try{history.replaceState(null,"","#"+tab)}catch(_){location.hash=tab}
+  pillFromX=fromX??glassX();if(t==='giocatore')loadKid();if(t==='tattica'&&tab!=='tattica'){tMatch=null;tPer=0;tFirst=true}tab=t;try{history.replaceState(null,"","#"+tab)}catch(_){location.hash=tab}
   render();window.scrollTo(0,0);autosave();
 }
 function bindGlass(){
@@ -1784,7 +1848,7 @@ function bind(){bindPushAsk();
     openEvent(el.dataset.open,el)};
   document.querySelectorAll("[data-open]").forEach(el=>{el.onclick=()=>openEv(el);el.onkeydown=k=>{if(k.key==="Enter"||k.key===" "){k.preventDefault();openEv(el)}}});
   bindTattica();
-  bindRosa();
+  bindRosa();bindPhotos();
 }
 addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closeMatch();const o=$("#evClose");o&&o.click()}});
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(ORDER.includes(h)&&h!==tab)goTab(h)});
@@ -1970,7 +2034,7 @@ function doLogout(){
       const out=async()=>{try{if(SB)await SB.auth.signOut({scope:"local"})}catch(_){}
         try{if(rtChan){SB.removeChannel(rtChan);rtChan=null}}catch(_){}
         ABD_ME=null;MYID=null;art=null;canEdit=false;dirty=false;REMOTE_AT=null;
-        try{["abd-user","ab-cache","ab-pending","ab-myid"].forEach(k=>localStorage.removeItem(k))}catch(_){}setFam(false);
+        try{["abd-user","ab-cache","ab-pending","ab-myid","ab-kid"].forEach(k=>localStorage.removeItem(k))}catch(_){}MYKID=null;kidLoaded=false;setFam(false);
         S=withLogos(null);RESUME=null;render();runSplash()};
       /* esce solo da questo account: se sul telefono ce n'è un altro salvato, si passa a quello */
       const gone=MYID,other=accList().find(a=>a.id!==gone);

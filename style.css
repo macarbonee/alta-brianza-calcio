@@ -1593,8 +1593,7 @@ header.top .wrap{gap:10px}
 }
 /* account famiglia: due sole sezioni, barra stretta e centrata */
 @media (orientation: portrait){
-  html.fam .tabbar{left:50%;right:auto;width:240px;margin-left:-120px}
-  html.fam .tabbar .in{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.fam .tabbar .in{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 .sp-hint{display:block;font-size:11.5px;font-weight:500;opacity:.7;margin-top:5px;letter-spacing:0;text-transform:none}
 /* account salvati: menu e schermata di accesso */
@@ -1659,3 +1658,36 @@ header.top .wrap{gap:10px}
 .cvp-note{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;padding:9px 12px;border-radius:11px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--text)}
 .cvp-note svg{flex:none;margin-top:1px;color:var(--accent)}
 .cvp-note.err{background:color-mix(in srgb,var(--loss) 14%,transparent)}.cvp-note.err svg{color:var(--loss)}
+
+/* sezione Giocatore (famiglie) */
+.gk-note{padding:12px 14px;font-size:13.5px;line-height:1.45;margin-bottom:12px;border-color:color-mix(in srgb,var(--gold,#c9a46a) 45%,transparent)}
+.gk-hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:16px;border-left:4px solid var(--rc)}
+.gk-hero .pl-wm{right:-6px;bottom:-26px;font-size:120px}
+.gk-photo{flex:none;width:108px;height:108px;border-radius:22px;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--rc) 16%,transparent);border:1px solid color-mix(in srgb,var(--rc) 35%,transparent);position:relative;z-index:1}
+.gk-photo .jersey{width:86px;height:86px}
+.gk-photo img,.ph-prev img{width:100%;height:100%;object-fit:cover;display:block}
+.gk-id{position:relative;z-index:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.gk-id small{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.7}
+.gk-id h3{margin:0;font-size:22px;line-height:1.15;font-weight:500;text-wrap:balance}
+.gk-id h3 b{font-weight:800}
+.gk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.gk-st{padding:12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.gk-st small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.65;line-height:1.25}
+.gk-st b{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.gk-st b i{font-style:normal;font-size:15px;opacity:.55;font-weight:700}
+.gk-st em{font-style:normal;font-size:12px;opacity:.7}
+.gk-bar{height:6px;border-radius:9px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden;margin:4px 0 2px}
+.gk-bar span{display:block;height:100%;border-radius:9px;background:var(--win,#2ea36b)}
+.gk-box{padding:14px 16px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.gk-h{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.65}
+.gk-roles{display:flex;flex-wrap:wrap;gap:10px 22px}
+.gk-roles div{display:flex;flex-direction:column;gap:3px}
+.gk-roles span{font-size:12px;opacity:.65}
+.gk-roles b{display:flex;align-items:center;gap:7px;font-size:15px}
+.gk-roles b i{width:10px;height:10px;border-radius:50%}
+@media (max-width:380px){.gk-photo{width:90px;height:90px}.gk-photo .jersey{width:70px;height:70px}.gk-id h3{font-size:19px}.gk-st b{font-size:22px}}
+/* foto nel modulo del giocatore (mister) */
+.ph-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0}
+.ph-prev{width:64px;height:64px;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--text) 6%,transparent);border:1px solid var(--line)}
+.ph-prev .jersey{width:50px;height:50px}
+.ph-pick{cursor:pointer}.ph-pick.busy{opacity:.55;pointer-events:none}
