@@ -1691,3 +1691,21 @@ header.top .wrap{gap:10px}
 .ph-prev{width:64px;height:64px;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--text) 6%,transparent);border:1px solid var(--line)}
 .ph-prev .jersey{width:50px;height:50px}
 .ph-pick{cursor:pointer}.ph-pick.busy{opacity:.55;pointer-events:none}
+/* riquadro foto con omino di default */
+.ph-box{overflow:hidden;display:grid;place-items:end center;background:linear-gradient(145deg,#3a5fe0,#13286e);color:rgba(223,230,255,.9);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.ph-box .avatar{width:100%;height:100%;display:block}
+.ph-box.has{background:#0b1340}
+.ph-box img{width:100%;height:100%;object-fit:cover;display:block}
+.gk-photo.ph-box{border-radius:22px}
+.ph-prev{background:linear-gradient(145deg,#3a5fe0,#13286e);color:rgba(223,230,255,.9);place-items:end center}
+.ph-prev .avatar{width:100%;height:100%}
+.rep-ph{width:78px;height:78px;border-radius:18px;margin-bottom:12px}
+.gk-rolebox{position:relative;padding-right:110px;min-height:120px}
+.gk-jersey{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:92px;height:92px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.3))}
+.gk-jersey .jersey{width:100%;height:100%}
+@media (max-width:380px){.gk-rolebox{padding-right:86px}.gk-jersey{width:72px;height:72px}}
+.rep-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.rep-head .rep-ph{margin:0;flex:none}
+.rep-hid{display:flex;flex-direction:column;gap:8px;min-width:0}
+.rep-hid small{display:block;font-size:12px;opacity:.65}
+.rep-hid b{font-size:16px}

@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796086989";
+const APP_V="1796087742";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1288,9 +1288,8 @@ function vRosa(){
         ${jersey(p)}<div><div class="pl-name">${nameHTML(p.name)}</div>${rolesHTML(p)}</div>${g[p.id]?`<span class="goalb ${g[p.id]===topG?"top":""}" title="Gol segnati">${g[p.id]===topG?STAR:BALL}<b>${g[p.id]}</b></span>`:""}
       </div>
       <div class="pl-det"><div class="pl-det-in"><div class="card pl-rep" style="--rc:${RCOL[p.role]}">
+        <div class="rep-head">${photoBox(p,"rep-ph")}<div class="rep-hid"><div><small>Nome</small><b class="rn">${nameHTML(p.name)}</b></div><div><small>Numero</small><b>${esc(p.num)}</b></div></div></div>
         <div class="rep-grid">
-          <div><small>Nome</small><b class="rn">${nameHTML(p.name)}</b></div>
-          <div><small>Numero</small><b>${esc(p.num)}</b></div>
           <div><small>Ruolo</small><b><i style="background:${RCOL[p.role]}"></i>${esc(p.role)}</b></div>
           ${p.role2&&p.role2!==p.role?`<div><small>Secondo ruolo</small><b><i style="background:${RCOL[p.role2]}"></i>${esc(p.role2)}</b></div>`:""}
           <div class="rep-pos"><small>Posizioni in campo ${canEdit?`<button class="rep-ed" data-edit-pl="${p.id}">Modifica</button>`:""}</small><div class="pchips">${posChips(p)}</div>
@@ -1353,6 +1352,9 @@ async function storeImg(bucket,path){if(!path||!SB)return null;const k=bucket+"/
   imgCache.set(k,pr);pr.catch(()=>imgCache.delete(k));return pr}
 function bindPhotos(root){(root||document).querySelectorAll("[data-photo]").forEach(el=>{const p=el.dataset.photo;if(!p||el.dataset.done)return;el.dataset.done=1;
   storeImg("foto",p).then(u=>{if(!u)return;const i=new Image();i.alt="";i.onload=()=>{el.innerHTML="";el.appendChild(i);el.classList.add("has")};i.src=u}).catch(()=>{})})}
+/* riquadro foto: se non c'è la foto, l'omino del profilo nei colori dell'app */
+const AVATAR='<svg class="avatar" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="25" r="11" fill="currentColor"/><path d="M11 61c2.5-11.5 10.6-18 21-18s18.5 6.5 21 18z" fill="currentColor"/></svg>';
+function photoBox(p,cls){return `<div class="ph-box ${cls||""}"${p&&p.photo?` data-photo="${esc(p.photo)}"`:""}>${AVATAR}</div>`}
 const KID_SAMPLE={id:"_esempio",name:"Nome Cognome",num:10,role:"Centrocampista",role2:"Attaccante",pos1:["CC"],pos2:["TRQ"],att:{pres:18,tot:22},_sample:true};
 function vGiocatore(){
   const k=MYKID||(kidLoaded||!SB?KID_SAMPLE:null);
@@ -1366,7 +1368,7 @@ function vGiocatore(){
   return `<section><h2>Giocatore</h2>
   ${sample?`<div class="card gk-note">Questo account non è collegato a nessun ragazzo: qui sotto vedi un <b>esempio</b> di come appare la sezione alle famiglie.</div>`:""}
   <div class="card gk-hero r-${ROLEKEY[p.role]||"cen"}" style="--rc:${RCOL[p.role]||"var(--accent)"}">
-    <div class="gk-photo"${p.photo?` data-photo="${esc(p.photo)}"`:""}>${jersey(p)}</div>
+    ${photoBox(p,"gk-photo")}
     <div class="gk-id"><small>Maglia n° ${esc(p.num)}</small><h3>${esc(fn)} <b>${esc(sn.toUpperCase())}</b></h3>${rolesHTML(p)}</div>
     <span class="pl-wm" aria-hidden="true">${esc(p.num)}</span>
   </div>
@@ -1375,7 +1377,7 @@ function vGiocatore(){
     <div class="card gk-st"><small>Gol stagione</small><b>${g}</b><em>${g===1?"gol":"gol"} in partita</em></div>
     <div class="card gk-st"><small>Convocazioni</small><b>${conv}</b><em>partite</em></div>
   </div>
-  <div class="card gk-box"><small class="gk-h">Ruoli</small>
+  <div class="card gk-box gk-rolebox"><span class="gk-jersey">${jersey(p)}</span><small class="gk-h">Ruoli</small>
     <div class="gk-roles"><div><span>Principale</span><b><i style="background:${RCOL[p.role]}"></i>${esc(p.role||"–")}</b></div>
     ${p.role2&&p.role2!==p.role?`<div><span>Secondo ruolo</span><b><i style="background:${RCOL[p.role2]}"></i>${esc(p.role2)}</b></div>`:""}</div>
     ${(p.pos1||[]).length||(p.pos2||[]).length?`<small class="gk-h">Posizioni in campo</small><div class="pchips">${posChips(p)}</div>${(p.pos2||[]).length?'<span class="pleg"><i></i>principale <i class="d"></i>alternativa</span>':""}`:""}
@@ -1680,10 +1682,10 @@ function editPlayer(id){
   const pvHTML=d=>`<span class="pl-wm" aria-hidden="true">${esc(d.num||"")}</span>${jersey(d)}<div><div class="pl-name">${d.name?nameHTML(d.name):"Nuovo giocatore"}</div>${rolesHTML(d)}</div>`;
   const pvCard=`<div class="card pl pv r-${ROLEKEY[p.role]||"cen"}" id="pvCard">${pvHTML(p)}</div>`;
   sheet(`<h3>${isNew?"Nuovo giocatore":"Modifica giocatore"}</h3>
-   <div class="field">Foto<div class="ph-row"><span class="ph-prev" id="p_phv"${p.photo?` data-photo="${esc(p.photo)}"`:""}>${jersey(p)}</span>
+   ${isOwnerAcc()?`<div class="field">Foto<div class="ph-row"><span class="ph-prev" id="p_phv"${p.photo?` data-photo="${esc(p.photo)}"`:""}>${AVATAR}</span>
      <label class="btn small ph-pick">${p.photo?"Cambia foto":"Scegli foto"}<input type="file" accept="image/*" id="p_photo" hidden></label>
      <button type="button" class="btn small danger" id="p_phx"${p.photo?"":" hidden"}>Togli</button></div>
-     <span class="ev-sub" style="font-weight:500">Facoltativa. La vede solo la famiglia del ragazzo, nella sezione Giocatore; senza foto compare la maglia con il numero.</span></div>
+     <span class="ev-sub" style="font-weight:500">Facoltativa. La vede solo la famiglia del ragazzo, nella Rosa e nella sezione Giocatore. Chiedi prima il consenso ai genitori.</span></div>`:""}
    <label class="field">Numero di maglia<input type="number" min="0" inputmode="numeric" id="p_num" value="${esc(p.num)}"></label>
    <div class="field">Ruolo principale<div class="rchips">${ROLES.map((r,i)=>`<label style="--rc:${RCOL[r]}"><input type="radio" name="p_role" id="pr1_${i}" value="${r}" ${r===p.role?"checked":""}><span>${r}</span></label>`).join("")}</div></div>
    <div class="field">Secondo ruolo<div class="rchips">${["",...ROLES].map((r,i)=>`<label style="--rc:${r?RCOL[r]:"var(--muted)"}"><input type="radio" name="p_role2" id="pr2_${i}" value="${r}" ${(p.role2||"")===r?"checked":""}><span>${r||"Nessuno"}</span></label>`).join("")}</div></div>
@@ -1696,7 +1698,7 @@ function editPlayer(id){
     /* foto: ritagliata quadrata e rimpicciolita, poi caricata nella cartella privata */
     let photo=p.photo||null;const ups=[];bindPhotos(bg);
     const phv=bg.querySelector("#p_phv"),phx=bg.querySelector("#p_phx"),phi=bg.querySelector("#p_photo"),pick=bg.querySelector(".ph-pick");
-    phi.onchange=async()=>{const f=phi.files&&phi.files[0];phi.value="";if(!f)return;
+    if(phi)phi.onchange=async()=>{const f=phi.files&&phi.files[0];phi.value="";if(!f)return;
       if(!SB||!navigator.onLine){toast("Serve la connessione per caricare la foto");return}
       pick.classList.add("busy");
       try{const bmp=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)});
@@ -1708,7 +1710,7 @@ function editPlayer(id){
         phv.dataset.photo=path;delete phv.dataset.done;bindPhotos(bg);phx.hidden=false;pick.firstChild.textContent="Cambia foto"}
       catch(x){console.error(x);toast("Non sono riuscito a caricare la foto")}
       pick.classList.remove("busy")};
-    phx.onclick=()=>{photo=null;phx.hidden=true;phv.classList.remove("has");delete phv.dataset.photo;delete phv.dataset.done;phv.innerHTML=jersey({num:bg.querySelector("#p_num").value,role:rv("p_role")||p.role});pick.firstChild.textContent="Scegli foto"};
+    if(phx)phx.onclick=()=>{photo=null;phx.hidden=true;phv.classList.remove("has");delete phv.dataset.photo;delete phv.dataset.done;phv.innerHTML=AVATAR;pick.firstChild.textContent="Scegli foto"};
     const dropUps=keep=>{const x=ups.filter(u=>u!==keep);if(x.length&&SB)SB.storage.from("foto").remove(x).catch(()=>{})};
     const live=()=>{const d={num:bg.querySelector("#p_num").value,name:bg.querySelector("#p_name").value.trim(),role:rv("p_role")||"Centrocampista",role2:rv("p_role2")};
       const c=bg.querySelector("#pvCard");c.className=`card pl pv r-${ROLEKEY[d.role]||"cen"}`;c.innerHTML=pvHTML(d)};
