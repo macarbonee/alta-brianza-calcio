@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796084909";
+const APP_V="1796085275";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -125,6 +125,8 @@ async function pushSub(ask){
   if(error)console.warn(error);return !error}
 async function pushForget(){try{if(!pushOK()||!SB||!MYID)return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
   if(sub)await SB.from("ab_push").delete().eq("endpoint",sub.endpoint).eq("user_id",MYID)}catch(_){}}
+/* strumenti di prova: solo sull'account di Mattia */
+function isOwnerAcc(){if(FAM)return false;const a=accList().find(x=>x.id===MYID);return !!a&&a.email==="mattia.carbone@altabrianza.app"}
 function pushState(){if(!pushOK())return "no";return Notification.permission}
 /* manda la notifica tramite la funzione "notify" su Supabase; restituisce quanti dispositivi l'hanno ricevuta */
 async function notifyTeam(title,body,tag,test){if(!SB)return {err:"no-db"};if(!navigator.onLine)return {err:"offline"};
@@ -1994,7 +1996,7 @@ function drawerHTML(){const me=ABD_ME,th=curTheme();
       ${(()=>{const st=pushState();
         if(st==="no")return `<small class="dr-note">Su iPhone e iPad le notifiche arrivano solo con l'app aggiunta alla schermata Home (Condividi → Aggiungi alla schermata Home).</small>`;
         if(st==="denied")return `<small class="dr-note">Bloccate: riattivale da Impostazioni del telefono → Notifiche → Alta Brianza.</small>`;
-        if(st==="granted")return `<div class="push-on"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Attive su questo dispositivo</div><button type="button" class="btn small" id="drPushTest">Invia notifica di prova</button>`;
+        if(st==="granted")return `<div class="push-on"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Attive su questo dispositivo</div>${isOwnerAcc()?'<button type="button" class="btn small" id="drPushTest">Invia notifica di prova</button>':""}`;
         return `<button type="button" class="btn small primary" id="drPush">Attiva notifiche</button><small class="dr-note">Ti avvisiamo quando escono le convocazioni.</small>`})()}
       <strong>Aspetto</strong>
       <div class="seg3" id="themeSeg" data-val="${th}" role="group" aria-label="Aspetto">
