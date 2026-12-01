@@ -1646,3 +1646,6 @@ header.top .wrap{gap:10px}
 .pz-stage img{max-width:none;max-height:none}
 .acc-h{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin:2px 2px 6px}
 .acc-sep{height:1px;background:var(--line);margin:8px 0 6px}
+/* tattica: partite già giocate in fondo */
+.past-sec{margin-top:6px}
+.past-sec .mbar{scroll-padding-left:0}

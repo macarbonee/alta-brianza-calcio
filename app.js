@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796084229";
+const APP_V="1796084590";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1349,7 +1349,7 @@ const MODULI={ /* calcio a 9: portiere + 8. y = distanza dalla nostra porta (0-1
  "2-3-3":[[50,7],[30,25],[70,25],[16,48],[50,46],[84,48],[16,72],[50,76],[84,72]],
  "3-4-1":[[50,7],[20,26],[50,24],[80,26],[12,50],[37,48],[63,48],[88,50],[50,76]],
  "2-4-2":[[50,7],[30,25],[70,25],[12,50],[37,48],[63,48],[88,50],[35,74],[65,74]]};
-let tFirst=true, tSel=null, tMatch=null, tPer=0, tEdit=false, tLastTap=0, tCapMode=null;
+let tFirst=true, tTop=false, tSel=null, tMatch=null, tPer=0, tEdit=false, tLastTap=0, tCapMode=null;
 const tHist={};
 try{Object.assign(tHist,JSON.parse(sessionStorage.getItem("abd-thist")||"{}"))}catch(_){}
 function saveHist(){try{sessionStorage.setItem("abd-thist",JSON.stringify(tHist))}catch(_){}}
@@ -1459,8 +1459,14 @@ function vTattica(){
     <div class="bench">${bench.map(p=>`<button class="bch ${ed&&tSel!==null?"pick":""}" data-bench="${p.id}" style="--rc:${RCOL[p.role]}" ${ed?"":"disabled"}><span class="tok-n">${jersey(p)}</span><span class="bfit" aria-hidden="true"></span><span class="bch-t"><b>${nameHTML(p.name)}</b><small>${esc(POSS[(p.pos1||[])[0]]||p.role)}</small></span></button>`).join("")||'<div class="card empty" style="width:100%">Tutti in campo.</div>'}</div></section>
   <section><h2>Note per la partita</h2>
     <div class="chalk"><div class="chalk-h"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Lavagna del mister</div>
-    <textarea id="t_note" class="tnote" rows="4" placeholder="Es. pressare alto, uscire palla a terra dal portiere…" ${can?"":"readonly"}>${esc(TM.note||"")}</textarea></div></section>`;
+    <textarea id="t_note" class="tnote" rows="4" placeholder="Es. pressare alto, uscire palla a terra dal portiere…" ${can?"":"readonly"}>${esc(TM.note||"")}</textarea></div></section>`+pastTacHTML(fm.slice(0,TMs.np),me);
 }
+/* in fondo alla tattica: le partite già giocate, dalla più recente */
+function pastTacHTML(past,me){if(!past.length)return "";
+  return `<section class="past-sec"><h2>Vedi partite già giocate</h2><div class="mbar past-l">${past.slice().reverse().map(e=>{const d=pd(e.date);
+    return `<button class="mchip past${e.id===tMatch?" on":""}" data-tm="${e.id}" data-tmtop="1">
+      <span class="mc-crests">${crestImg(e.home?me:e.opponent,e.home,"sm")}${crestImg(e.home?e.opponent:me,!e.home,"sm")}</span>
+      <span class="mc-t"><b>${esc(e.opponent)}</b><small>${played(e)?`${e.gf}-${e.ga} · `:"Giocata · "}${GG[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</small></span></button>`}).join("")}</div></section>`}
 function e2sum(e){const d=pd(e.date);return `${e.note?e.note+" · ":""}${dayLabel(e.date)}, ore ${e.time} · ${e.home?"in casa":"in trasferta"}`}
 function setSel(i){tSel=i;
   const k=i!==null?(SLOTPOS[getT().module]||[])[i]:null;
@@ -1495,10 +1501,12 @@ function histStep(back){const h=hist();const from=back?h.p:h.f,to=back?h.f:h.p;i
   tSel=null;anim="";const sy=window.scrollY;tChanged();render();window.scrollTo(0,sy);flipTok(prev)}
 function bindTattica(){
   if(tab!=="tattica")return;
+  if(tTop){tTop=false;requestAnimationFrame(()=>window.scrollTo({top:0,behavior:reducedM()?"auto":"smooth"}))}
   if(tFirst){tFirst=false;const mb=$("#mbar"),c=mb&&mb.querySelector(".mchip.on");if(c)mb.scrollLeft+=c.getBoundingClientRect().left-mb.getBoundingClientRect().left-(c.previousElementSibling?34:2)}
   const fm=tacMatches().all;
   document.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{if(b.dataset.tm===tMatch)return;
     const oi=fm.findIndex(e=>e.id===tMatch),ni=fm.findIndex(e=>e.id===b.dataset.tm);
+    if(b.dataset.tmtop){tFirst=true;tTop=true}
     tSwitch(ni>oi?1:-1,()=>{tMatch=b.dataset.tm;tPer=0})});
   document.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>{const n=+b.dataset.per;if(n===tPer)return;const o=tPer;
     tSwitch(n>o?1:-1,()=>{tPer=n},o)});
