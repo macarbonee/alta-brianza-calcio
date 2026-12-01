@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796085275";
+const APP_V="1796085787";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -943,10 +943,11 @@ function openConvPdf(e,btn,after){
     let pub=false;try{pub=await cvPublish(e,cv)}catch(x){console.error(x)}
     if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}
     if(after)after();
-    toast(pub?"Convocazioni pubblicate · "+notifyMsg(cvPublish.last):"Non sono riuscito a caricarle per le famiglie: puoi comunque condividerle");
+
     const file=new File([pdf],name,{type:"application/pdf"}),url=cv.toDataURL("image/jpeg",.7);
     const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
-    sheet(`<h3>PDF convocazioni</h3><p class="ev-sub">${pub?"Pubblicato per le famiglie. Ora puoi mandarlo anche nel gruppo dei genitori.":"Controlla l'anteprima e mandalo nel gruppo dei genitori."}</p>
+    sheet(`<h3>PDF convocazioni</h3><p class="ev-sub">${pub?"Pubblicato per le famiglie. Ora puoi mandarlo anche nel gruppo dei genitori.":"Non sono riuscito a pubblicarlo per le famiglie (serve la connessione). Puoi comunque mandarlo nel gruppo dei genitori."}</p>
+      ${pub?`<p class="cvp-note${cvPublish.last&&cvPublish.last.err?" err":""}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>${esc(notifyMsg(cvPublish.last).replace(/^./,c=>c.toUpperCase()))}</span></p>`:""}
       <img class="cvp-img" src="${url}" alt="Anteprima del PDF delle convocazioni">
       <div class="sheet-actions"><span></span><div><button class="btn" id="cvp_x">Chiudi</button><button class="btn primary" id="cvp_go">${canShare?"Condividi":"Scarica"}</button></div></div>`,bg=>{bg.style.zIndex=60;
       bg.querySelector("#cvp_x").onclick=closeSheet;

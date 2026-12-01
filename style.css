@@ -1655,3 +1655,7 @@ header.top .wrap{gap:10px}
 .see-played span{flex:1;text-align:left}
 .see-played small{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
 .see-played svg{opacity:.7}
+.toast{z-index:200}
+.cvp-note{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;padding:9px 12px;border-radius:11px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--text)}
+.cvp-note svg{flex:none;margin-top:1px;color:var(--accent)}
+.cvp-note.err{background:color-mix(in srgb,var(--loss) 14%,transparent)}.cvp-note.err svg{color:var(--loss)}
