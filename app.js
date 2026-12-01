@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796115842";
+const APP_V="1796116987";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -129,8 +129,8 @@ async function pushForget(){try{if(!pushOK()||!SB||!MYID)return;const reg=await 
 function isOwnerAcc(){if(FAM)return false;const a=accList().find(x=>x.id===MYID);return !!a&&a.email==="mattia.carbone@altabrianza.app"}
 function pushState(){if(!pushOK())return "no";return Notification.permission}
 /* manda la notifica tramite la funzione "notify" su Supabase; restituisce quanti dispositivi l'hanno ricevuta */
-async function notifyTeam(title,body,tag,test){if(!SB)return {err:"no-db"};if(!navigator.onLine)return {err:"offline"};
-  try{const {data,error}=await SB.functions.invoke("notify",{body:{title,body,tag,url:"./",test:!!test}});
+async function notifyTeam(title,body,tag,test,url){if(!SB)return {err:"no-db"};if(!navigator.onLine)return {err:"offline"};
+  try{const {data,error}=await SB.functions.invoke("notify",{body:{title,body,tag,url:url||"./",test:!!test}});
     if(error){let st=error.context&&error.context.status,msg="";try{const j=await error.context.json();msg=j.error||j.message||""}catch(_){}
       console.warn("notify",st,msg,error);return {err:st?`${st}${msg?" · "+msg:""}`:(error.message||"errore")}}
     return data||{sent:0,of:0}}catch(x){console.warn(x);return {err:String(x&&x.message||x)}}}
@@ -398,7 +398,18 @@ allenamenti:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 rosa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 3h8l5 3-2 4-2-1v12H7V9l-2 1-2-4z"/></svg>',
 tattica:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3" width="17" height="18" rx="2.5"/><path d="M7.5 7.5l3 3M10.5 7.5l-3 3"/><circle cx="15.5" cy="15.5" r="2"/><path d="M9 16c1.5-2 3-3 4.5-3.2" stroke-dasharray="1.5 2"/></svg>'};
 
+/* tocco sulla notifica: si apre la partita con le convocazioni */
+let pendingOpen=(()=>{try{return new URL(location.href).searchParams.get("cv")}catch(_){return null}})();
+function openFromLink(u){try{const id=new URL(u,location.href).searchParams.get("cv");if(id){pendingOpen=id;setTimeout(tryPendingOpen,50)}}catch(_){}}
+function tryPendingOpen(){if(!pendingOpen||!art)return;const e=S.events.find(x=>x.id===pendingOpen);if(!e)return;pendingOpen=null;
+  try{history.replaceState(null,"",location.pathname+"#partite")}catch(_){}
+  ["#cvOpen","#trOpen","#rpOpen","#prvOpen"].forEach(sel=>{const o=$(sel);if(o)o.remove()});closeSheet&&$("#sheetbg")&&closeSheet();
+  if(e.type==="partita"&&!played(e)&&e.date<todayISO)mFilt="all";else if(e.type==="partita"&&played(e))mFilt="done";else mFilt="todo";
+  const go=()=>{const el=document.querySelector(`#app [data-open="${e.id}"]`);openEvent(e.id,el||undefined)};
+  if(tab!=="partite"){goTab("partite");setTimeout(go,380)}else{render();setTimeout(go,120)}}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",ev=>{const d=ev.data||{};if(d.type==="open"&&d.url)openFromLink(d.url)});
 function render(){
+  if(pendingOpen)setTimeout(tryPendingOpen,0);
   const app=$("#app");
   const sub=`${esc(S.categoria)} · Stagione ${esc(S.stagione)}`;
   let body = tab==="squadra"?vSquadra():tab==="partite"?vPartite():tab==="allenamenti"?vAllen():tab==="rosa"?vRosa():tab==="giocatore"?vGiocatore():vTattica();
@@ -1023,7 +1034,7 @@ async function cvPublish(e,cv){
   cvImgCache.set(path,Promise.resolve(URL.createObjectURL(blob)));
   dirty=true;const ok=await save();
   if(old&&ok)SB.storage.from(CV_BUCKET).remove([old]).catch(()=>{});
-  if(ok){const us=S.short||S.team;cvPublish.last=await notifyTeam("Convocazioni pubblicate!",e.home?`${us} - ${e.opponent}`:`${e.opponent} - ${us}`,"cv-"+e.id)}
+  if(ok){const us=S.short||S.team;cvPublish.last=await notifyTeam("Convocazioni pubblicate!",e.home?`${us} - ${e.opponent}`:`${e.opponent} - ${us}`,"cv-"+e.id,false,"./?cv="+encodeURIComponent(e.id))}
   return ok}
 /* il mister toglie la pubblicazione: le famiglie tornano a leggere "Non ancora pubblicate" */
 async function cvUnpublish(e){const old=e.cv&&e.cv.p;delete e.cv;dirty=true;const ok=await save();
