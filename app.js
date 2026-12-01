@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796084769";
+const APP_V="1796084909";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -126,8 +126,19 @@ async function pushSub(ask){
 async function pushForget(){try{if(!pushOK()||!SB||!MYID)return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
   if(sub)await SB.from("ab_push").delete().eq("endpoint",sub.endpoint).eq("user_id",MYID)}catch(_){}}
 function pushState(){if(!pushOK())return "no";return Notification.permission}
-async function notifyTeam(title,body,tag){if(!SB||!navigator.onLine)return;
-  try{const {error}=await SB.functions.invoke("notify",{body:{title,body,tag,url:"./"}});if(error)console.warn(error)}catch(x){console.warn(x)}}
+/* manda la notifica tramite la funzione "notify" su Supabase; restituisce quanti dispositivi l'hanno ricevuta */
+async function notifyTeam(title,body,tag,test){if(!SB)return {err:"no-db"};if(!navigator.onLine)return {err:"offline"};
+  try{const {data,error}=await SB.functions.invoke("notify",{body:{title,body,tag,url:"./",test:!!test}});
+    if(error){let st=error.context&&error.context.status,msg="";try{const j=await error.context.json();msg=j.error||j.message||""}catch(_){}
+      console.warn("notify",st,msg,error);return {err:st?`${st}${msg?" · "+msg:""}`:(error.message||"errore")}}
+    return data||{sent:0,of:0}}catch(x){console.warn(x);return {err:String(x&&x.message||x)}}}
+function notifyMsg(r){if(!r||r.err){const e=r&&r.err||"";
+    if(/^404/.test(e))return "notifica non inviata: la funzione notify non è stata trovata su Supabase";
+    if(/^401/.test(e))return "notifica non inviata: spegni \"Verify JWT\" nella funzione notify";
+    if(/VAPID|private/i.test(e))return "notifica non inviata: manca la chiave VAPID_PRIVATE_KEY";
+    return "notifica non inviata ("+e+")"}
+  if(!r.of)return "nessun altro dispositivo ha le notifiche attive";
+  return `notifica inviata a ${r.sent} dispositiv${r.sent===1?"o":"i"}${r.sent<r.of?` su ${r.of}`:""}`}
 /* ---------- DATABASE ---------- */
 let REMOTE_AT=null, pendingRemote=null, rtChan=null;
 function cacheS(){try{localStorage.setItem("ab-cache",JSON.stringify(stripLogos(S)))}catch(_){}}
@@ -930,7 +941,7 @@ function openConvPdf(e,btn,after){
     let pub=false;try{pub=await cvPublish(e,cv)}catch(x){console.error(x)}
     if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}
     if(after)after();
-    toast(pub?"Convocazioni pubblicate per le famiglie":"Non sono riuscito a caricarle per le famiglie: puoi comunque condividerle");
+    toast(pub?"Convocazioni pubblicate · "+notifyMsg(cvPublish.last):"Non sono riuscito a caricarle per le famiglie: puoi comunque condividerle");
     const file=new File([pdf],name,{type:"application/pdf"}),url=cv.toDataURL("image/jpeg",.7);
     const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
     sheet(`<h3>PDF convocazioni</h3><p class="ev-sub">${pub?"Pubblicato per le famiglie. Ora puoi mandarlo anche nel gruppo dei genitori.":"Controlla l'anteprima e mandalo nel gruppo dei genitori."}</p>
@@ -1008,7 +1019,7 @@ async function cvPublish(e,cv){
   cvImgCache.set(path,Promise.resolve(URL.createObjectURL(blob)));
   dirty=true;const ok=await save();
   if(old&&ok)SB.storage.from(CV_BUCKET).remove([old]).catch(()=>{});
-  if(ok){const us=S.short||S.team;notifyTeam("Convocazioni pubblicate!",e.home?`${us} - ${e.opponent}`:`${e.opponent} - ${us}`,"cv-"+e.id)}
+  if(ok){const us=S.short||S.team;cvPublish.last=await notifyTeam("Convocazioni pubblicate!",e.home?`${us} - ${e.opponent}`:`${e.opponent} - ${us}`,"cv-"+e.id)}
   return ok}
 /* il mister toglie la pubblicazione: le famiglie tornano a leggere "Non ancora pubblicate" */
 async function cvUnpublish(e){const old=e.cv&&e.cv.p;delete e.cv;dirty=true;const ok=await save();
@@ -1681,7 +1692,7 @@ function editStandings(){
 }
 
 /* ---------- SALVATAGGIO ---------- */
-function toast(msg){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+function toast(msg){const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),Math.min(7000,2600+String(msg).length*45))}
 function buildDoc(){
   const reset='<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>';
   const keep=[...document.querySelectorAll("[data-keep]")];
@@ -1983,7 +1994,7 @@ function drawerHTML(){const me=ABD_ME,th=curTheme();
       ${(()=>{const st=pushState();
         if(st==="no")return `<small class="dr-note">Su iPhone e iPad le notifiche arrivano solo con l'app aggiunta alla schermata Home (Condividi → Aggiungi alla schermata Home).</small>`;
         if(st==="denied")return `<small class="dr-note">Bloccate: riattivale da Impostazioni del telefono → Notifiche → Alta Brianza.</small>`;
-        if(st==="granted")return `<div class="push-on"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Attive su questo dispositivo</div>`;
+        if(st==="granted")return `<div class="push-on"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Attive su questo dispositivo</div><button type="button" class="btn small" id="drPushTest">Invia notifica di prova</button>`;
         return `<button type="button" class="btn small primary" id="drPush">Attiva notifiche</button><small class="dr-note">Ti avvisiamo quando escono le convocazioni.</small>`})()}
       <strong>Aspetto</strong>
       <div class="seg3" id="themeSeg" data-val="${th}" role="group" aria-label="Aspetto">
@@ -2023,6 +2034,10 @@ function openDrawer(){if($("#drawer"))return;
   q("#themeSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
   d.querySelectorAll("[data-acc]").forEach(b=>b.onclick=async()=>{if(b.dataset.acc===MYID)return;b.classList.add("busy");closeDrawer();await accSwitch(b.dataset.acc)});
   const dp=q("#drPush");if(dp)dp.onclick=async()=>{dp.disabled=true;const ok=await pushSub(true).catch(()=>false);toast(ok?"Notifiche attivate":"Notifiche non attivate");closeDrawer()};
+  const pt=q("#drPushTest");if(pt)pt.onclick=async()=>{pt.disabled=true;pt.textContent="Invio…";await pushSub(false).catch(()=>{});
+    const r=await notifyTeam("Notifica di prova","Se la vedi, le notifiche funzionano su questo dispositivo.","test",true);
+    pt.disabled=false;pt.textContent="Invia notifica di prova";
+    toast(r&&!r.err?(r.sent?"Inviata: dovrebbe arrivare tra pochi secondi":"Questo dispositivo non risulta iscritto: riapri l'app e riprova"):notifyMsg(r).replace("notifica non inviata","prova non riuscita"))};
   const aa=q("#accAdd");if(aa)aa.onclick=()=>{closeDrawer();setTimeout(accAdd,200)};
   q("#drPriv").onclick=()=>{closeDrawer();setTimeout(openPrivacy,180)};
   const me=q("#drMe");if(me)me.onclick=()=>tg(me,q("#drProfP"));
