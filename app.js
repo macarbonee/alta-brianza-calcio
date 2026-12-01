@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796087742";
+const APP_V="1796115842";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1308,10 +1308,11 @@ function vRosa(){
     <div class="players">${x.ps.map(item).join("")}</div>`).join("")}
   ${!S.players.length?'<div class="card empty">Nessun giocatore. Tocca + Giocatore per aggiungerne uno.</div>':""}
   ${(S.staff||[]).length?`<h3 style="--rc:var(--pitch)"><span>Mister</span><em>${S.staff.length}</em></h3>
-    <div class="staff">${S.staff.map(n=>`<div class="st-row"><span class="st-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9z"/><path d="M9 11h6M9 15h4"/></svg></span><span class="pl-name">${nameHTML(n)}</span></div>`).join("")}</div>`:""}</div></section>`;
+    <div class="staff">${S.staff.map(n=>{const own=isOwnerAcc();return `<${own?`button type="button" data-staffph="${esc(n)}"`:"div"} class="st-row">${photoBox({photo:staffPhoto(n)},"st-ph")}<span class="pl-name">${nameHTML(n)}<small>Mister</small></span>${own?'<span class="st-edit">Foto</span>':""}</${own?"button":"div"}>`}).join("")}</div>`:""}</div></section>`;
 }
 function bindRosa(){
   if(tab!=="rosa")return;
+  document.querySelectorAll("[data-staffph]").forEach(b=>b.onclick=()=>editStaffPhoto(b.dataset.staffph));
   document.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{const h=document.getElementById("rg-"+ROLEKEY[b.dataset.jump]);if(!h)return;
     const y=h.getBoundingClientRect().top+window.scrollY-90;window.scrollTo({top:y,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});
   const W=170;
@@ -1355,6 +1356,35 @@ function bindPhotos(root){(root||document).querySelectorAll("[data-photo]").forE
 /* riquadro foto: se non c'è la foto, l'omino del profilo nei colori dell'app */
 const AVATAR='<svg class="avatar" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="25" r="11" fill="currentColor"/><path d="M11 61c2.5-11.5 10.6-18 21-18s18.5 6.5 21 18z" fill="currentColor"/></svg>';
 function photoBox(p,cls){return `<div class="ph-box ${cls||""}"${p&&p.photo?` data-photo="${esc(p.photo)}"`:""}>${AVATAR}</div>`}
+/* foto dei mister: le carica solo Mattia; si vedono nella Rosa e nel profilo del menu */
+const staffKey=n=>String(n||"").toLowerCase().replace(/\s+/g," ").trim();
+function staffPhoto(n){return (S.staffPh||{})[staffKey(n)]||null}
+function myStaffPhoto(){if(FAM||!ABD_ME)return null;return staffPhoto(`${ABD_ME.first} ${ABD_ME.last}`)}
+async function uploadSquare(file,folder){
+  const bmp=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+  const S0=640,c=document.createElement("canvas");c.width=c.height=S0;const m=Math.min(bmp.naturalWidth,bmp.naturalHeight);
+  c.getContext("2d").drawImage(bmp,(bmp.naturalWidth-m)/2,(bmp.naturalHeight-m)/2*0.6,m,m,0,0,S0,S0);
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.86)),path=`${folder}/${Date.now()}.jpg`;
+  const {error}=await SB.storage.from("foto").upload(path,blob,{contentType:"image/jpeg",upsert:true});if(error)throw error;
+  imgCache.set("foto/"+path,Promise.resolve(URL.createObjectURL(blob)));return path}
+function editStaffPhoto(name){
+  const k=staffKey(name),cur=staffPhoto(name);
+  sheet(`<h3>Foto di ${esc(name)}</h3>
+    <div class="ph-row">${photoBox({photo:cur},"ph-prev big")}
+      <label class="btn small ph-pick">${cur?"Cambia foto":"Scegli foto"}<input type="file" accept="image/*" id="sp_photo" hidden></label>
+      ${cur?'<button type="button" class="btn small danger" id="sp_x">Togli</button>':""}</div>
+    <div class="sheet-actions"><span></span><div><button class="btn" id="cancel">Chiudi</button></div></div>`,bg=>{
+    bindPhotos(bg);bg.querySelector("#cancel").onclick=closeSheet;
+    const pick=bg.querySelector(".ph-pick"),inp=bg.querySelector("#sp_photo"),x=bg.querySelector("#sp_x");
+    inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
+      if(!SB||!navigator.onLine){toast("Serve la connessione per caricare la foto");return}
+      pick.classList.add("busy");
+      try{const path=await uploadSquare(f,"staff-"+k.replace(/[^a-z0-9]+/g,"-"));
+        S.staffPh=Object.assign({},S.staffPh,{[k]:path});changed();
+        if(cur)SB.storage.from("foto").remove([cur]).catch(()=>{});closeSheet();toast("Foto aggiornata")}
+      catch(e){console.error(e);toast("Non sono riuscito a caricare la foto");pick.classList.remove("busy")}};
+    if(x)x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent="Conferma";return}
+      const n=Object.assign({},S.staffPh);delete n[k];S.staffPh=n;changed();SB&&SB.storage.from("foto").remove([cur]).catch(()=>{});closeSheet();toast("Foto tolta")}})}
 const KID_SAMPLE={id:"_esempio",name:"Nome Cognome",num:10,role:"Centrocampista",role2:"Attaccante",pos1:["CC"],pos2:["TRQ"],att:{pres:18,tot:22},_sample:true};
 function vGiocatore(){
   const k=MYKID||(kidLoaded||!SB?KID_SAMPLE:null);
@@ -2082,12 +2112,12 @@ function drawerHTML(){const me=ABD_ME,th=curTheme();
         ${FAM?"":`<button type="button" class="dr-act" id="drEdit"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Modifica profilo</button>`}
         <button type="button" class="dr-act out" id="drOut"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Esci</button>
       </div></div>
-      <button type="button" class="dr-me" id="drMe" aria-expanded="false" aria-controls="drProfP"><span class="pp-av">${ini}</span><span class="dr-me-t"><b>${esc(me.first)} ${esc(me.last)}</b><small>${FAM?"Famiglia":"Mister"} · collegato</small></span><span class="dr-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
+      <button type="button" class="dr-me" id="drMe" aria-expanded="false" aria-controls="drProfP"><span class="pp-av"${myStaffPhoto()?` data-photo="${esc(myStaffPhoto())}"`:""}>${ini}</span><span class="dr-me-t"><b>${esc(me.first)} ${esc(me.last)}</b><small>${FAM?"Famiglia":"Mister"} · collegato</small></span><span class="dr-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
     </div>`:""}`}
 function openDrawer(){if($("#drawer"))return;
   const sc=document.createElement("div");sc.className="dr-scrim";sc.id="drScrim";
   const d=document.createElement("nav");d.className="drawer";d.id="drawer";d.setAttribute("aria-label","Menu");d.innerHTML=drawerHTML();
-  document.body.append(sc,d);$("#menuBtn")?.setAttribute("aria-expanded","true");
+  document.body.append(sc,d);$("#menuBtn")?.setAttribute("aria-expanded","true");bindPhotos(d);
   /* niente blocco dello scorrimento sulla pagina (su iPhone faceva saltare la barra in alto):
      si fermano solo i trascinamenti sullo sfondo e sul menu quando non ha niente da scorrere */
   const stop=e=>{if(e.cancelable)e.preventDefault()};
