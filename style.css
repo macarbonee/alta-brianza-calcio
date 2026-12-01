@@ -1649,3 +1649,9 @@ header.top .wrap{gap:10px}
 /* tattica: partite già giocate in fondo */
 .past-sec{margin-top:6px}
 .past-sec .mbar{scroll-padding-left:0}
+/* partite: in fondo a quelle da giocare, link a quelle già giocate */
+.see-played{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding:15px 18px;font:inherit;font-weight:700;font-size:15px;color:var(--text);background:color-mix(in srgb,var(--text) 5%,transparent);border:1px solid var(--line);border-radius:18px;cursor:pointer;transition:transform .15s,background .2s}
+.see-played:active{transform:scale(.985)}
+.see-played span{flex:1;text-align:left}
+.see-played small{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.see-played svg{opacity:.7}

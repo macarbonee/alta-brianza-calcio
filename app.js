@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796084590";
+const APP_V="1796084769";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1226,7 +1226,8 @@ function vPartite(){
     <div class="card tot"><b style="color:var(--draw)">${tally("N")}</b><span>Pareggiate</span></div>
     <div class="card tot"><b style="color:var(--loss)">${tally("P")}</b><span>Perse</span></div></div></section>`:""}
   ${mFilt!=="done"?`<section><h2>${mfBtn("Da giocare",todo.length)} ${add}</h2>
-    <div class="mlist">${monthList(todo,`<div class="card empty">Nessuna partita in programma${canEdit?". Tocca + Partita per aggiungerne una.":"."}</div>`).replace('class="mrow mcard st-next"','class="mrow mcard st-next is-next"')}</div></section>`:""}
+    <div class="mlist">${monthList(todo,`<div class="card empty">Nessuna partita in programma${canEdit?". Tocca + Partita per aggiungerne una.":"."}</div>`).replace('class="mrow mcard st-next"','class="mrow mcard st-next is-next"')}</div>
+    ${mFilt==="todo"&&done.length?`<button type="button" class="see-played" data-mf="done"><span>Vedi partite già giocate</span><small>${done.length}</small><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`:""}</section>`:""}
   ${mFilt!=="todo"?`<section><h2>${mFilt==="done"?mfBtn("Giocate",done.length)+" "+add:`Giocate · ${done.length}`}</h2>
     <div class="mlist">${monthList(done,'<div class="card empty">Ancora nessuna partita giocata.</div>')}</div></section>`:""}`;
 }
@@ -1459,14 +1460,8 @@ function vTattica(){
     <div class="bench">${bench.map(p=>`<button class="bch ${ed&&tSel!==null?"pick":""}" data-bench="${p.id}" style="--rc:${RCOL[p.role]}" ${ed?"":"disabled"}><span class="tok-n">${jersey(p)}</span><span class="bfit" aria-hidden="true"></span><span class="bch-t"><b>${nameHTML(p.name)}</b><small>${esc(POSS[(p.pos1||[])[0]]||p.role)}</small></span></button>`).join("")||'<div class="card empty" style="width:100%">Tutti in campo.</div>'}</div></section>
   <section><h2>Note per la partita</h2>
     <div class="chalk"><div class="chalk-h"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Lavagna del mister</div>
-    <textarea id="t_note" class="tnote" rows="4" placeholder="Es. pressare alto, uscire palla a terra dal portiere…" ${can?"":"readonly"}>${esc(TM.note||"")}</textarea></div></section>`+pastTacHTML(fm.slice(0,TMs.np),me);
+    <textarea id="t_note" class="tnote" rows="4" placeholder="Es. pressare alto, uscire palla a terra dal portiere…" ${can?"":"readonly"}>${esc(TM.note||"")}</textarea></div></section>`;
 }
-/* in fondo alla tattica: le partite già giocate, dalla più recente */
-function pastTacHTML(past,me){if(!past.length)return "";
-  return `<section class="past-sec"><h2>Vedi partite già giocate</h2><div class="mbar past-l">${past.slice().reverse().map(e=>{const d=pd(e.date);
-    return `<button class="mchip past${e.id===tMatch?" on":""}" data-tm="${e.id}" data-tmtop="1">
-      <span class="mc-crests">${crestImg(e.home?me:e.opponent,e.home,"sm")}${crestImg(e.home?e.opponent:me,!e.home,"sm")}</span>
-      <span class="mc-t"><b>${esc(e.opponent)}</b><small>${played(e)?`${e.gf}-${e.ga} · `:"Giocata · "}${GG[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</small></span></button>`}).join("")}</div></section>`}
 function e2sum(e){const d=pd(e.date);return `${e.note?e.note+" · ":""}${dayLabel(e.date)}, ore ${e.time} · ${e.home?"in casa":"in trasferta"}`}
 function setSel(i){tSel=i;
   const k=i!==null?(SLOTPOS[getT().module]||[])[i]:null;
