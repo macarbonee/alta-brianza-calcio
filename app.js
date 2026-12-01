@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796116987";
+const APP_V="1796117528";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -77,11 +77,22 @@ async function accRemember(sess){if(!SB)return;
   if(i>=0)l[i]=a;else l.push(a);accStore(l)}
 function accForget(id){accStore(accList().filter(a=>a.id!==id))}
 let accBusy=false;
-async function accSwitch(id,leaving){
+/* schermata di passaggio: l'avatar del nuovo account al centro, sfondo sfocato, poi si dissolve sull'app già pronta */
+function accVeil(a,leaving){
+  const v=document.createElement("div");v.className="acc-veil";const m=a.me||{};
+  const ph=!a.fam&&S&&S.staffPh?staffPhoto(`${m.first||""} ${m.last||""}`):null;
+  v.innerHTML=`<div class="av-card"><span class="pp-av av-big"${ph?` data-photo="${esc(ph)}"`:""}>${esc((m.first||"?")[0])}${esc((m.last||"?")[0])}</span>
+    <small>${leaving?"Esco e passo a":"Passo a"}</small><b>${esc(accName(a))}</b><em>${a.fam?"Famiglia":"Mister"}</em><span class="av-dots"><i></i><i></i><i></i></span></div>`;
+  document.body.appendChild(v);bindPhotos(v);
+  const R=reducedM();requestAnimationFrame(()=>v.classList.add("in"));
+  const t0=performance.now();
+  return {done:async ok=>{const wait=Math.max(0,(R?150:720)-(performance.now()-t0));await new Promise(r=>setTimeout(r,wait));
+    v.classList.add(ok?"out":"out","fin");await new Promise(r=>setTimeout(r,R?0:420));v.remove()}}}
+async function accSwitch(id,leaving,quiet){
   if(accBusy||!SB)return false;const a=accList().find(x=>x.id===id);if(!a)return false;
   if(a.id===MYID&&art&&!leaving)return true;
   if(!navigator.onLine){toast("Serve la connessione per cambiare account");return false}
-  accBusy=true;
+  accBusy=true;const veil=quiet?null:accVeil(a,leaving);let ok=false;
   try{
     if(!leaving&&art&&canEdit&&(dirty||isPending())){clearTimeout(asT);const ok=await save();if(!ok){toast("Modifiche non ancora salvate: riprova tra poco");return false}}
     if(!leaving)await accRemember();
@@ -93,8 +104,8 @@ async function accSwitch(id,leaving){
     S=withLogos(null);REMOTE_AT=null;pendingRemote=null;dirty=false;tMatch=null;tFirst=true;
     await accRemember(r.data.session);
     onLogged();await loadData(true).catch(()=>{});
-    anim="a-soft";render();window.scrollTo(0,0);anim="";return true}
-  finally{accBusy=false}}
+    anim=veil?"":"a-soft";render();window.scrollTo(0,0);anim="";ok=true;return true}
+  finally{accBusy=false;if(veil)veil.done(ok)}}
 /* aggiungi account: si torna alla schermata di accesso, l'account attuale resta salvato */
 async function accAdd(){
   if(art&&canEdit&&(dirty||isPending())){clearTimeout(asT);await save()}
@@ -2006,7 +2017,7 @@ function runSplash(){if(RESUME&&ABD_ME){RESUME=null;anim="a-open";document.body.
     acc.onclick=e=>{e.stopPropagation();open(true)};
     lg.querySelector("#spX").onclick=e=>{e.stopPropagation();open(false)};
     lg.querySelectorAll("[data-sacc]").forEach(b=>b.onclick=async e=>{e.preventDefault();e.stopPropagation();if(busy)return;busy=true;b.classList.add("busy");
-      const ok=await accSwitch(b.dataset.sacc);busy=false;b.classList.remove("busy");
+      const ok=await accSwitch(b.dataset.sacc,false,true);busy=false;b.classList.remove("busy");
       if(!ok){b.remove();return}
       lg.style.transition="opacity .35s ease, transform .45s cubic-bezier(.4,0,.2,1)";lg.style.opacity="0";lg.style.transform="translateY(-10px) scale(.97)";hide()});
     lg.addEventListener("click",e=>e.stopPropagation());

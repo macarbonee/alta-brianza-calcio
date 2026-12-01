@@ -1721,3 +1721,20 @@ button.st-row{cursor:pointer}
 .ph-prev.big{width:96px;height:96px;border-radius:22px}
 button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb,var(--muted) 18%,transparent)}
 .st-row .st-edit{font-size:12.5px;font-weight:700;color:var(--accent);padding:5px 11px;border-radius:99px;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+/* passaggio tra account */
+.acc-veil{position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 55%,transparent);
+  -webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px);opacity:0;transition:opacity .32s ease,backdrop-filter .45s ease,-webkit-backdrop-filter .45s ease}
+.acc-veil.in{opacity:1;-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+.acc-veil.fin{opacity:0;-webkit-backdrop-filter:blur(0px);backdrop-filter:blur(0px);transition:opacity .4s ease,backdrop-filter .4s ease,-webkit-backdrop-filter .4s ease}
+.av-card{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;transform:translateY(14px) scale(.92);opacity:0;transition:transform .5s cubic-bezier(.22,1.25,.36,1),opacity .3s ease}
+.acc-veil.in .av-card{transform:none;opacity:1}
+.acc-veil.fin .av-card{transform:scale(1.06);opacity:0;transition:transform .4s ease,opacity .3s ease}
+.av-big{width:84px;height:84px;font-size:30px;margin-bottom:10px;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+.av-card small{font-size:12.5px;font-weight:600;opacity:.65;letter-spacing:.04em}
+.av-card b{font-size:21px}
+.av-card em{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.av-dots{display:flex;gap:6px;margin-top:14px}
+.av-dots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.3;animation:avd 1s infinite ease-in-out}
+.av-dots i:nth-child(2){animation-delay:.15s}.av-dots i:nth-child(3){animation-delay:.3s}
+@keyframes avd{0%,100%{opacity:.25;transform:none}50%{opacity:.9;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.av-card,.acc-veil{transition:none}.av-dots i{animation:none}}
