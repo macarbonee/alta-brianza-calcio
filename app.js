@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796117528";
+const APP_V="1796254136";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1318,9 +1318,9 @@ function vRosa(){
             ${(p.pos2||[]).length?'<span class="pleg"><i></i>principale <i class="d"></i>alternativa</span>':""}</div>
         </div>
         ${(()=>{if(FAM)return "";const a=playerAtt(p.id);return a.tot?`<div class="rep-att"><div><small>Presenze allenamenti</small><b>${a.pres}<i>/${a.tot}</i> <em>${Math.round(a.pres/a.tot*100)}%</em></b></div><div><small>RPE medio</small><b style="color:${RPEC(a.rpe==null?null:Math.round(a.rpe))}">${a.rpe==null?"–":a.rpe.toFixed(1)}</b></div></div>`:""})()}
-        <div class="rep-goals"><div class="rg-h"><small>Gol stagione</small><b>${g[p.id]||0}</b></div>
+        ${FAM&&!FAM_STATS?"":`<div class="rep-goals"><div class="rg-h"><small>Gol stagione</small><b>${g[p.id]||0}</b></div>
           ${ms.length?`<div class="rg-list">${ms.map(e=>{const d=pd(e.date);return `<div><span>${crestImg(e.opponent,false,"sm")}vs ${esc(e.opponent)}</span><span class="rg-d">${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</span><b>${e.scorers[p.id]}</b></div>`}).join("")}</div>`:'<div class="ev-sub">Ancora nessun gol in partita.</div>'}
-        </div>
+        </div>`}
       </div></div></div>
     </div>`};
   return `<section><h2>Rosa · ${S.players.length} giocatori ${canEdit?'<button class="btn small primary addbtn" data-add="player">+ Giocatore</button>':""}</h2>
@@ -1407,6 +1407,8 @@ function editStaffPhoto(name){
       catch(e){console.error(e);toast("Non sono riuscito a caricare la foto");pick.classList.remove("busy")}};
     if(x)x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent="Conferma";return}
       const n=Object.assign({},S.staffPh);delete n[k];S.staffPh=n;changed();SB&&SB.storage.from("foto").remove([cur]).catch(()=>{});closeSheet();toast("Foto tolta")}})}
+/* gol e presenze per le famiglie: spenti per l'U12, si riaccendono dall'U14 */
+const FAM_STATS=false;
 const KID_SAMPLE={id:"_esempio",name:"Nome Cognome",num:10,role:"Centrocampista",role2:"Attaccante",pos1:["CC"],pos2:["TRQ"],att:{pres:18,tot:22},_sample:true};
 function vGiocatore(){
   const k=MYKID||(kidLoaded||!SB?KID_SAMPLE:null);
@@ -1424,19 +1426,20 @@ function vGiocatore(){
     <div class="gk-id"><small>Maglia n° ${esc(p.num)}</small><h3>${esc(fn)} <b>${esc(sn.toUpperCase())}</b></h3>${rolesHTML(p)}</div>
     <span class="pl-wm" aria-hidden="true">${esc(p.num)}</span>
   </div>
-  <div class="gk-stats">
+  ${FAM_STATS||!FAM?`  <div class="gk-stats">
     <div class="card gk-st"><small>Presenze allenamenti</small><b>${a.pres}<i>/${a.tot}</i></b><div class="gk-bar"><span style="width:${pct}%"></span></div><em>${pct}%</em></div>
     <div class="card gk-st"><small>Gol stagione</small><b>${g}</b><em>${g===1?"gol":"gol"} in partita</em></div>
     <div class="card gk-st"><small>Convocazioni</small><b>${conv}</b><em>partite</em></div>
-  </div>
+  </div>`:`<div class="gk-stats one"><div class="card gk-st"><small>Convocazioni</small><b>${conv}</b><em>partite in cui è stato convocato</em></div></div>`}
   <div class="card gk-box gk-rolebox"><span class="gk-jersey">${jersey(p)}</span><small class="gk-h">Ruoli</small>
     <div class="gk-roles"><div><span>Principale</span><b><i style="background:${RCOL[p.role]}"></i>${esc(p.role||"–")}</b></div>
     ${p.role2&&p.role2!==p.role?`<div><span>Secondo ruolo</span><b><i style="background:${RCOL[p.role2]}"></i>${esc(p.role2)}</b></div>`:""}</div>
     ${(p.pos1||[]).length||(p.pos2||[]).length?`<small class="gk-h">Posizioni in campo</small><div class="pchips">${posChips(p)}</div>${(p.pos2||[]).length?'<span class="pleg"><i></i>principale <i class="d"></i>alternativa</span>':""}`:""}
   </div>
-  <div class="card gk-box rep-goals"><div class="rg-h"><small>Gol stagione</small><b>${g}</b></div>
+  ${FAM_STATS||!FAM?`  <div class="card gk-box rep-goals"><div class="rg-h"><small>Gol stagione</small><b>${g}</b></div>
     ${ms.length?`<div class="rg-list">${ms.map(e=>{const d=pd(e.date);return `<div><span>${crestImg(e.opponent,false,"sm")}vs ${esc(e.opponent)}</span><span class="rg-d">${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</span><b>${e.scorers[p.id]}</b></div>`}).join("")}</div>`:`<div class="ev-sub">${sample?"Qui compare l'elenco dei gol, partita per partita.":"Ancora nessun gol in partita."}</div>`}
-  </div></section>`}
+  </div>`:""}
+  </section>`}
 /* ---------- MARCATORI ---------- */
 function vMarcatori(){
   const g=goalsMap();
