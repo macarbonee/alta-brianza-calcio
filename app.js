@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796286653";
+const APP_V="1796287980";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -53,10 +53,8 @@ async function abdSignIn(words,code){
   const pw=code.trim().toLowerCase(),tries=[];
   if(words.length>=2){const first=words[0],last=words.slice(1).join(" ");
     tries.push({email:`${slug(first)}.${slug(last)}@altabrianza.app`,first,last},{email:`${slug(last)}.${slug(first)}@altabrianza.app`,first:last,last:first})}
-  /* famiglie: nome e cognome del ragazzo (anche composti o scritti al contrario) */
-  if(words.length===1)tries.push({email:slug(words[0])+FAM_DOM});
-  for(let i=1;i<words.length;i++){const a=words.slice(0,i).map(slug).join(""),b=words.slice(i).map(slug).join("");
-    tries.push({email:`${a}.${b}${FAM_DOM}`},{email:`${b}.${a}${FAM_DOM}`})}
+  /* il modulo "Mister" accetta solo account mister: le famiglie entrano da "Genitore / giocatore" */
+  if(!tries.length)throw {msg:"Scrivi nome e cognome."};
   let r=null,t=null;
   for(t of tries){r=await SB.auth.signInWithPassword({email:t.email,password:pw});
     if(!r.error||!/invalid/i.test(r.error.message||""))break}
@@ -2345,7 +2343,7 @@ function doLogout(){
       /* chi segue un ragazzo: smette di seguirlo; se ne segue altri passa a quelli, altrimenti a un account mister */
       if(FAM&&CUR_F){const cf=CUR_F,rest=follows().filter(f=>!(f.team===cf.team&&f.pid===cf.pid));followsSet(rest);setCurF(null);
         const nf=rest[0],om=accList().find(a=>!a.fam);
-        const go2=async()=>{if(nf&&navigator.onLine&&await followSwitch(nf,true))return;
+        const go2=async()=>{if(!rest.length)await pushForget();if(nf&&navigator.onLine&&await followSwitch(nf,true))return;
           if(om&&navigator.onLine){if(await accSwitch(om.id,true))return}
           if(!rest.length)famSessSet(cf.team,null);out()};
         go2();return}
