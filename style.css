@@ -1775,3 +1775,10 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
   clip-path:inset(0 round 18px)}
 .sp-kids::-webkit-scrollbar{display:none}
 .sp-kids{-webkit-mask-image:none;mask-image:none;max-height:min(46vh,380px)}
+/* accesso: il riquadro resta sotto il logo, centrato nello spazio libero, e scorre tutto al suo interno */
+.splash.login-open .sp-login{bottom:calc(env(safe-area-inset-bottom,0px) + 18px);align-content:center}
+.splash.login-open .sp-form{max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.sp-form::-webkit-scrollbar{display:none}
+.sp-x{position:sticky;top:0;justify-self:end;z-index:3;margin-bottom:-46px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.sp-kids{max-height:none;overflow:visible;clip-path:none}
+.sp-kid b{word-break:normal;overflow-wrap:anywhere;font-size:12px;letter-spacing:-.01em}
