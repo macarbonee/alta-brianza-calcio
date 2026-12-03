@@ -1,3 +1,5 @@
+/* alias usati dalle parti più recenti */
+:root{--text:var(--ink);--accent:#3b63e6}
 
 /* Layout: app da tasca — header a fascia blu, contenuto a colonna unica, barra schede in basso */
 :root{
@@ -1842,3 +1844,16 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 .mod-chips button i{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--win,#2ea36b);opacity:0;transition:opacity .2s}
 .mod-chips button.set i{opacity:1}
 .mod-note{display:block;margin-top:6px;font-weight:500}
+/* impegni ripetuti ogni settimana */
+.rep-box{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--text) 4%,transparent)}
+.rep-sw{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:700}
+.rep-sw input{position:absolute;opacity:0;pointer-events:none}
+.rep-sw .sw{flex:none;position:relative;width:44px;height:26px;border-radius:99px;background:color-mix(in srgb,var(--text) 18%,transparent);transition:background .25s}
+.rep-sw .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
+.rep-sw input:checked+.sw{background:var(--accent)}
+.rep-sw input:checked+.sw::after{transform:translateX(18px)}
+.rep-sw input:focus-visible+.sw{outline:2px solid var(--accent);outline-offset:2px}
+#repOpts{display:flex;flex-direction:column;gap:8px}#repOpts[hidden]{display:none}
+.rep-info{display:flex;align-items:center;gap:8px;font-weight:700}
+.rep-info svg{color:var(--accent);flex:none}
+.rep-q{font-size:12.5px;opacity:.7}

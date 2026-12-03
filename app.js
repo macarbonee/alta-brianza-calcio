@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796285416";
+const APP_V="1796286191";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1801,6 +1801,9 @@ function closeSheet(){unswipeAll();const b=$("#sheetbg");if(!b)return;b.id="";b.
   b.classList.add("out");setTimeout(()=>b.remove(),240)}
 function changed(){dirty=true;render()}
 
+/* fine stagione: quella indicata l'ultima volta, altrimenti il 31 maggio dell'anno della stagione */
+function seasonEnd(){if(S.seasonEnd)return S.seasonEnd;const m=String(S.stagione||"").match(/(\d{4})\D+(\d{2,4})/);
+  let y=m?+m[2]:new Date().getFullYear()+1;if(y<100)y+=2000;return `${y}-05-31`}
 function editEvent(id,newType){
   const e=id?S.events.find(x=>x.id===id):{id:uid(),type:newType||"allenamento",date:selDay||todayISO,time:"18:00",end:"19:30",place:"",opponent:"",home:true,gf:null,ga:null,scorers:{},note:""};
   const isNew=!id;
@@ -1810,6 +1813,11 @@ function editEvent(id,newType){
    <label class="field">Data<input type="date" id="f_date" value="${esc(e.date)}"></label>
    <div class="grid2"><label class="field">Dalle<input type="time" id="f_time" value="${esc(e.time)}"></label><label class="field">Alle<input type="time" id="f_end" value="${esc(e.end||"")}"></label></div>
    <label class="field">Luogo<input id="f_place" value="${esc(e.place)}" placeholder="Campo comunale"></label>
+   ${e.ser&&!isNew?`<div class="field rep-box"><span class="rep-info"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>Si ripete ogni ${GGF[pd(e.date).getDay()].toLowerCase()} fino al ${esc(dayLabel(e.serUntil||e.date))}</span>
+     <span class="rep-q">Modifiche ed eliminazione valgono per:</span>
+     <div class="seg"><label><input type="radio" name="f_scope" value="one" checked>Solo questo</label><label><input type="radio" name="f_scope" value="next">Questo e i successivi</label></div></div>`
+   :`<div class="field rep-box"><label class="rep-sw"><input type="checkbox" id="f_rep"><span class="sw" aria-hidden="true"></span><span id="f_replab">Ripeti ogni settimana</span></label>
+     <div id="repOpts" hidden><label class="field">Fino a fine stagione<input type="date" id="f_until" value="${esc(seasonEnd())}"></label><small class="ev-sub" id="f_repn"></small></div></div>`}
    <div id="matchFields">
     <div style="display:flex;flex-direction:column;gap:14px">
      <div class="grid2"><label class="field">Avversario<input id="f_opp" value="${esc(e.opponent||"")}"></label>
@@ -1830,7 +1838,15 @@ function editEvent(id,newType){
     bg.querySelector("#f_date").addEventListener("change",sync);bg.querySelector("#f_time").addEventListener("change",sync);
     bg.querySelectorAll('input[name=type]').forEach(r=>r.addEventListener("change",sync));
     bg.querySelector("#cancel").onclick=closeSheet;
-    const del=bg.querySelector("#del"); if(del) del.onclick=()=>{if(del.dataset.c){S.events=S.events.filter(x=>x.id!==e.id);closeSheet();changed()}else{del.dataset.c=1;del.textContent="Conferma eliminazione"}};
+    /* ripetizione settimanale */
+    const repCb=bg.querySelector("#f_rep"),scopeNext=()=>{const r=bg.querySelector("input[name=f_scope]:checked");return !!r&&r.value==="next"};
+    const repDates=()=>{const d0=bg.querySelector("#f_date").value,u=(bg.querySelector("#f_until")||{}).value;if(!d0||!u)return [];
+      const out=[];let d=pd(d0);d.setDate(d.getDate()+7);while(iso(d)<=u&&out.length<60){out.push(iso(d));d.setDate(d.getDate()+7)}return out};
+    const repSync=()=>{if(!repCb)return;const d0=bg.querySelector("#f_date").value;bg.querySelector("#repOpts").hidden=!repCb.checked;
+      bg.querySelector("#f_replab").textContent=d0?"Ripeti ogni "+GGF[pd(d0).getDay()].toLowerCase():"Ripeti ogni settimana";
+      const n=repDates().length;bg.querySelector("#f_repn").textContent=n?`Oltre a questo verranno creati altri ${n} impegni, uno ogni settimana.`:"Scegli una data di fine dopo questo impegno."};
+    if(repCb){repCb.addEventListener("change",repSync);bg.querySelector("#f_date").addEventListener("change",repSync);bg.querySelector("#f_until").addEventListener("change",repSync);repSync()}
+    const del=bg.querySelector("#del"); if(del) del.onclick=()=>{if(del.dataset.c){const nx=e.ser&&scopeNext();S.events=S.events.filter(x=>!(x.id===e.id||(nx&&x.ser===e.ser&&x.date>=e.date)));closeSheet();changed()}else{del.dataset.c=1;del.textContent=e.ser&&scopeNext()?"Conferma: elimina anche i successivi":"Conferma eliminazione"}};
     bg.querySelector("#ok").onclick=()=>{
       const v=s=>bg.querySelector(s).value.trim();
       const type=bg.querySelector("#ty_p").checked?"partita":"allenamento";
@@ -1841,7 +1857,16 @@ function editEvent(id,newType){
         n.gf=v("#f_gf")===""?null:+v("#f_gf");n.ga=v("#f_ga")===""?null:+v("#f_ga");
         n.scorers={};bg.querySelectorAll("[data-sc]").forEach(i=>{const k=+i.value;if(k>0)n.scorers[i.dataset.sc]=k});
       }
+      if(e.ser&&!isNew){n.ser=e.ser;n.serUntil=e.serUntil}
       if(isNew)S.events.push(n);else S.events[S.events.findIndex(x=>x.id===e.id)]=n;
+      /* nuova serie settimanale: copie con gli stessi dati (senza risultato) fino a fine stagione */
+      if(repCb&&repCb.checked){const ds=repDates(),u=bg.querySelector("#f_until").value;if(ds.length){n.ser=uid();n.serUntil=u;S.seasonEnd=u;
+        ds.forEach(d=>{if(S.events.some(x=>x.type===n.type&&x.date===d&&x.time===n.time))return;
+          const c=Object.assign({},n,{id:uid(),date:d});if(c.type==="partita"){c.gf=null;c.ga=null;c.scorers={}}S.events.push(c)})}}
+      /* serie esistente: le modifiche passano anche ai successivi (stesso spostamento di giorni) */
+      if(e.ser&&!isNew&&scopeNext()){const shift=Math.round((pd(n.date)-pd(e.date))/864e5);
+        S.events.forEach((x,i)=>{if(x.ser!==e.ser||x.id===e.id||x.date<e.date)return;const d=pd(x.date);d.setDate(d.getDate()+shift);
+          S.events[i]=Object.assign({},x,{type:n.type,time:n.time,end:n.end,place:n.place,note:n.note,date:iso(d)},n.type==="partita"?{opponent:n.opponent,home:n.home}:{})})}
       selDay=n.date;const d=pd(n.date);calY=d.getFullYear();calM=d.getMonth();
       closeSheet();changed();
     };
