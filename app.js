@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796284667";
+const APP_V="1796284735";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -170,6 +170,9 @@ function famSess(k){return (jget("ab-famsess",{})||{})[k]||null}
 function famSessSet(k,s){const m=jget("ab-famsess",{})||{};if(s)m[k]={access_token:s.access_token,refresh_token:s.refresh_token};else delete m[k];jset("ab-famsess",m)}
 function follows(){return jget("ab-follows",[])||[]}
 function followsSet(l){jset("ab-follows",l)}
+/* il ragazzo demo non esiste più: si toglie da chi lo seguiva */
+(()=>{const l=jget("ab-follows",[])||[];if(l.some(f=>f.pid==="_demo"))jset("ab-follows",l.filter(f=>f.pid!=="_demo"));
+  const c=jget("ab-follow-cur",null);if(c&&c.pid==="_demo")jset("ab-follow-cur",null)})();
 let CUR_F=jget("ab-follow-cur",null); /* {team,pid} del ragazzo seguito ora, oppure null */
 function setCurF(f){CUR_F=f;jset("ab-follow-cur",f)}
 /* gol del ragazzo seguito: solo i suoi, chiesti al database uno per volta */
@@ -2189,7 +2192,7 @@ function runSplash(){if(RESUME&&ABD_ME){RESUME=null;anim="a-open";document.body.
         if(extra){inp.value=extra;goC()}else setTimeout(()=>inp.focus({preventScroll:true}),200);bindBack();return}
       if(step==="kid"){fam.innerHTML=`${back("team")}<small class="sp-st">Chi sei?</small><div class="sp-kids"><span class="spin" aria-hidden="true"></span></div>`;bindBack();
         const box=fam.querySelector(".sp-kids");
-        teamPlayers().then(pl=>{pl.sort((a,b)=>(+a.num||99)-(+b.num||99));const all=pl.concat(ownerOnDevice()?[Object.assign({_demo:1},DEMO_KID)]:[]);
+        teamPlayers().then(pl=>{pl.sort((a,b)=>(+a.num||99)-(+b.num||99));const all=pl;
           box.innerHTML=all.map(p=>`<button type="button" class="sp-kid${p._demo?" demo":""}" data-kid="${esc(p.id)}">${photoBox(p,"kid-ph")}<span class="kid-n">${esc(p.num)}</span><b>${esc(p.name)}</b>${p._demo?"<small>prova</small>":""}</button>`).join("")||'<span class="ev-sub">Nessun ragazzo in rosa.</span>';
           bindPhotos(box);
           box.querySelectorAll("[data-kid]").forEach(b=>b.onclick=async()=>{if(busy)return;busy=true;b.classList.add("busy");
