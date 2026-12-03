@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796284735";
+const APP_V="1796285416";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -310,7 +310,7 @@ function matchRow(e){
   const wm=logoOf(e.opponent);
   const BALL='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.8 2.8-1.4 4.5H9.6l-1.4-4.5z" fill="currentColor" fill-opacity=".25"/></svg>';
   const PIN='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-  const foot=ag.length?`<div class="mc-foot goals"><span class="mc-ic">${BALL}</span><ul class="glist inline">${ag.map(([id,n])=>`<li>${nameHTML(pname(id))}${n>1?` <em>(x${n})</em>`:""}</li>`).join("")}</ul></div>`
+  const foot=FAM&&!FAM_STATS?(st==="todo"?`<div class="mc-foot todo">Risultato non ancora inserito</div>`:""):ag.length?`<div class="mc-foot goals"><span class="mc-ic">${BALL}</span><ul class="glist inline">${ag.map(([id,n])=>`<li>${nameHTML(pname(id))}${n>1?` <em>(x${n})</em>`:""}</li>`).join("")}</ul></div>`
     :st==="todo"?`<div class="mc-foot todo">${canEdit?"Tocca per inserire risultato e marcatori":"Risultato non ancora inserito"}</div>`
     :e.place?`<div class="mc-foot"><span class="mc-ic">${PIN}</span><span>${esc(e.place)}</span></div>`:"";
   return `<button class="mrow mcard st-${st}" ${done?`data-match="${e.id}"`:`data-open="${e.id}"`}>
@@ -1159,7 +1159,7 @@ function matchSheetHTML(e){
     return `<div class="per">
       <div class="per-h"><span class="per-t">${i+1}° tempo</span>
         <div class="per-sc">${(p.gf!=null&&p.gf!==""&&p.ga!=null&&p.ga!=="")?`<span class="res ${+p.gf>+p.ga?"V":+p.gf<+p.ga?"P":"N"}">${+p.gf>+p.ga?"V":+p.gf<+p.ga?"P":"N"}</span>`:(can?'<span class="res nil"></span>':"")}${can?`<input type="number" min="0" inputmode="numeric" data-ps="${i}:h" value="${num(h)}" aria-label="${i+1}° tempo gol ${esc(Hn)}"><span>–</span><input type="number" min="0" inputmode="numeric" data-ps="${i}:a" value="${num(a)}" aria-label="${i+1}° tempo gol ${esc(An)}">`:((h==null||h==="")&&(a==null||a==="")?`<span class="ev-sub">non inserito</span>`:`<b>${h==null||h===""?"–":h}</b><span>–</span><b>${a==null||a===""?"–":a}</b>`)}</div></div>
-      <div class="per-g">${chips||(!can?'<span class="ev-sub">Nessun gol</span>':"")}${can?`<button class="addg ${mPick===i?"on":""}" data-add-g="${i}">${mPick===i?"Chiudi":"+ Marcatore"}</button>`:""}</div>
+      ${FAM&&!FAM_STATS?"":`<div class="per-g">${chips||(!can?'<span class="ev-sub">Nessun gol</span>':"")}${can?`<button class="addg ${mPick===i?"on":""}" data-add-g="${i}">${mPick===i?"Chiudi":"+ Marcatore"}</button>`:""}</div>`}
       ${picker}</div>`};
   const editBtn=canEdit?`<button class="evo-edit ${mEdit?"on":""}" id="m_mode">${mEdit?"Fine":"Modifica"}</button>`:"";
   return `${editBtn}<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="evo-in mso" role="dialog" aria-modal="true">
