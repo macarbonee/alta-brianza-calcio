@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796284096";
+const APP_V="1796284351";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1366,13 +1366,7 @@ function fit(p,k){if(!p||!k)return null;if(k==="ATT")return Math.max(fit(p,"PS")
   return (ROLEPOS[p.role]||[]).includes(k)?2:(ROLEPOS[p.role2]||[]).includes(k)?1:0}
 /* campo con le posizioni: le sue in evidenza con la maglia, le altre trasparenti */
 const PITCHXY={PS:[30,22],PD:[70,22],AS:[16,40],CC:[50,38],AD:[84,40],TS:[17,64],DC:[50,66],TD:[83,64],POR:[50,93.5]};
-function posPitchHTML(p){
-  /* posizioni alternative: quelle indicate nella Rosa e anche quelle del secondo ruolo */
-  const dots=Object.entries(PITCHXY).map(([k,[x,y]])=>{let f=fit(p,k);if(!f&&p.role2&&p.role2!==p.role&&(ROLEPOS[p.role2]||[]).includes(k))f=1;
-    return `<div class="pp-spot f${f}" style="left:${x}%;top:${y}%;--c:${POSCOL(k)}">${f?`<span class="pp-halo"></span><span class="pp-j">${jersey(p)}</span>`:`<i>${k==="ATT"?"P":k}</i>`}<small>${POSS[k]}${f===1?" · alt.":""}</small></div>`}).join("");
-  /* campo in proporzione reale (68 × 105 m), linee bianche nitide */
-  return `<div class="card gk-box gk-pitchbox"><small class="gk-h">Posizioni in campo</small>
-    <div class="gk-pitch"><svg class="pitch-lines" viewBox="0 0 68 100" aria-hidden="true">
+const PITCH_SVG=`<svg class="pitch-lines" viewBox="0 0 68 100" aria-hidden="true">
       <rect x="2.5" y="2.5" width="63" height="95" rx=".6"/>
       <line x1="2.5" y1="50" x2="65.5" y2="50"/><circle cx="34" cy="50" r="8.2"/><circle class="dot" cx="34" cy="50" r=".7"/>
       <rect x="14.8" y="2.5" width="38.4" height="15.2"/><rect x="25.3" y="2.5" width="17.4" height="5"/><circle class="dot" cx="34" cy="12.5" r=".6"/>
@@ -1380,9 +1374,21 @@ function posPitchHTML(p){
       <rect x="14.8" y="82.3" width="38.4" height="15.2"/><rect x="25.3" y="92.5" width="17.4" height="5"/><circle class="dot" cx="34" cy="87.5" r=".6"/>
       <path d="M27.4 82.3a8.2 8.2 0 0 1 13.2 0"/>
       <path d="M2.5 4a1.5 1.5 0 0 0 1.5-1.5M64 2.5a1.5 1.5 0 0 0 1.5 1.5M2.5 96a1.5 1.5 0 0 1 1.5 1.5M64 97.5a1.5 1.5 0 0 1 1.5-1.5"/>
-      <rect class="goal" x="30.3" y=".6" width="7.4" height="1.9"/><rect class="goal" x="30.3" y="97.5" width="7.4" height="1.9"/></svg>
-      ${dots}</div>
+      <rect class="goal" x="30.3" y=".6" width="7.4" height="1.9"/><rect class="goal" x="30.3" y="97.5" width="7.4" height="1.9"/></svg>`;
+/* contenuto di un punto del campo: 2 = principale (maglia), 1 = alternativa, 0 = posizione libera */
+function spotInner(k,f,pl){return `${f?`<span class="pp-halo"></span><span class="pp-j">${jersey(pl)}</span>`:`<i>${k}</i>`}<small>${POSS[k]}${f===1?" · alt.":""}</small>`}
+function posPitchHTML(p){
+  /* posizioni alternative: quelle indicate nella Rosa e anche quelle del secondo ruolo */
+  const dots=Object.entries(PITCHXY).map(([k,[x,y]])=>{let f=fit(p,k);if(!f&&p.role2&&p.role2!==p.role&&(ROLEPOS[p.role2]||[]).includes(k))f=1;
+    return `<div class="pp-spot f${f}" style="left:${x}%;top:${y}%;--c:${POSCOL(k)}">${spotInner(k,f,p)}</div>`}).join("");
+  return `<div class="card gk-box gk-pitchbox"><small class="gk-h">Posizioni in campo</small>
+    <div class="gk-pitch">${PITCH_SVG}${dots}</div>
     <span class="pleg gk-leg"><i class="j"></i>posizione principale <i class="j alt"></i>alternativa</span></div>`}
+/* modifica giocatore (mister): lo stesso campo, si tocca una posizione per cambiarla */
+function posPickHTML(p){
+  const dots=Object.entries(PITCHXY).map(([k,[x,y]])=>{const f=(p.pos1||[]).includes(k)?2:(p.pos2||[]).includes(k)?1:0;
+    return `<button type="button" class="pp-spot pp-btn f${f}" data-pp="${k}" data-st="${f}" aria-label="${POS[k]}" style="left:${x}%;top:${y}%;--c:${POSCOL(k)}">${spotInner(k,f,p)}</button>`}).join("");
+  return `<div class="gk-pitch pick">${PITCH_SVG}${dots}</div><span class="pleg gk-leg"><i class="j"></i>principale <i class="j alt"></i>alternativa</span>`}
 function posChips(p){const a=p.pos1||[],b=(p.pos2||[]).filter(k=>!a.includes(k));
   if(!a.length&&!b.length)return '<span class="ev-sub">Non ancora indicate</span>';
   return a.map(k=>`<span class="pchip" style="--c:${POSCOL(k)}">${POSS[k]}</span>`).join("")+b.map(k=>`<span class="pchip alt" style="--c:${POSCOL(k)}">${POSS[k]}</span>`).join("")}
@@ -1845,7 +1851,7 @@ function editPlayer(id){
    <div class="field">Secondo ruolo<div class="rchips">${["",...ROLES].map((r,i)=>`<label style="--rc:${r?RCOL[r]:"var(--muted)"}"><input type="radio" name="p_role2" id="pr2_${i}" value="${r}" ${(p.role2||"")===r?"checked":""}><span>${r||"Nessuno"}</span></label>`).join("")}</div></div>
    <label class="field">Nome<input id="p_name" value="${esc(p.name)}" placeholder="Nome e iniziale del cognome"></label>
    <div class="field">Posizioni in campo<span class="ev-sub" style="font-weight:500">Tocca una volta per <b>principale</b>, due per <b>alternativa</b>, tre per toglierla.</span>
-     <div class="pospick">${POSROWS.map(r=>`<div class="pp-row">${r.map(k=>{const st=(p.pos1||[]).includes(k)?2:(p.pos2||[]).includes(k)?1:0;return `<button type="button" class="pp s${st}" data-pp="${k}" style="--c:${POSCOL(k)}"><b>${k}</b><small>${POSS[k]}</small><i>${st===2?"1°":st===1?"2°":""}</i></button>`}).join("")}</div>`).join("")}</div></div>
+     ${posPickHTML(p)}</div>
    <div class="sheet-actions">${isNew?"<span></span>":'<button class="btn danger" id="del">Togli dalla rosa</button>'}<div><button class="btn" id="cancel">Annulla</button><button class="btn primary" id="ok">Fatto</button></div></div>`,
   bg=>{
     const rv=n=>(bg.querySelector(`input[name=${n}]:checked`)||{}).value||"";
@@ -1869,15 +1875,19 @@ function editPlayer(id){
     const live=()=>{const d={num:bg.querySelector("#p_num").value,name:bg.querySelector("#p_name").value.trim(),role:rv("p_role")||"Centrocampista",role2:rv("p_role2")};
       const c=bg.querySelector("#pvCard");c.className=`card pl pv r-${ROLEKEY[d.role]||"cen"}`;c.innerHTML=pvHTML(d)};
     bg.querySelectorAll("#p_num,#p_name,input[name=p_role],input[name=p_role2]").forEach(i=>{i.addEventListener("input",live);i.addEventListener("change",live)});
-    bg.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>{const st=(b.classList.contains("s2")?2:b.classList.contains("s1")?1:0);const n=st===0?2:st===2?1:0;
-      b.className=`pp s${n}`;b.querySelector("i").textContent=n===2?"1°":n===1?"2°":"";
-      if(b.animate&&!reducedM())b.animate([{transform:"scale(.9)"},{transform:"scale(1.04)"},{transform:"none"}],{duration:320,easing:"cubic-bezier(.3,1.3,.5,1)"})});
+    const curPl=()=>({num:bg.querySelector("#p_num").value,role:rv("p_role")||p.role});
+    const drawSpot=b=>{const n=+b.dataset.st;b.className=`pp-spot pp-btn f${n}`;b.innerHTML=spotInner(b.dataset.pp,n,curPl())};
+    bg.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>{const st=+b.dataset.st;b.dataset.st=st===0?2:st===2?1:0;drawSpot(b);
+      if(b.animate&&!reducedM())b.animate([{transform:"translate(-50%,-50%) scale(.85)"},{transform:"translate(-50%,-50%) scale(1.08)"},{transform:"translate(-50%,-50%)"}],{duration:340,easing:"cubic-bezier(.3,1.3,.5,1)"})});
+    /* se cambi numero o ruolo, le maglie sul campo si aggiornano */
+    const redrawAll=()=>bg.querySelectorAll("[data-pp]").forEach(b=>{if(+b.dataset.st)drawSpot(b)});
+    bg.querySelector("#p_num").addEventListener("input",redrawAll);bg.querySelectorAll("input[name=p_role]").forEach(r=>r.addEventListener("change",redrawAll));
     bg.querySelector("#cancel").onclick=()=>{dropUps(null);closeSheet()};
     const del=bg.querySelector("#del"); if(del) del.onclick=()=>{if(del.dataset.c){dropUps(null);if(p.photo&&SB)SB.storage.from("foto").remove([p.photo]).catch(()=>{});S.players=S.players.filter(x=>x.id!==p.id);closeSheet();changed()}else{del.dataset.c=1;del.textContent="Conferma"}};
     bg.querySelector("#ok").onclick=()=>{
       const name=bg.querySelector("#p_name").value.trim(); if(!name){bg.querySelector("#p_name").focus();return}
       const r2=rv("p_role2");const n={id:p.id,num:+bg.querySelector("#p_num").value||0,name,role:rv("p_role")||"Centrocampista"};if(r2&&r2!==n.role)n.role2=r2;
-      n.pos1=[...bg.querySelectorAll(".pp.s2")].map(b=>b.dataset.pp);n.pos2=[...bg.querySelectorAll(".pp.s1")].map(b=>b.dataset.pp);
+      n.pos1=[...bg.querySelectorAll('[data-pp][data-st="2"]')].map(b=>b.dataset.pp);n.pos2=[...bg.querySelectorAll('[data-pp][data-st="1"]')].map(b=>b.dataset.pp);
       if(photo)n.photo=photo;dropUps(photo);if(p.photo&&p.photo!==photo&&SB)SB.storage.from("foto").remove([p.photo]).catch(()=>{});
       if(isNew)S.players.push(n);else S.players[S.players.findIndex(x=>x.id===p.id)]=n;
       closeSheet();changed();

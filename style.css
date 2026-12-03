@@ -1833,3 +1833,4 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 @media (prefers-reduced-motion:reduce){.pp-spot.f2 .pp-halo::after{animation:none;opacity:0}}
 .gk-roles b.none{opacity:.5;font-weight:600}
 .pp-spot.f1 small{border:1.5px dashed var(--c);background:color-mix(in srgb,var(--c) 22%,rgba(0,0,0,.35));color:#fff}.pp-spot.f1{opacity:.92}
+.pp-btn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.gk-pitch.pick{max-width:320px;margin-top:8px}.gk-pitch.pick .pp-spot.f0{opacity:.6}
