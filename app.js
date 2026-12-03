@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796282343";
+const APP_V="1796283080";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -172,6 +172,21 @@ function follows(){return jget("ab-follows",[])||[]}
 function followsSet(l){jset("ab-follows",l)}
 let CUR_F=jget("ab-follow-cur",null); /* {team,pid} del ragazzo seguito ora, oppure null */
 function setCurF(f){CUR_F=f;jset("ab-follow-cur",f)}
+/* gol del ragazzo seguito: solo i suoi, chiesti al database uno per volta */
+let KID_GOALS={pid:null,list:null};
+let kgBusy=null;
+async function loadKidGoals(pid){if(!SB||!pid||pid==="_demo"||kgBusy===pid)return;kgBusy=pid;
+  try{const {data,error}=await SB.rpc("ab_kid_goals",{pid});if(error)throw error;KID_GOALS={pid,list:data||[]};if(tab==="giocatore")render()}
+  catch(x){console.warn("ab_kid_goals",x);KID_GOALS={pid,list:[],err:true};if(tab==="giocatore")render()}
+  finally{kgBusy=null}}
+function kidGoalsHTML(p,sample){
+  let list=sample?[{e:null,n:2,demo:"Arcellasco"},{e:null,n:1,demo:"Legnano"}]:null;
+  if(!sample){if(KID_GOALS.pid!==p.id||!KID_GOALS.list){loadKidGoals(p.id);return `<div class="card gk-box rep-goals"><div class="rg-h"><small>Gol stagione</small><span class="spin" aria-hidden="true"></span></div></div>`}
+    list=KID_GOALS.list.map(g=>({e:S.events.find(x=>x.id===g.id),n:g.n})).filter(g=>g.e).sort((a,b)=>a.e.date.localeCompare(b.e.date))}
+  const tot=list.reduce((a,g)=>a+(+g.n||0),0);
+  return `<div class="card gk-box rep-goals"><div class="rg-h"><small>Gol stagione</small><b>${tot}</b></div>
+    ${list.length?`<div class="rg-list">${list.map(g=>{if(g.demo)return `<div><span>vs ${esc(g.demo)}</span><span class="rg-d">esempio</span><b>${g.n}</b></div>`;const e=g.e,d=pd(e.date);
+      return `<div><span>${crestImg(e.opponent,false,"sm")}vs ${esc(e.opponent)}</span><span class="rg-d">${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</span><b>${g.n}</b></div>`}).join("")}</div>`:'<div class="ev-sub">Ancora nessun gol in partita.</div>'}</div>`}
 const DEMO_KID={id:"_demo",name:"Ragazzo Demo",num:10,role:"Centrocampista",role2:"Attaccante",pos1:["CC"],pos2:["TRQ"]};
 function followKid(){if(!CUR_F)return null;if(CUR_F.pid==="_demo")return Object.assign({_sample:true,_demo:true},DEMO_KID);
   return S.players.find(p=>p.id===CUR_F.pid)||follows().find(f=>f.pid===CUR_F.pid&&f.team===CUR_F.team)?.kid||null}
@@ -195,7 +210,7 @@ async function followEnter(team,kid,sess){
   const sp=String(kid.name||"").trim(),i=sp.indexOf(" ");ABD_ME={first:i<0?sp:sp.slice(0,i),last:i<0?"":sp.slice(i+1),follow:true};
   try{localStorage.setItem("ab-myid",MYID);localStorage.setItem("abd-user",JSON.stringify(ABD_ME))}catch(_){}
   if(changed){try{["ab-cache","ab-pending"].forEach(k=>localStorage.removeItem(k))}catch(_){}S=withLogos(null);REMOTE_AT=null;pendingRemote=null}
-  dirty=false;MYKID=null;kidLoaded=true;famSessSet(team.k,sess);
+  dirty=false;MYKID=null;kidLoaded=true;KID_GOALS={pid:null,list:null};famSessSet(team.k,sess);
   onLogged();if(changed)await loadData(true).catch(()=>{});
   anim="";render();window.scrollTo(0,0)}
 /* dal menu: passa a un altro ragazzo seguito */
@@ -1495,7 +1510,7 @@ function vGiocatore(){
     <div class="card gk-st"><small>Presenze allenamenti</small><b>${a.pres}<i>/${a.tot}</i></b><div class="gk-bar"><span style="width:${pct}%"></span></div><em>${pct}%</em></div>
     <div class="card gk-st"><small>Gol stagione</small><b>${g}</b><em>${g===1?"gol":"gol"} in partita</em></div>
     <div class="card gk-st"><small>Convocazioni</small><b>${conv}</b><em>partite</em></div>
-  </div>`:`<div class="gk-stats one"><div class="card gk-st"><small>Convocazioni</small><b>${conv}</b><em>partite in cui è stato convocato</em></div></div>`}
+  </div>`:kidGoalsHTML(p,sample)}
   <div class="card gk-box gk-rolebox"><span class="gk-jersey">${jersey(p)}</span><small class="gk-h">Ruoli</small>
     <div class="gk-roles"><div><span>Principale</span><b><i style="background:${RCOL[p.role]}"></i>${esc(p.role||"–")}</b></div>
     ${p.role2&&p.role2!==p.role?`<div><span>Secondo ruolo</span><b><i style="background:${RCOL[p.role2]}"></i>${esc(p.role2)}</b></div>`:""}</div>
@@ -1919,7 +1934,7 @@ function placeGlass(fromX){
 function goTab(t,fromX){
   if(t===tab)return;
   const from=ORDER.indexOf(tab),to=ORDER.indexOf(t);anim=to>from?"a-in-l":"a-in-r";
-  pillFromX=fromX??glassX();if(t==='giocatore'&&!CUR_F)loadKid();if(t==='tattica'&&tab!=='tattica'){tMatch=null;tPer=0;tFirst=true}tab=t;try{history.replaceState(null,"","#"+tab)}catch(_){location.hash=tab}
+  pillFromX=fromX??glassX();if(t==='giocatore'){if(CUR_F)KID_GOALS={pid:null,list:null};else loadKid()}if(t==='tattica'&&tab!=='tattica'){tMatch=null;tPer=0;tFirst=true}tab=t;try{history.replaceState(null,"","#"+tab)}catch(_){location.hash=tab}
   render();window.scrollTo(0,0);autosave();
 }
 function bindGlass(){

@@ -1767,3 +1767,4 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 .fol-av{width:32px;height:32px;border-radius:50%;padding:0}
 .sp-ac .fol-av{width:30px;height:30px}
 .sp-team>span:first-child{flex:none;width:40px;height:40px}.sp-team>span:first-child img{width:100%;height:100%;object-fit:contain}
+.gk-hero+.rep-goals{margin-top:12px}
