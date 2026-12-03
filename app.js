@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796283456";
+const APP_V="1796283710";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1364,6 +1364,17 @@ const SLOTPOS={"3-3-2":["POR","TS","DC","TD","AS","CC","AD","PS","PD"],"3-2-3":[
 function fit(p,k){if(!p||!k)return null;if(k==="ATT")return Math.max(fit(p,"PS"),fit(p,"PD"));const a=p.pos1||[],b=p.pos2||[];
   if(a.length||b.length)return a.includes(k)?2:b.includes(k)?1:0;
   return (ROLEPOS[p.role]||[]).includes(k)?2:(ROLEPOS[p.role2]||[]).includes(k)?1:0}
+/* campo con le posizioni: le sue in evidenza con la maglia, le altre trasparenti */
+const PITCHXY={PS:[34,17],PD:[66,17],AS:[15,42],CC:[50,45],AD:[85,42],TS:[18,68],DC:[50,71],TD:[82,68],POR:[50,90]};
+function posPitchHTML(p){
+  const dots=Object.entries(PITCHXY).map(([k,[x,y]])=>{const f=fit(p,k);
+    return `<div class="pp-spot f${f}" style="left:${x}%;top:${y}%;--c:${POSCOL(k)}">${f?`<span class="pp-j">${jersey(p)}</span>`:`<i></i>`}<small>${POSS[k]}${f===1?" · alt.":""}</small></div>`}).join("");
+  return `<div class="card gk-box gk-pitchbox"><small class="gk-h">Posizioni in campo</small>
+    <div class="gk-pitch"><svg class="pitch-lines" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      <rect x="3" y="3" width="94" height="134" rx="2"/><line x1="3" y1="70" x2="97" y2="70"/><circle cx="50" cy="70" r="11"/>
+      <rect x="25" y="3" width="50" height="20"/><rect x="25" y="117" width="50" height="20"/><rect x="39" y="3" width="22" height="7"/><rect x="39" y="130" width="22" height="7"/></svg>
+      ${dots}</div>
+    <span class="pleg gk-leg"><i class="j"></i>posizione principale <i class="j alt"></i>alternativa</span></div>`}
 function posChips(p){const a=p.pos1||[],b=(p.pos2||[]).filter(k=>!a.includes(k));
   if(!a.length&&!b.length)return '<span class="ev-sub">Non ancora indicate</span>';
   return a.map(k=>`<span class="pchip" style="--c:${POSCOL(k)}">${POSS[k]}</span>`).join("")+b.map(k=>`<span class="pchip alt" style="--c:${POSCOL(k)}">${POSS[k]}</span>`).join("")}
@@ -1514,8 +1525,8 @@ function vGiocatore(){
   <div class="card gk-box gk-rolebox"><span class="gk-jersey">${jersey(p)}</span><small class="gk-h">Ruoli</small>
     <div class="gk-roles"><div><span>Principale</span><b><i style="background:${RCOL[p.role]}"></i>${esc(p.role||"–")}</b></div>
     ${p.role2&&p.role2!==p.role?`<div><span>Secondo ruolo</span><b><i style="background:${RCOL[p.role2]}"></i>${esc(p.role2)}</b></div>`:""}</div>
-    ${(p.pos1||[]).length||(p.pos2||[]).length?`<small class="gk-h">Posizioni in campo</small><div class="pchips">${posChips(p)}</div>${(p.pos2||[]).length?'<span class="pleg"><i></i>principale <i class="d"></i>alternativa</span>':""}`:""}
   </div>
+  ${posPitchHTML(p)}
   ${FAM_STATS||!FAM?`  <div class="card gk-box rep-goals"><div class="rg-h"><small>Gol stagione</small><b>${g}</b></div>
     ${ms.length?`<div class="rg-list">${ms.map(e=>{const d=pd(e.date);return `<div><span>${crestImg(e.opponent,false,"sm")}vs ${esc(e.opponent)}</span><span class="rg-d">${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</span><b>${e.scorers[p.id]}</b></div>`}).join("")}</div>`:`<div class="ev-sub">${sample?"Qui compare l'elenco dei gol, partita per partita.":"Ancora nessun gol in partita."}</div>`}
   </div>`:""}

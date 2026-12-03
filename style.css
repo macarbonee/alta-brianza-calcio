@@ -1782,3 +1782,26 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 .sp-x{position:sticky;top:0;justify-self:end;z-index:3;margin-bottom:-46px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .sp-kids{max-height:none;overflow:visible;clip-path:none}
 .sp-kid b{word-break:normal;overflow-wrap:anywhere;font-size:12px;letter-spacing:-.01em}
+/* Giocatore: campo con le posizioni */
+.gk-pitch{position:relative;width:100%;max-width:340px;margin:2px auto 0;aspect-ratio:100/140;border-radius:16px;overflow:hidden;
+  background:repeating-linear-gradient(180deg,#1f7a46 0 10%,#1b6f3f 10% 20%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.pitch-lines{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgba(255,255,255,.55);stroke-width:.6;vector-effect:non-scaling-stroke}
+.pp-spot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;width:78px;text-align:center}
+.pp-spot small{font:700 10.5px/1.15 var(--f-ui);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.pp-spot i{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--c)}
+.pp-spot.f0{opacity:.32}
+.pp-spot.f0 small{font-weight:600}
+.pp-j{width:50px;height:50px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.pp-j .jersey{width:100%;height:100%}
+.pp-spot.f2 .pp-j{animation:ppPulse 2.4s ease-in-out infinite}
+.pp-spot.f2 small{background:var(--c);padding:2px 7px;border-radius:99px;text-shadow:none}
+.pp-spot.f1{opacity:.75}
+.pp-spot.f1 .pp-j{width:40px;height:40px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4)) saturate(.7)}
+.pp-spot.f1 small{border:1.5px dashed rgba(255,255,255,.8);padding:1px 6px;border-radius:99px}
+@keyframes ppPulse{0%,100%{transform:none}50%{transform:translateY(-3px) scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.pp-spot.f2 .pp-j{animation:none}}
+.gk-leg{justify-content:center;margin-top:4px}
+.gk-leg i.j{width:12px;height:12px;border-radius:3px;background:var(--accent)}
+.gk-leg i.j.alt{background:none;border:1.5px dashed var(--accent);margin-left:8px;opacity:.8}
+.gk-rolebox{min-height:0}
+.gk-leg i.j{display:inline-block;flex:none;width:12px;height:12px;border-radius:3px;background:#2f6fe0}.gk-leg i.j.alt{background:transparent;border:1.5px dashed #2f6fe0}
