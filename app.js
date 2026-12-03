@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796286500";
+const APP_V="1796286653";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -712,8 +712,20 @@ function openTrain(id,fromEl){
 const PT={"ids":["xmw6vun11wv3s","p2","p9","xmw6vtr2ukbay","xmw6w0g3bssjb","p3","xmw6vvgxm2gkx","xmw6vzz5nxa0q","p1","p11","p12","p8","p5","xmw6vyzpsbchz","p4","p6","p10"],"by":{"2026-11-10":"ibgdempcjkaoflnhq","2026-11-13":"kodfenhjqibgalmpc","2026-11-17":"ibdfempcjkogalnhq","2026-11-20":"kdogenhjqibaflmpc","2026-11-24":"igdfempcjkboalnhq","2026-11-27":"kbodenhjqiagflmpc","2026-12-01":"iodfempcjkbgalnhq","2026-12-04":"kbgdenhjqiaoflmpc","2026-12-08":"idgbempcjkaoflnhq","2026-12-11":"kfdoenhjqibgalmpc","2026-12-15":"ibdfempcjkagolnhq","2026-12-18":"kgdoenhjqibaflmpc","2026-12-22":"ibodempcjkagflnhq","2027-01-05":"kgdfenhjqiboalmpc","2027-01-08":"ifdoempcjkbgalnhq","2027-01-12":"kdgbenhjqiaoflmpc","2027-01-15":"ifdgempcjkboalnhq","2027-01-19":"kdobenhjqiagflmpc","2027-01-22":"ibdfempcjkgoalnhq","2027-01-26":"kdgoenhjqibfalmpc","2027-01-29":"ibdgempcjkfoalnhq","2027-02-02":"kdofenhjqibgalmpc","2027-02-05":"idofempcjkbgalnhq","2027-02-09":"kbdgenhjqifoalmpc","2027-02-12":"idgfempcjkboalnhq","2027-02-16":"kbdoenhjqifgalmpc","2027-02-19":"idogempcjkbaflnhq","2027-02-23":"kbdfenhjqiogalmpc","2027-02-26":"ibdfempcjkogalnhq","2027-03-02":"kdogenhjqibfalmpc","2027-03-05":"ibgdempcjkfoalnhq","2027-03-09":"kodfenhjqibgalmpc","2027-03-12":"idobempcjkagflnhq","2027-03-16":"kfdgenhjqiboalmpc","2027-03-19":"iodfempcjkbgalnhq","2027-03-23":"kbgdenhjqifoalmpc","2027-03-26":"ibdfempcjkagolnhq","2027-03-30":"kgdoenhjqibfalmpc","2027-04-02":"igdoempcjkbaflnhq","2027-04-06":"kbdfenhjqiagolmpc","2027-04-09":"igdfempcjkboalnhq","2027-04-13":"kbodenhjqifgalmpc","2027-04-16":"idgbempcjkfoalnhq","2027-04-20":"kfdoenhjqibgalmpc","2027-04-23":"ibdoempcjkfgalnhq","2027-04-27":"kdgfenhjqiboalmpc","2027-04-30":"idgoempcjkbfalnhq","2027-05-04":"kbdfenhjqigoalmpc","2027-05-07":"ifdgempcjkboalnhq","2027-05-11":"kdobenhjqifgalmpc","2027-05-14":"ifdoempcjkbgalnhq","2027-05-18":"kdgbenhjqifoalmpc","2027-05-21":"ibdfempcjkgoalnhq","2027-05-25":"kdgoenhjqiabflmpc","2027-05-28":"ibodempcjkfgalnhq"}};
 const EXN=i=>"Blocco "+(i+1);
 const nBlk=e=>Math.max(3,(e.rep||[]).length);
-const PT_K=[["POR","TS","DC","TD","AS","CC","AD","PS","PD"],["POR","TS","DC","TD","AS","CC","AD","ATT"]];
-const PT_XY=()=>[MODULI["3-3-2"],[[50,7],[20,26],[50,24],[80,26],[18,50],[50,48],[82,50],[50,74]]];
+/* partitelle: numero di giocatori (portiere compreso) e modulo scelti dal mister per ogni squadra */
+const PT_MODS={5:["2-2","1-2-1","2-1-1"],6:["2-2-1","3-1-1","2-1-2"],7:["3-2-1","2-3-1","3-1-2","2-2-2"],8:["3-3-1","3-2-2","2-3-2","2-4-1"],
+  9:["3-3-2","3-2-3","2-3-3","3-4-1","2-4-2"],10:["4-3-2","3-4-2","4-4-1","3-3-3"],11:["4-4-2","4-3-3","3-5-2","4-5-1"]};
+const PT_DEF=[{n:9,m:"3-3-2"},{n:8,m:"3-3-1"}];
+function genLayout(mod){
+  if(MODULI[mod])return {xy:MODULI[mod],k:SLOTPOS[mod]};
+  const L=mod.split("-").map(Number),xy=[[50,7]],k=["POR"],nL=L.length;
+  L.forEach((c,li)=>{const y=nL===1?50:Math.round(25+li*(50/(nL-1))),mg=c<=1?50:c===2?30:c===3?20:12;
+    for(let j=0;j<c;j++){const x=c===1?50:Math.round(mg+j*((100-2*mg)/(c-1)));xy.push([x,y]);
+      k.push(li===0&&nL>1?(x<35?"TS":x>65?"TD":"DC"):li===nL-1?(Math.abs(x-50)<8?"ATT":x<50?"PS":"PD"):(x<30?"AS":x>70?"AD":"CC"))}});
+  return {xy,k}}
+const ptCfg=e=>(e.ptc&&e.ptc.length===2)?e.ptc:PT_DEF;
+const ptLay=(e,t)=>genLayout(ptCfg(e)[t].m);
+const ptIsDef=e=>{const c=ptCfg(e);return c[0].n===9&&c[0].m==="3-3-2"&&c[1].n===8&&c[1].m==="3-3-1"};
 /* Le partitelle preparate qui sopra (PT) valgono SOLO per la rosa Esordienti U12 di Mattia: tengono conto di
    coppie da separare e comportamento. Per qualsiasi altra rosa/annata le squadre si formano a caso,
    rispettando ruoli e posizioni assegnati, e poi le sistemano i mister. */
@@ -722,15 +734,15 @@ function ptRandom(e){
   let h=2166136261;for(const ch of String(e.date||e.id))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
   const rnd=()=>{h=(h+0x6D2B79F5)>>>0;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296};
   const pool=S.players.slice().sort(()=>0).map(p=>({p,r:rnd()})).sort((a,b)=>a.r-b.r).map(x=>x.p);
-  const T=[Array(9).fill(null),Array(8).fill(null)],used=new Set();
+  const LY=[ptLay(e,0),ptLay(e,1)],T=[Array(LY[0].k.length).fill(null),Array(LY[1].k.length).fill(null)],used=new Set();
   const dep=k=>Object.keys(ROLEPOS).find(r=>ROLEPOS[r].includes(k==="ATT"?"PS":k));
   const score=(p,k)=>{const f=fit(p,k);return f===2?0:f===1?1:(p.role===dep(k)||p.role2===dep(k))?2:(k==="POR")!==(p.role==="Portiere")?9:3};
   /* si riempie un posto alla volta, alternando le due squadre, scegliendo chi ci sta meglio */
-  const order=[];for(let i=0;i<9;i++){order.push([0,i]);if(i<8)order.push([1,i])}
-  [0,1,2,3].forEach(lv=>order.forEach(([t,i])=>{if(T[t][i])return;const k=PT_K[t][i];
+  const order=[];for(let i=0;i<Math.max(T[0].length,T[1].length);i++){if(i<T[0].length)order.push([0,i]);if(i<T[1].length)order.push([1,i])}
+  [0,1,2,3].forEach(lv=>order.forEach(([t,i])=>{if(T[t][i])return;const k=LY[t].k[i];
     const c=pool.find(p=>!used.has(p.id)&&score(p,k)<=lv);if(c){T[t][i]=c.id;used.add(c.id)}}));
   return T}
-function ptBase(e){if(!ptIsOwnTeam())return ptRandom(e);const ks=Object.keys(PT.by).sort();let c=PT.by[e.date];
+function ptBase(e){if(!ptIsOwnTeam()||!ptIsDef(e))return ptRandom(e);const ks=Object.keys(PT.by).sort();let c=PT.by[e.date];
   if(!c){let h=0;for(const ch of String(e.date||e.id))h=(h*31+ch.charCodeAt(0))>>>0;c=PT.by[ks[h%ks.length]]}
   const ids=[...c].map(ch=>PT.ids[ch.charCodeAt(0)-97]);return [ids.slice(0,9),ids.slice(9)]}
 /* chi non è presente lascia il suo posto libero */
@@ -748,7 +760,7 @@ function openRep(id,fromEl,onClose){
   const view=()=>ptView(e);
   const mut=fn=>{if(!e.pt)e.pt=view();fn(e.pt);dirty=true;autosave()};
   const surn=p=>p.name.includes(" ")?p.name.slice(p.name.indexOf(" ")+1):p.name;
-  const pitchHTML=(t,V)=>{const K=PT_K[t],XY=PT_XY()[t];
+  const pitchHTML=(t,V)=>{const LY=ptLay(e,t),K=LY.k,XY=LY.xy;
     return `<div class="pitch pt-pitch ${rpEdit?"editing":""}" data-ptp="${t}">
       <svg class="pitch-lines" viewBox="0 0 60 90" preserveAspectRatio="none" aria-hidden="true">
         <rect x="3" y="3" width="54" height="84" rx="1"/><line x1="3" y1="45" x2="57" y2="45"/><circle cx="30" cy="45" r="7.5"/>
@@ -760,6 +772,20 @@ function openRep(id,fromEl,onClose){
           <span class="tok-sh" aria-hidden="true"></span><span class="tok-pos f${f==null?"x":f}" title="${esc(POS[k])}">${k==="ATT"?"P":k}</span>
           <span class="tok-n">${p?jersey(i===0?{...p,role:"Portiere"}:{...p,role:p.role==="Portiere"?"Difensore":p.role}):"+"}</span>
           <span class="tok-l">${p?esc(surn(p)):"Libero"}</span></button>`}).join("")}</div>`};
+  const teamHead=t=>{const c=ptCfg(e)[t];
+    return `<div class="rp-team"><span class="rp-dot ${t?"b":"a"}"></span><b>Squadra ${t?"B":"A"}</b>${canEdit?`<span class="rp-cfg">
+      <span class="rp-n"><button type="button" data-ptn="${t}:-1" aria-label="Un giocatore in meno" ${c.n<=5?"disabled":""}>−</button><b>${c.n}</b><button type="button" data-ptn="${t}:1" aria-label="Un giocatore in più" ${c.n>=11?"disabled":""}>+</button></span>
+      <select data-ptm="${t}" aria-label="Modulo squadra ${t?"B":"A"}">${(PT_MODS[c.n]||[]).map(m=>`<option ${m===c.m?"selected":""}>${m}</option>`).join("")}</select></span>`
+      :`<small>${c.n} giocatori · ${c.m}</small>`}</div>`};
+  /* cambia numero o modulo: chi era in squadra resta, si risistema per ruolo; se servono altri posti si prendono i presenti fuori dal campo */
+  const reCfg=(t,nc)=>{const V=view(),cfg=ptCfg(e).map(x=>({...x}));cfg[t]=nc;
+    const LY=genLayout(nc.m),old=V[t].filter(Boolean),onOther=new Set(V[1-t].filter(Boolean));
+    const outP=S.players.filter(p=>attRec(e,p.id).in&&!old.includes(p.id)&&!onOther.has(p.id)).map(p=>p.id);
+    const dep=k=>Object.keys(ROLEPOS).find(r=>ROLEPOS[r].includes(k==="ATT"?"PS":k));
+    const sc=(id,k)=>{const p=S.players.find(x=>x.id===id);if(!p)return 9;const f=fit(p,k);return f===2?0:f===1?1:(p.role===dep(k)||p.role2===dep(k))?2:(k==="POR")!==(p.role==="Portiere")?8:3};
+    const T=Array(LY.k.length).fill(null),used=new Set();
+    [old,outP].forEach((src,si)=>[0,1,2,3,8].forEach(lv=>LY.k.forEach((k,i)=>{if(T[i])return;const c=src.find(id=>!used.has(id)&&sc(id,k)<=lv);if(c){T[i]=c;used.add(c)}})));
+    const P=[V[0].slice(),V[1].slice()];P[t]=T;e.pt=P;e.ptc=cfg;rpSel=null;dirty=true;autosave();draw()};
   const exHTML=()=>{const R=e.rep||[];return [...Array(nBlk(e)).keys()].map(i=>{const x=R[i]||{},has=x.t||x.d;
     return `<button class="rp-ex ${has?"":"empty"}" data-ex="${i}" ${canEdit?"":"disabled"}><span class="rp-num">${i+1}</span><span class="rp-tx"><small class="rp-lab">${EXN(i)}</small><b>${has?esc(x.t||EXN(i)):EXN(i)}</b><small>${has?esc(x.d||""):canEdit?"Tocca per scrivere titolo e descrizione":"Non ancora scritto"}</small></span>${canEdit?'<svg class="rp-pen" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>':""}</button>`}).join("")+(canEdit?`<button class="rp-add" id="rpAdd"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Aggiungi blocco</button>`:"")};
   const draw=()=>{const V=view(),d=pd(e.date);
@@ -779,9 +805,9 @@ function openRep(id,fromEl,onClose){
       <div class="rp-sec"><h4>Esercizi</h4><div class="rp-exs">${exHTML()}</div></div>
       <div class="rp-sec"><h4>Partitella${e.pt&&canEdit?'<button class="rp-reset" id="rpReset">Ripristina</button>':""}</h4>
         ${pd(e.date).getDay()===2?`<button class="rp-tema ${e.tema?"":"empty"}" id="rpTema" ${canEdit?"":"disabled"}><span>Tema:</span><b>${e.tema?esc(e.tema):canEdit?"tocca per scriverlo":"non ancora scritto"}</b>${canEdit?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>':""}</button>`:""}
-        <div class="rp-team"><span class="rp-dot a"></span><b>Squadra A</b><small>9 giocatori · 3-3-2</small></div>
+        ${teamHead(0)}
         ${pitchHTML(0,V)}
-        <div class="rp-team"><span class="rp-dot b"></span><b>Squadra B</b><small>8 giocatori · una punta</small></div>
+        ${teamHead(1)}
         ${pitchHTML(1,V)}
         ${canEdit?`<div class="p-bar rp-bar ${rpEdit?"on":""}">${rpEdit?`<span>${rpSel?"Tocca un altro giocatore, anche dell'altra squadra, per scambiarli":"Tocca un giocatore per spostarlo o toglierlo"}</span>${rpSel&&selP?'<button class="btn small danger" id="rpDel">Togli</button>':""}<button class="btn small primary" id="rpDone">Fine</button>`:`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V6a1.5 1.5 0 0 1 3 0v4"/><path d="M12 10V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M15 10V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L4 14.5a1.6 1.6 0 0 1 2.6-1.8L9 15V11"/></svg><span>Tocca due volte un campo per modificare</span>`}</div>`:""}
         ${out.length?`<div class="rp-out"><h5>Fuori dal campo · ${out.length}</h5><div class="bench">${out.map(p=>`<button class="bch ${rpEdit&&rpSel?"pick":""}" data-ptb="${p.id}" style="--rc:${RCOL[p.role]}" ${rpEdit?"":"disabled"}><span class="tok-n">${jersey(p)}</span><span class="bch-t"><b>${nameHTML(p.name)}</b><small>${esc(POSS[(p.pos1||[])[0]]||p.role)}</small></span></button>`).join("")}</div></div>`:""}
@@ -802,8 +828,11 @@ function openRep(id,fromEl,onClose){
         const cl=g("#tm_clr");if(cl)cl.onclick=()=>{if(!cl.dataset.c){cl.dataset.c=1;cl.textContent="Conferma";return}set("")};
         g("#tm_ok").onclick=()=>set(g("#tm_v").value.trim());
         g("#tm_v").addEventListener("keydown",k=>{if(k.key==="Enter"){k.preventDefault();set(g("#tm_v").value.trim())}})});
-    const rs=q("#rpReset");if(rs)rs.onclick=()=>{if(!rs.dataset.c){rs.dataset.c=1;rs.textContent="Conferma ripristino";return}delete e.pt;rpSel=null;dirty=true;autosave();draw()};
+    const rs=q("#rpReset");if(rs)rs.onclick=()=>{if(!rs.dataset.c){rs.dataset.c=1;rs.textContent="Conferma ripristino";return}delete e.pt;delete e.ptc;rpSel=null;dirty=true;autosave();draw()};
     const dn=q("#rpDone");if(dn)dn.onclick=()=>{rpEdit=false;rpSel=null;draw()};
+    ov.querySelectorAll("[data-ptn]").forEach(b=>b.onclick=()=>{const [t,d]=b.dataset.ptn.split(":").map(Number),c=ptCfg(e)[t],n=Math.min(11,Math.max(5,c.n+d));if(n===c.n)return;
+      const mods=PT_MODS[n]||[];reCfg(t,{n,m:mods[0]})});
+    ov.querySelectorAll("[data-ptm]").forEach(sl=>sl.onchange=()=>{const t=+sl.dataset.ptm;reCfg(t,{n:ptCfg(e)[t].n,m:sl.value})});
     const dl=q("#rpDel");if(dl)dl.onclick=()=>{const s=rpSel;mut(P=>{P[s.t][s.i]=null});rpSel=null;draw()};
     if(!canEdit)return;
     ov.querySelectorAll("[data-ptp]").forEach(pt=>pt.addEventListener("pointerup",ev=>{if(rpEdit&&ev.target.closest(".tok"))return;const now=Date.now();
