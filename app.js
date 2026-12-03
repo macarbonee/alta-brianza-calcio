@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796287980";
+const APP_V="1796289242";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -308,7 +308,7 @@ function matchRow(e){
   const wm=logoOf(e.opponent);
   const BALL='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.8 2.8-1.4 4.5H9.6l-1.4-4.5z" fill="currentColor" fill-opacity=".25"/></svg>';
   const PIN='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-  const foot=FAM&&!FAM_STATS?(st==="todo"?`<div class="mc-foot todo">Risultato non ancora inserito</div>`:""):ag.length?`<div class="mc-foot goals"><span class="mc-ic">${BALL}</span><ul class="glist inline">${ag.map(([id,n])=>`<li>${nameHTML(pname(id))}${n>1?` <em>(x${n})</em>`:""}</li>`).join("")}</ul></div>`
+  const foot=FAM&&!FAM_STATS?(st==="todo"?`<div class="mc-foot todo">Risultato non ancora inserito</div>`:!played(e)&&e.date>=todayISO&&kidConv(e)?`<div class="mc-foot kf">${kidConvHTML(e,"in")}</div>`:""):ag.length?`<div class="mc-foot goals"><span class="mc-ic">${BALL}</span><ul class="glist inline">${ag.map(([id,n])=>`<li>${nameHTML(pname(id))}${n>1?` <em>(x${n})</em>`:""}</li>`).join("")}</ul></div>`
     :st==="todo"?`<div class="mc-foot todo">${canEdit?"Tocca per inserire risultato e marcatori":"Risultato non ancora inserito"}</div>`
     :e.place?`<div class="mc-foot"><span class="mc-ic">${PIN}</span><span>${esc(e.place)}</span></div>`:"";
   return `<button class="mrow mcard st-${st}" ${done?`data-match="${e.id}"`:`data-open="${e.id}"`}>
@@ -498,7 +498,8 @@ function tryPendingOpen(){if(!pendingOpen||!art)return;const e=S.events.find(x=>
   ["#cvOpen","#trOpen","#rpOpen","#prvOpen"].forEach(sel=>{const o=$(sel);if(o)o.remove()});closeSheet&&$("#sheetbg")&&closeSheet();
   if(e.type==="partita"&&!played(e)&&e.date<todayISO)mFilt="all";else if(e.type==="partita"&&played(e))mFilt="done";else mFilt="todo";
   const go=()=>{const el=document.querySelector(`#app [data-open="${e.id}"]`);openEvent(e.id,el||undefined)};
-  if(tab!=="partite"){goTab("partite");setTimeout(go,380)}else{render();setTimeout(go,120)}}
+  const tt=e.type==="partita"?"partite":"squadra";
+  if(tab!==tt){goTab(tt);setTimeout(go,380)}else{render();setTimeout(go,120)}}
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",ev=>{const d=ev.data||{};if(d.type==="open"&&d.url)openFromLink(d.url)});
 function render(){
   if(pendingOpen)setTimeout(tryPendingOpen,0);
@@ -536,7 +537,7 @@ function vSquadra(){
   const nx=upcoming[0];
   let hero="";
   if(nx){
-    hero=`<section><h2>Prossimo impegno ${canEdit?'<button class="btn small primary addbtn" data-add="event">+ Impegno</button>':""}</h2>${heroCard(nx,true)}
+    hero=`<section><h2>Prossimo impegno ${canEdit?'<button class="btn small primary addbtn" data-add="event">+ Impegno</button>':""}</h2>${heroCard(nx,true)}${kidConvHTML(nx)}
 ${queue(upcoming.slice(1,4))}</section>`;
   }
   const askPush=pushState()==="default"&&(()=>{try{return !localStorage.getItem("ab-push-ask")}catch(_){return false}})();
@@ -618,6 +619,29 @@ function heroCard(e,tappable,full){
       <div class="countdown">${days===0?(played(e)?"Oggi · finale":"Oggi"):played(e)?"Finale":days<0?"Conclusa":days===1?"Domani":"Tra "+days+" giorni"}</div>
     </div>`;
 }
+/* ritrovo: un'ora prima del calcio d'inizio (come nel PDF delle convocazioni) */
+function ritrovo(e){const [h,m]=String(e.time||"").split(":").map(Number);if(isNaN(h))return "";const t=(h*60+(m||0)-60+1440)%1440;
+  return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
+/* per chi segue un ragazzo: è convocato? (solo se le convocazioni sono pubblicate) */
+function kidConv(e){if(!FAM||!CUR_F||e.type!=="partita")return null;if(!(e.cv&&e.cv.p))return "wait";return (e.cv.yes||[]).includes(CUR_F.pid)?"yes":"no"}
+function kidConvHTML(e,cls){const k=kidConv(e);if(!k)return "";const n=esc(((followKid()||{}).name||"").split(" ")[0]);
+  return k==="yes"?`<div class="kconv yes ${cls||""}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${n} è convocato</div>`
+    :k==="no"?`<div class="kconv no ${cls||""}">${n} non è tra i convocati</div>`:`<div class="kconv wait ${cls||""}">Convocazioni non ancora pubblicate</div>`}
+/* aggiungi al calendario del telefono (file .ics) */
+function icsFor(e){const p=s=>String(s||"").replace(/[\\;,]/g,m=>"\\"+m).replace(/\n/g,"\\n");
+  const dt=(d,t)=>d.replace(/-/g,"")+"T"+String(t||"00:00").replace(":","")+"00";
+  const isM=e.type==="partita",start=isM&&ritrovo(e)?e.time:e.time;
+  let end=e.end;if(!end){const [h,m]=String(e.time||"00:00").split(":").map(Number);const t=h*60+(m||0)+(isM?90:90);end=`${String(Math.floor(t/60)%24).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
+  const title=isM?`${S.categoria||""}: ${matchTitle(e)}`:`${S.categoria||""}: allenamento`;
+  const desc=isM?`Ritrovo ore ${ritrovo(e)}${e.note?" · "+e.note:""}`:(e.note||"");
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Alta Brianza Calcio//IT","BEGIN:VEVENT",`UID:${e.id}@altabrianza.app`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").slice(0,15)}Z`,`DTSTART;TZID=Europe/Rome:${dt(e.date,start)}`,`DTEND;TZID=Europe/Rome:${dt(e.date,end)}`,
+    `SUMMARY:${p(title)}`,e.place?`LOCATION:${p(e.place)}`:"",desc?`DESCRIPTION:${p(desc)}`:"",
+    isM?"BEGIN:VALARM\r\nTRIGGER:-PT2H\r\nACTION:DISPLAY\r\nDESCRIPTION:Partita\r\nEND:VALARM":"","END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n")}
+function addToCal(e){const blob=new Blob([icsFor(e)],{type:"text/calendar"}),name=(e.type==="partita"?"partita-"+String(e.opponent||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\W+/g,"-"):"allenamento")+"-"+e.date+".ics";
+  const file=new File([blob],name,{type:"text/calendar"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:evTitle(e)}).catch(()=>{});return}
+  const a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function openEvent(id,fromEl){
   const e=S.events.find(x=>x.id===id);if(!e)return;
   const isM=e.type==="partita";
@@ -627,14 +651,16 @@ function openEvent(id,fromEl){
   const ov=document.createElement("div");ov.className="evo";ov.id="evOpen";
   ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="evo-in" role="dialog" aria-modal="true">
     ${heroCard(e,false)}
+    ${kidConvHTML(e,"big")}
     <div class="card dcard">
+      ${isM&&e.date>=todayISO&&ritrovo(e)?`<div class="drow rit"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>Ritrovo</small><div><b>Ore ${ritrovo(e)}</b> · un'ora prima del calcio d'inizio</div></div></div>`:""}
       ${row("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg>","Quando",esc(dayLabel(e.date))+", ore "+esc(e.time)+(e.end?" – "+esc(e.end):""))}
       ${row("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg>","Dove",e.place?`<a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(e.place)}" target="_blank" rel="noopener">${esc(e.place)}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><small class="maphint">Tocca per aprire in Google Maps</small>`:"")}
       ${isM?row("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7l4 3-1.5 5h-5L8 10z\"/></svg>","Partita",esc((e.note&&/^Giornata/.test(e.note)?e.note+" · ":"")+(e.home?"in casa":"in trasferta")+" contro "+e.opponent)):""}
       ${isM?convRow(e):""}
       ${!(isM&&/^Giornata/.test(e.note||""))?row("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"M14 6l4 4\"/></svg>","Note",esc(e.note||"")):""}
     </div>
-    <div class="evo-act">${canEdit?`<button class="btn" id="evEdit">Modifica</button>`:""}${isM&&!FAM?`<button class="btn primary" id="evConv">Convocazioni</button>`:""}<button class="btn" id="evClose">Chiudi</button></div>
+    <div class="evo-act">${e.date>=todayISO&&!played(e)?`<button class="btn" id="evCal" aria-label="Aggiungi al calendario del telefono"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg><span>Calendario</span></button>`:""}${canEdit?`<button class="btn" id="evEdit">Modifica</button>`:""}${isM&&!FAM?`<button class="btn primary" id="evConv">Convocazioni</button>`:""}<button class="btn" id="evClose">Chiudi</button></div>
   </div>`;
   document.body.appendChild(ov);lockScroll(true);
   const box=ov.querySelector(".evo-in");
@@ -663,7 +689,7 @@ function openEvent(id,fromEl){
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
   ov.querySelector("#evClose").onclick=close;ov.querySelector(".evo-back").onclick=close;
   const eb=ov.querySelector("#evEdit");if(eb)eb.onclick=()=>{ov.remove();lockScroll(false);editEvent(e.id)};
-  const cb=ov.querySelector("#evConv");if(cb)cb.onclick=()=>openConv(e.id,cb);bindCvPub(ov);
+  const cb=ov.querySelector("#evConv");if(cb)cb.onclick=()=>openConv(e.id,cb);const ca=ov.querySelector("#evCal");if(ca)ca.onclick=()=>addToCal(e);bindCvPub(ov);
   ov.querySelector("#evClose").focus({preventScroll:true});
 }
 /* ---------- SCHERMATA ALLENAMENTO ---------- */
@@ -1871,7 +1897,8 @@ function editEvent(id,newType){
      </div>
     </div>
    </div>
-   <label class="field">Note<input id="f_note" value="${esc(e.note||"")}" placeholder="Es. ritrovo 9:15, portare borraccia"></label>
+   <label class="field">Note<input id="f_note" value="${esc(e.note||"")}" placeholder="Es. portare borraccia"></label>
+   ${!isNew&&e.date>=todayISO&&!played(e)?`<label class="rep-sw ntf"><input type="checkbox" id="f_notify" checked><span class="sw" aria-hidden="true"></span><span>Se cambi data, orario o luogo, avvisa tutti con una notifica</span></label>`:""}
    <div class="sheet-actions">${isNew?"<span></span>":'<button class="btn danger" id="del">Elimina</button>'}<div><button class="btn" id="cancel">Annulla</button><button class="btn primary" id="ok">Fatto</button></div></div>`,
   bg=>{
     const nowT=new Date().toTimeString().slice(0,5);
@@ -1911,6 +1938,13 @@ function editEvent(id,newType){
         S.events.forEach((x,i)=>{if(x.ser!==e.ser||x.id===e.id||x.date<e.date)return;const d=pd(x.date);d.setDate(d.getDate()+shift);
           S.events[i]=Object.assign({},x,{type:n.type,time:n.time,end:n.end,place:n.place,note:n.note,date:iso(d)},n.type==="partita"?{opponent:n.opponent,home:n.home}:{})})}
       selDay=n.date;const d=pd(n.date);calY=d.getFullYear();calM=d.getMonth();
+      /* avviso alle famiglie se cambia qualcosa di importante */
+      const nf=bg.querySelector("#f_notify");
+      if(nf&&nf.checked&&(n.date!==e.date||n.time!==e.time||(n.place||"")!==(e.place||""))&&n.date>=todayISO){
+        const what=n.date!==e.date?"cambio data":n.time!==e.time?"cambio orario":"cambio campo";
+        const t=n.type==="partita"?`Partita: ${what}`:`Allenamento: ${what}`;
+        const b=`${n.type==="partita"?matchTitle(n)+" · ":""}${dayLabel(n.date)} ore ${n.time}${n.place?" · "+n.place:""}${e.ser&&scopeNext()?" (anche i successivi)":""}`;
+        setTimeout(()=>notifyTeam(t,b,"ev-"+n.id,false,"./?cv="+encodeURIComponent(n.id)).then(r=>toast(r&&!r.err?"Avviso inviato":"Avviso non inviato")),900)}
       closeSheet();changed();
     };
   });
@@ -2249,7 +2283,7 @@ function runSplash(){if(RESUME&&ABD_ME){RESUME=null;anim="a-open";document.body.
         fam.querySelectorAll("[data-team]").forEach(b=>b.onclick=async()=>{const t=teamOf(b.dataset.team);b.classList.add("busy");
           const ss=await famEnsure(t).catch(()=>null);b.classList.remove("busy");if(ss)famStep("kid",t,ss);else famStep("code",t)});return}
       if(step==="code"){fam.innerHTML=`${back("team")}<small class="sp-st">${esc(team.cat)} · codice squadra</small>
-        <label>Codice squadra<input id="spTCode" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Lo trovi nel gruppo della squadra"></label>
+        <label>Codice squadra<small class="sp-hint">Lo trovi nel messaggio del gruppo della squadra. Si scrive una volta sola su questo telefono.</small><input id="spTCode" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Lo trovi nel gruppo della squadra"></label>
         <p class="sp-err" id="spTErr" role="alert"></p><button type="button" class="sp-go" id="spTGo">Avanti</button>`;
         const inp=fam.querySelector("#spTCode"),te=fam.querySelector("#spTErr"),tg=fam.querySelector("#spTGo");
         const goC=async()=>{if(busy)return;if(!inp.value.trim()){te.textContent="Scrivi il codice squadra.";shake();return}
@@ -2328,12 +2362,13 @@ document.addEventListener("click",e=>{
     const m=document.createElement("div");m.className="prof-pop";m.setAttribute("role","menu");
     m.style.top=(r.bottom+8)+"px";m.style.right=Math.max(12,innerWidth-r.right)+"px";
     m.innerHTML=`<div class="pp-who"><span class="pp-av">${esc(ABD_ME.first[0])}${esc(ABD_ME.last[0])}</span><div><small>Collegato come</small><b>${esc(ABD_ME.first)} ${esc(ABD_ME.last)}</b><em>${FAM?(CUR_F?"Genitore / giocatore":"Famiglia"):"Mister"}</em></div></div>
-      <button class="pp-out" id="profOut" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Esci</button>`;
+      <button class="pp-out" id="profOut" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>${outLabel()}</button>`;
     document.body.appendChild(m);b.setAttribute("aria-expanded","true");
     m.querySelector("#profOut").onclick=ev=>{ev.stopPropagation();closeProf();doLogout()};
     return}
   if(!e.target.closest(".prof-pop"))closeProf();
 },true);
+function outLabel(){if(FAM&&CUR_F){const k=followKid();return "Smetti di seguire "+((k&&k.name||"").split(" ")[0]||"il ragazzo")}return "Esci"}
 function doLogout(){
       const out=async()=>{try{if(SB)await SB.auth.signOut({scope:"local"})}catch(_){}
         try{if(rtChan){SB.removeChannel(rtChan);rtChan=null}}catch(_){}
@@ -2389,7 +2424,7 @@ function drawerHTML(){const me=ABD_ME,th=curTheme();
       <div class="dr-pan up" id="drProfP"><div class="dr-in">
         ${accHTML()}
         ${FAM?"":`<button type="button" class="dr-act" id="drEdit"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Modifica profilo</button>`}
-        <button type="button" class="dr-act out" id="drOut"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Esci</button>
+        <button type="button" class="dr-act out" id="drOut"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>${outLabel()}</button>
       </div></div>
       <button type="button" class="dr-me" id="drMe" aria-expanded="false" aria-controls="drProfP">${(()=>{const ph=FAM&&CUR_F?(followKid()||{}).photo:myStaffPhoto();return `<span class="pp-av"${ph?` data-photo="${esc(ph)}"`:""}>${ini}</span>`})()}<span class="dr-me-t"><b>${esc(me.first)} ${esc(me.last)}</b><small>${FAM?(CUR_F?"Genitore / giocatore":"Famiglia"):"Mister"} · collegato</small></span><span class="dr-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
     </div>`:""}`}
@@ -2421,7 +2456,7 @@ function openDrawer(){if($("#drawer"))return;
   q("#drPriv").onclick=()=>{closeDrawer();setTimeout(openPrivacy,180)};
   const me=q("#drMe");if(me)me.onclick=()=>tg(me,q("#drProfP"));
   const ed=q("#drEdit");if(ed)ed.onclick=()=>{closeDrawer();setTimeout(editProfile,180)};
-  const ou=q("#drOut");if(ou)ou.onclick=()=>{if(!ou.dataset.c){ou.dataset.c=1;ou.lastChild.textContent="Tocca di nuovo per uscire";setTimeout(()=>{if(ou.isConnected){delete ou.dataset.c;ou.lastChild.textContent="Esci"}},4000);return}closeDrawer();doLogout()};
+  const ou=q("#drOut");if(ou)ou.onclick=()=>{if(!ou.dataset.c){ou.dataset.c=1;ou.lastChild.textContent=FAM&&CUR_F?"Tocca di nuovo per confermare":"Tocca di nuovo per uscire";setTimeout(()=>{if(ou.isConnected){delete ou.dataset.c;ou.lastChild.textContent=outLabel()}},4000);return}closeDrawer();doLogout()};
   sc.onclick=closeDrawer;
   /* trascinando verso sinistra il menu si chiude */
   let sx=null;d.addEventListener("touchstart",e=>{sx=e.touches[0].clientX},{passive:true});

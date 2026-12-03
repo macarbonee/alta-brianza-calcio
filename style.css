@@ -1865,3 +1865,14 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 .rp-n button:disabled{opacity:.3;cursor:default}
 .rp-n b{min-width:22px;text-align:center;font:800 15px var(--f-ui);font-variant-numeric:tabular-nums}
 .rp-cfg select{font:700 14px var(--f-ui);color:var(--text);background:color-mix(in srgb,var(--text) 5%,transparent);border:1px solid var(--line);border-radius:12px;padding:7px 10px;height:34px}
+/* genitori: convocato sì/no */
+.kconv{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0 0;padding:10px 14px;border-radius:14px;font:700 14px var(--f-ui)}
+.kconv.yes{background:color-mix(in srgb,var(--win,#2ea36b) 18%,transparent);color:var(--win,#2ea36b);border:1px solid color-mix(in srgb,var(--win,#2ea36b) 40%,transparent)}
+.kconv.no{background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted);border:1px solid var(--line)}
+.kconv.wait{background:color-mix(in srgb,#e0a82e 14%,transparent);color:#d89a1a;border:1px dashed color-mix(in srgb,#e0a82e 50%,transparent);font-weight:600}
+.kconv.big{font-size:15px;padding:12px 14px;margin:12px 0}
+.kconv.in{margin:0;padding:6px 10px;font-size:13px}
+.mc-foot.kf{justify-content:center}
+.drow.rit b{font-weight:800}
+#evCal{display:inline-flex;align-items:center;gap:6px}
+.rep-sw.ntf{font-weight:600;font-size:13.5px;line-height:1.35}
