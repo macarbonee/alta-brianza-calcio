@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796254136";
+const APP_V="1796282343";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -38,6 +38,9 @@ const sessReady=(async()=>{
     let id=null;try{id=localStorage.getItem("ab-myid")}catch(_){}
     if(ABD_ME&&id){MYID=id;art=true;canEdit=!FAM;render()}};
   try{const {data,error}=await SB.auth.getSession();const u=data&&data.session&&data.session.user;
+    /* vecchi account famiglia singoli (es. demo@famiglia): non si usano più */
+    if(u&&String(u.email||"").endsWith(FAM_DOM)&&!isTeamEmail(u.email)){try{await SB.auth.signOut({scope:"local"})}catch(_){}accForget(u.id);ABD_ME=null;try{localStorage.removeItem("abd-user")}catch(_){}return}
+    if(u&&isTeamEmail(u.email)&&!CUR_F){ABD_ME=null;try{localStorage.removeItem("abd-user")}catch(_){}return}
     if(u){MYID=u.id;try{localStorage.setItem("ab-myid",u.id)}catch(_){}const m=u.user_metadata||{};setFam(String(u.email||"").endsWith(FAM_DOM));
       if(!ABD_ME)ABD_ME=FAM?famMe(u.email):m.first?{first:m.first,last:m.last}:null;onLogged()}
     else if(ABD_ME&&(!navigator.onLine||error))offlineMode();
@@ -63,7 +66,7 @@ async function abdSignIn(words,code){
   const me=FAM?famMe(u.email):{first:m.first||capW(t.first.toLowerCase()),last:(m.last||t.last).toUpperCase()};
   ABD_ME=me;try{localStorage.setItem("abd-user",JSON.stringify(me))}catch(_){}
   onLogged();await loadData(true).catch(()=>{});return me}
-function onLogged(){art=true;canEdit=!FAM;subscribe();accRemember();pushSub(false).catch(()=>{});if(FAM){setPending(false);dirty=false;loadData().catch(()=>{});loadKid();render();return}
+function onLogged(){art=true;canEdit=!FAM;subscribe();accRemember();pushSub(false).catch(()=>{});if(FAM){setPending(false);dirty=false;loadData().catch(()=>{});if(!CUR_F)loadKid();render();return}
   if(isPending()){dirty=true;save().then(ok=>{if(ok)loadData().catch(()=>{})})}else loadData().catch(()=>{});render()}
 /* ---------- PIÙ ACCOUNT SUL TELEFONO: si passa dall'uno all'altro senza rifare l'accesso ---------- */
 function accList(){try{return JSON.parse(localStorage.getItem("ab-accounts")||"[]")}catch(_){return []}}
@@ -71,7 +74,9 @@ function accStore(l){try{localStorage.setItem("ab-accounts",JSON.stringify(l))}c
 function accName(a){return a.me?`${a.me.first} ${a.me.last}`:a.email}
 async function accRemember(sess){if(!SB)return;
   try{if(!sess){const {data}=await SB.auth.getSession();sess=data&&data.session}}catch(_){return}
-  if(!sess||!sess.user)return;const u=sess.user,l=accList(),i=l.findIndex(a=>a.id===u.id);
+  if(!sess||!sess.user)return;const u=sess.user;
+  if(isTeamEmail(u.email)){const t=TEAMS.find(t=>t.email===u.email);famSessSet(t.k,sess);return}
+  const l=accList(),i=l.findIndex(a=>a.id===u.id);
   const fam=String(u.email||"").endsWith(FAM_DOM),me=(MYID===u.id&&ABD_ME)||(i>=0?l[i].me:null)||(fam?famMe(u.email):null);
   const a={id:u.id,email:u.email,fam,me,at:sess.access_token,rt:sess.refresh_token,t:Date.now()};
   if(i>=0)l[i]=a;else l.push(a);accStore(l)}
@@ -99,7 +104,7 @@ async function accSwitch(id,leaving,quiet){
     const r=await SB.auth.setSession({access_token:a.at,refresh_token:a.rt});
     if(r.error||!r.data||!r.data.session){accForget(a.id);toast("Accesso scaduto per "+accName(a)+": rientra con il codice");return false}
     try{if(rtChan){SB.removeChannel(rtChan);rtChan=null}}catch(_){}
-    MYID=r.data.session.user.id;setFam(a.fam);ABD_ME=a.me||(a.fam?famMe(a.email):ABD_ME);
+    MYID=r.data.session.user.id;setFam(a.fam);if(!a.fam)setCurF(null);ABD_ME=a.me||(a.fam?famMe(a.email):ABD_ME);
     try{localStorage.setItem("ab-myid",MYID);localStorage.setItem("abd-user",JSON.stringify(ABD_ME));["ab-cache","ab-pending","ab-kid"].forEach(k=>localStorage.removeItem(k))}catch(_){}MYKID=null;kidLoaded=false;
     S=withLogos(null);REMOTE_AT=null;pendingRemote=null;dirty=false;tMatch=null;tFirst=true;
     await accRemember(r.data.session);
@@ -107,20 +112,21 @@ async function accSwitch(id,leaving,quiet){
     anim=veil?"":"a-soft";render();window.scrollTo(0,0);anim="";ok=true;return true}
   finally{accBusy=false;if(veil)veil.done(ok)}}
 /* aggiungi account: si torna alla schermata di accesso, l'account attuale resta salvato */
-async function accAdd(){
+let LOGIN_MODE=null;
+async function accAdd(mode){LOGIN_MODE=mode||null;
   if(art&&canEdit&&(dirty||isPending())){clearTimeout(asT);await save()}
   await accRemember();
   try{if(rtChan){SB.removeChannel(rtChan);rtChan=null}}catch(_){}
   ABD_ME=null;art=null;canEdit=false;dirty=false;REMOTE_AT=null;
   try{["abd-user","ab-cache","ab-pending","ab-myid"].forEach(k=>localStorage.removeItem(k))}catch(_){}
   S=withLogos(null);RESUME=null;render();runSplash()}
-function accHTML(){const l=accList();if(!l.length&&!MYID)return "";
-  const rows=l.filter(a=>a.id!==MYID);
+function accHTML(){const l=accList();if(!l.length&&!MYID&&!follows().length)return "";
+  const rows=l.filter(a=>!(a.id===MYID&&!FAM)&&!a.fam),fr=followRowsHTML("acc-r");
   const ini=a=>{const m=a.me||{};return esc((m.first||"?")[0])+esc((m.last||"?")[0])};
-  return `<small class="acc-h">${rows.length?"Cambia account":"Account"}</small><div class="acc-l">${rows.map(a=>`<button type="button" class="acc-r${a.id===MYID?" on":""}" data-acc="${esc(a.id)}"${a.id===MYID?' aria-current="true"':""}>
+  return `<small class="acc-h">${rows.length||fr?"Cambia account":"Account"}</small><div class="acc-l">${fr}${rows.map(a=>`<button type="button" class="acc-r${a.id===MYID?" on":""}" data-acc="${esc(a.id)}"${a.id===MYID?' aria-current="true"':""}>
       <span class="pp-av">${ini(a)}</span><span class="acc-t"><b>${esc(accName(a))}</b><small>${a.fam?"Famiglia":"Mister"}${a.id===MYID?" · in uso":""}</small></span>
       ${a.id===MYID?'<svg class="acc-ok" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':""}</button>`).join("")}
-    <button type="button" class="acc-r acc-add" id="accAdd"><span class="pp-av">+</span><span class="acc-t"><b>Aggiungi account</b><small>Resti collegato anche a questo</small></span></button>
+    <button type="button" class="acc-r acc-add" id="accAdd"><span class="pp-av">+</span><span class="acc-t"><b>Aggiungi account o ragazzo</b><small>Mister con codice, oppure segui un altro ragazzo</small></span></button>
     </div><div class="acc-sep"></div>`}
 /* ---------- NOTIFICHE PUSH ---------- */
 const VAPID_PUB="BFRg2lO8cS6fMA1UJeHzY6BEAtUIUdbKKSXl0gYz3vkWntiuWXeXixyGQyhZ8WZHrNIwgliZbU2hgA_w_auU3wk";
@@ -152,6 +158,65 @@ function notifyMsg(r){if(!r||r.err){const e=r&&r.err||"";
     return "notifica non inviata ("+e+")"}
   if(!r.of)return "nessun altro dispositivo ha le notifiche attive";
   return `notifica inviata a ${r.sent} dispositiv${r.sent===1?"o":"i"}${r.sent<r.of?` su ${r.of}`:""}`}
+/* ---------- GENITORI E GIOCATORI SENZA ACCOUNT: si "segue" un ragazzo ----------
+   Ogni annata ha un solo accesso famiglie protetto dal codice squadra; poi ognuno sceglie il proprio ragazzo.
+   Il ragazzo scelto resta solo su questo telefono, e dal menu se ne possono seguire altri. */
+const TEAMS=[{k:"u12",cat:"Esordienti U12",season:"2026/27",born:"2015",email:"u12"+FAM_DOM}];
+const teamOf=k=>TEAMS.find(t=>t.k===k);
+const isTeamEmail=e=>TEAMS.some(t=>t.email===String(e||""));
+const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")??d}catch(_){return d}};
+const jset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+function famSess(k){return (jget("ab-famsess",{})||{})[k]||null}
+function famSessSet(k,s){const m=jget("ab-famsess",{})||{};if(s)m[k]={access_token:s.access_token,refresh_token:s.refresh_token};else delete m[k];jset("ab-famsess",m)}
+function follows(){return jget("ab-follows",[])||[]}
+function followsSet(l){jset("ab-follows",l)}
+let CUR_F=jget("ab-follow-cur",null); /* {team,pid} del ragazzo seguito ora, oppure null */
+function setCurF(f){CUR_F=f;jset("ab-follow-cur",f)}
+const DEMO_KID={id:"_demo",name:"Ragazzo Demo",num:10,role:"Centrocampista",role2:"Attaccante",pos1:["CC"],pos2:["TRQ"]};
+function followKid(){if(!CUR_F)return null;if(CUR_F.pid==="_demo")return Object.assign({_sample:true,_demo:true},DEMO_KID);
+  return S.players.find(p=>p.id===CUR_F.pid)||follows().find(f=>f.pid===CUR_F.pid&&f.team===CUR_F.team)?.kid||null}
+function ownerOnDevice(){return accList().some(a=>a.email==="mattia.carbone@altabrianza.app")}
+/* collega il telefono all'accesso famiglie dell'annata (con il codice squadra solo la prima volta) */
+async function famEnsure(team,code){
+  if(!SB)throw {msg:"App non ancora collegata al database."};
+  const {data}=await SB.auth.getSession();if(data&&data.session&&data.session.user&&data.session.user.email===team.email)return data.session;
+  if(!code){const fs=famSess(team.k);if(fs){const r=await SB.auth.setSession(fs);if(!r.error&&r.data&&r.data.session){famSessSet(team.k,r.data.session);return r.data.session}famSessSet(team.k,null)}return null}
+  const r=await SB.auth.signInWithPassword({email:team.email,password:String(code).trim().toLowerCase()});
+  if(r.error){const net=!navigator.onLine||/fetch|network/i.test(r.error.message||"");throw {msg:net?"Nessuna connessione: riprova quando sei online.":"Codice squadra non corretto."}}
+  famSessSet(team.k,r.data.session);return r.data.session}
+async function teamPlayers(){const {data,error}=await SB.from("app_public").select("data").eq("id","main").maybeSingle();if(error)throw error;
+  return ((data&&data.data&&data.data.players)||[]).slice()}
+/* entra seguendo un ragazzo: la sessione famiglie deve essere già attiva */
+async function followEnter(team,kid,sess){
+  const changed=MYID!==sess.user.id;
+  try{if(rtChan){SB.removeChannel(rtChan);rtChan=null}}catch(_){}
+  MYID=sess.user.id;setFam(true);setCurF({team:team.k,pid:kid.id});
+  const l=follows().filter(f=>!(f.team===team.k&&f.pid===kid.id));l.unshift({team:team.k,pid:kid.id,kid:{id:kid.id,name:kid.name,num:kid.num,photo:kid.photo||null}});followsSet(l);
+  const sp=String(kid.name||"").trim(),i=sp.indexOf(" ");ABD_ME={first:i<0?sp:sp.slice(0,i),last:i<0?"":sp.slice(i+1),follow:true};
+  try{localStorage.setItem("ab-myid",MYID);localStorage.setItem("abd-user",JSON.stringify(ABD_ME))}catch(_){}
+  if(changed){try{["ab-cache","ab-pending"].forEach(k=>localStorage.removeItem(k))}catch(_){}S=withLogos(null);REMOTE_AT=null;pendingRemote=null}
+  dirty=false;MYKID=null;kidLoaded=true;famSessSet(team.k,sess);
+  onLogged();if(changed)await loadData(true).catch(()=>{});
+  anim="";render();window.scrollTo(0,0)}
+/* dal menu: passa a un altro ragazzo seguito */
+async function followSwitch(f,leaving){
+  if(accBusy)return false;const team=teamOf(f.team);if(!team)return false;
+  if(CUR_F&&CUR_F.team===f.team&&CUR_F.pid===f.pid&&FAM&&!leaving)return true;
+  accBusy=true;const veil=accVeil({fam:true,me:{first:(f.kid.name||"?").split(" ")[0],last:(f.kid.name||"").split(" ").slice(1).join(" ")||"?"},email:""},leaving,f.kid.name);let ok=false;
+  try{
+    if(!FAM&&art&&canEdit&&(dirty||isPending())){clearTimeout(asT);const s=await save();if(!s){toast("Modifiche non ancora salvate: riprova tra poco");return false}}
+    if(!FAM)await accRemember();
+    const sess=await famEnsure(team).catch(()=>null);
+    if(!sess){toast("Serve di nuovo il codice squadra");setTimeout(()=>accAdd("fam"),400);return false}
+    const kid=f.pid==="_demo"?DEMO_KID:(f.kid||{id:f.pid});
+    await followEnter(team,kid,sess);ok=true;return true}
+  finally{accBusy=false;if(veil)veil.done(ok)}}
+function followRowsHTML(cls){const cur=CUR_F&&FAM?CUR_F:null;
+  return follows().filter(f=>!(cur&&cur.team===f.team&&cur.pid===f.pid)).map(f=>{const t=teamOf(f.team)||{cat:""},k=f.kid||{};
+    return `<button type="button" class="${cls}" data-fol="${esc(f.team)}|${esc(f.pid)}">${photoBox(k,"pp-av fol-av")}<span class="acc-t"><b>${esc(k.name||"Ragazzo")}</b><small>Segui · ${esc(t.cat)}</small></span></button>`}).join("")}
+function bindFollowRows(root,after){(root||document).querySelectorAll("[data-fol]").forEach(b=>b.onclick=async e=>{e.preventDefault();e.stopPropagation();
+  const [t,p]=b.dataset.fol.split("|");const f=follows().find(x=>x.team===t&&x.pid===p);if(!f)return;b.classList.add("busy");
+  if(after)after();const ok=await followSwitch(f);b.classList.remove("busy");if(ok&&root&&root.dataset&&root.dataset.onok)root.dataset.onok=""})}
 /* ---------- DATABASE ---------- */
 let REMOTE_AT=null, pendingRemote=null, rtChan=null;
 function cacheS(){try{localStorage.setItem("ab-cache",JSON.stringify(stripLogos(S)))}catch(_){}}
@@ -1411,7 +1476,7 @@ function editStaffPhoto(name){
 const FAM_STATS=false;
 const KID_SAMPLE={id:"_esempio",name:"Nome Cognome",num:10,role:"Centrocampista",role2:"Attaccante",pos1:["CC"],pos2:["TRQ"],att:{pres:18,tot:22},_sample:true};
 function vGiocatore(){
-  const k=MYKID||(kidLoaded||!SB?KID_SAMPLE:null);
+  const k=(CUR_F?followKid():null)||MYKID||(kidLoaded||!SB?KID_SAMPLE:null);
   if(!k)return `<section><h2>Giocatore</h2><div class="card empty"><span class="spin" aria-hidden="true"></span> Carico il resoconto…</div></section>`;
   const sample=!!k._sample,p=sample?k:Object.assign({},S.players.find(x=>x.id===k.id)||{},k);
   const g=sample?3:(goalsMap()[p.id]||0);
@@ -1420,7 +1485,7 @@ function vGiocatore(){
   const a=k.att||{pres:0,tot:0},pct=a.tot?Math.round(a.pres/a.tot*100):0;
   const n=String(p.name||"").trim(),sp=n.indexOf(" "),fn=sp<0?n:n.slice(0,sp),sn=sp<0?"":n.slice(sp+1);
   return `<section><h2>Giocatore</h2>
-  ${sample?`<div class="card gk-note">Questo account non è collegato a nessun ragazzo: qui sotto vedi un <b>esempio</b> di come appare la sezione alle famiglie.</div>`:""}
+  ${sample?`<div class="card gk-note">${k._demo?"Stai seguendo il <b>ragazzo demo</b>: è un esempio di come appare questa sezione a genitori e giocatori.":"Questo account non è collegato a nessun ragazzo: qui sotto vedi un <b>esempio</b> di come appare la sezione alle famiglie."}</div>`:""}
   <div class="card gk-hero r-${ROLEKEY[p.role]||"cen"}" style="--rc:${RCOL[p.role]||"var(--accent)"}">
     ${photoBox(p,"gk-photo")}
     <div class="gk-id"><small>Maglia n° ${esc(p.num)}</small><h3>${esc(fn)} <b>${esc(sn.toUpperCase())}</b></h3>${rolesHTML(p)}</div>
@@ -1854,7 +1919,7 @@ function placeGlass(fromX){
 function goTab(t,fromX){
   if(t===tab)return;
   const from=ORDER.indexOf(tab),to=ORDER.indexOf(t);anim=to>from?"a-in-l":"a-in-r";
-  pillFromX=fromX??glassX();if(t==='giocatore')loadKid();if(t==='tattica'&&tab!=='tattica'){tMatch=null;tPer=0;tFirst=true}tab=t;try{history.replaceState(null,"","#"+tab)}catch(_){location.hash=tab}
+  pillFromX=fromX??glassX();if(t==='giocatore'&&!CUR_F)loadKid();if(t==='tattica'&&tab!=='tattica'){tMatch=null;tPer=0;tFirst=true}tab=t;try{history.replaceState(null,"","#"+tab)}catch(_){location.hash=tab}
   render();window.scrollTo(0,0);autosave();
 }
 function bindGlass(){
@@ -2006,11 +2071,15 @@ function runSplash(){if(RESUME&&ABD_ME){RESUME=null;anim="a-open";document.body.
       <form class="sp-form" id="spForm" novalidate autocomplete="on">
         <button type="button" class="sp-x" id="spX" aria-label="Chiudi">×</button>
         <b class="sp-ft">Accedi</b>
-        ${(()=>{const l=accList();return l.length?`<div class="sp-accs"><small>Account salvati</small>${l.map(a=>`<button type="button" class="sp-ac" data-sacc="${esc(a.id)}"><span class="pp-av">${esc(((a.me||{}).first||"?")[0])}${esc(((a.me||{}).last||"?")[0])}</span><span><b>${esc(accName(a))}</b><small>${a.fam?"Famiglia":"Mister"}</small></span></button>`).join("")}<small class="sp-or">oppure entra con un altro account</small></div>`:""})()}
-        <label>Nome e cognome<input id="spName" autocomplete="username" autocapitalize="words" enterkeyhint="next" placeholder="Es. Mario Rossi"><small class="sp-hint">Famiglie: nome e cognome del ragazzo</small></label>
+        ${(()=>{const l=accList().filter(a=>!a.fam),fr=followRowsHTML("sp-ac");return l.length||fr?`<div class="sp-accs"><small>Account salvati</small>${fr}${l.map(a=>`<button type="button" class="sp-ac" data-sacc="${esc(a.id)}"><span class="pp-av">${esc(((a.me||{}).first||"?")[0])}${esc(((a.me||{}).last||"?")[0])}</span><span><b>${esc(accName(a))}</b><small>${a.fam?"Famiglia":"Mister"}</small></span></button>`).join("")}<small class="sp-or">oppure entra con un altro account</small></div>`:""})()}
+        <div class="sp-seg" role="tablist" aria-label="Come vuoi entrare"><button type="button" role="tab" data-mode="m" aria-selected="true" class="on">Mister</button><button type="button" role="tab" data-mode="f" aria-selected="false">Genitore / giocatore</button></div>
+        <div class="sp-pane" data-pane="f" hidden><div id="spFam"></div></div>
+        <div class="sp-pane" data-pane="m">
+        <label>Nome e cognome<input id="spName" autocomplete="username" autocapitalize="words" enterkeyhint="next" placeholder="Es. Mario Rossi"></label>
         <label>Codice persona<span class="sp-pw"><input id="spCode" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Il tuo codice"><button type="button" class="sp-eye" id="spEye" aria-label="Mostra codice" aria-pressed="false"><svg class="e-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></span></label>
         <p class="sp-err" id="spErr" role="alert"></p>
         <button type="submit" class="sp-go" id="spGo">Entra</button>
+        </div>
       </form>`;
     sp.appendChild(lg);
     let busy=false;
@@ -2024,13 +2093,48 @@ function runSplash(){if(RESUME&&ABD_ME){RESUME=null;anim="a-open";document.body.
       if(!ok){b.remove();return}
       lg.style.transition="opacity .35s ease, transform .45s cubic-bezier(.4,0,.2,1)";lg.style.opacity="0";lg.style.transform="translateY(-10px) scale(.97)";hide()});
     lg.addEventListener("click",e=>e.stopPropagation());
+    /* genitore / giocatore: annata → codice squadra (solo la prima volta) → chi sei */
+    let mode="m";const fam=lg.querySelector("#spFam");
+    const finish=()=>{lg.style.transition="opacity .35s ease, transform .45s cubic-bezier(.4,0,.2,1)";lg.style.opacity="0";lg.style.transform="translateY(-10px) scale(.97)";hide()};
+    bindFollowRows(lg);lg.querySelectorAll("[data-fol]").forEach(b=>{const f0=b.onclick;b.onclick=async e=>{if(busy)return;busy=true;await f0(e);busy=false;if(FAM&&CUR_F)finish()}});
+    const setMode=m=>{mode=m;lg.querySelectorAll(".sp-seg button").forEach(b=>{const on=b.dataset.mode===m;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
+      lg.querySelectorAll(".sp-pane").forEach(p=>p.hidden=p.dataset.pane!==m);err.textContent="";if(m==="f")famStep("team")};
+    lg.querySelectorAll(".sp-seg button").forEach(b=>b.onclick=e=>{e.preventDefault();setMode(b.dataset.mode)});
+    const back=to=>`<button type="button" class="sp-back" data-back="${to}">‹ Indietro</button>`;
+    function famStep(step,team,extra){
+      if(step==="team"){fam.innerHTML=`<small class="sp-st">Scegli la tua annata</small><div class="sp-teams">${TEAMS.map(t=>`<button type="button" class="sp-team" data-team="${t.k}">${crestImg(S.team||"Alta Brianza",true,"sm")}<span><b>${esc(t.cat)}</b><small>Stagione ${esc(t.season)} · nati nel ${esc(t.born)}</small></span><i>›</i></button>`).join("")}</div>`;
+        fam.querySelectorAll("[data-team]").forEach(b=>b.onclick=async()=>{const t=teamOf(b.dataset.team);b.classList.add("busy");
+          const ss=await famEnsure(t).catch(()=>null);b.classList.remove("busy");if(ss)famStep("kid",t,ss);else famStep("code",t)});return}
+      if(step==="code"){fam.innerHTML=`${back("team")}<small class="sp-st">${esc(team.cat)} · codice squadra</small>
+        <label>Codice squadra<input id="spTCode" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Lo trovi nel gruppo della squadra"></label>
+        <p class="sp-err" id="spTErr" role="alert"></p><button type="button" class="sp-go" id="spTGo">Avanti</button>`;
+        const inp=fam.querySelector("#spTCode"),te=fam.querySelector("#spTErr"),tg=fam.querySelector("#spTGo");
+        const goC=async()=>{if(busy)return;if(!inp.value.trim()){te.textContent="Scrivi il codice squadra.";shake();return}
+          busy=true;tg.disabled=true;tg.innerHTML='<span class="spin" aria-hidden="true"></span>Avanti';
+          try{if(!FAM&&MYID)await accRemember();const ss=await famEnsure(team,inp.value);busy=false;inp.blur();famStep("kid",team,ss)}
+          catch(x){busy=false;tg.disabled=false;tg.textContent="Avanti";te.textContent=(x&&x.msg)||"Codice non corretto.";shake()}};
+        tg.onclick=goC;inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();goC()}});
+        if(extra){inp.value=extra;goC()}else setTimeout(()=>inp.focus({preventScroll:true}),200);bindBack();return}
+      if(step==="kid"){fam.innerHTML=`${back("team")}<small class="sp-st">Chi sei?</small><div class="sp-kids"><span class="spin" aria-hidden="true"></span></div>`;bindBack();
+        const box=fam.querySelector(".sp-kids");
+        teamPlayers().then(pl=>{pl.sort((a,b)=>(+a.num||99)-(+b.num||99));const all=pl.concat(ownerOnDevice()?[Object.assign({_demo:1},DEMO_KID)]:[]);
+          box.innerHTML=all.map(p=>`<button type="button" class="sp-kid${p._demo?" demo":""}" data-kid="${esc(p.id)}">${photoBox(p,"kid-ph")}<span class="kid-n">${esc(p.num)}</span><b>${esc(p.name)}</b>${p._demo?"<small>prova</small>":""}</button>`).join("")||'<span class="ev-sub">Nessun ragazzo in rosa.</span>';
+          bindPhotos(box);
+          box.querySelectorAll("[data-kid]").forEach(b=>b.onclick=async()=>{if(busy)return;busy=true;b.classList.add("busy");
+            const kid=all.find(p=>p.id===b.dataset.kid);
+            try{await followEnter(team,kid._demo?DEMO_KID:kid,extra);finish()}catch(x){console.error(x);busy=false;b.classList.remove("busy");toast("Non riesco a entrare: riprova")}})})
+        .catch(()=>{box.innerHTML='<span class="sp-err">Non riesco a caricare la rosa: controlla la connessione.</span>'});return}}
+    function bindBack(){fam.querySelectorAll("[data-back]").forEach(b=>b.onclick=e=>{e.preventDefault();famStep(b.dataset.back)})}
+    const lnk=(()=>{try{const u=new URL(location.href);return {a:u.searchParams.get("a"),c:u.searchParams.get("c")}}catch(_){return {}}})();
+    if(LOGIN_MODE==="fam"||lnk.a){setTimeout(()=>{open(true);setMode("f");const t=teamOf(lnk.a);if(t&&lnk.c){famStep("code",t,lnk.c);try{history.replaceState(null,"",location.pathname)}catch(_){}}},60)}
+    LOGIN_MODE=null;
     const eye=lg.querySelector("#spEye");
     eye.addEventListener("pointerdown",e=>e.preventDefault()); /* la tastiera resta aperta */
     eye.onclick=e=>{e.preventDefault();e.stopPropagation();const show=cd.type==="password";cd.type=show?"text":"password";
       eye.setAttribute("aria-pressed",show);eye.setAttribute("aria-label",show?"Nascondi codice":"Mostra codice");eye.classList.toggle("on",show)};
     nm.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();cd.focus()}});
     const norm=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().split(/\s+/).filter(Boolean);
-    form.onsubmit=async e=>{e.preventDefault();if(busy)return;err.textContent="";
+    form.onsubmit=async e=>{e.preventDefault();if(busy||mode!=="m")return;err.textContent="";
       const w=norm(nm.value);
       if(!w.length||!cd.value.trim()){err.textContent=w.length?"Scrivi il codice.":"Scrivi il nome e il codice.";shake();return}
       busy=true;go.disabled=true;go.innerHTML='<span class="spin" aria-hidden="true"></span>Entra';
@@ -2080,7 +2184,7 @@ document.addEventListener("click",e=>{
     if(!ABD_ME)return;const r=b.getBoundingClientRect();
     const m=document.createElement("div");m.className="prof-pop";m.setAttribute("role","menu");
     m.style.top=(r.bottom+8)+"px";m.style.right=Math.max(12,innerWidth-r.right)+"px";
-    m.innerHTML=`<div class="pp-who"><span class="pp-av">${esc(ABD_ME.first[0])}${esc(ABD_ME.last[0])}</span><div><small>Collegato come</small><b>${esc(ABD_ME.first)} ${esc(ABD_ME.last)}</b><em>${FAM?"Famiglia":"Mister"}</em></div></div>
+    m.innerHTML=`<div class="pp-who"><span class="pp-av">${esc(ABD_ME.first[0])}${esc(ABD_ME.last[0])}</span><div><small>Collegato come</small><b>${esc(ABD_ME.first)} ${esc(ABD_ME.last)}</b><em>${FAM?(CUR_F?"Genitore / giocatore":"Famiglia"):"Mister"}</em></div></div>
       <button class="pp-out" id="profOut" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Esci</button>`;
     document.body.appendChild(m);b.setAttribute("aria-expanded","true");
     m.querySelector("#profOut").onclick=ev=>{ev.stopPropagation();closeProf();doLogout()};
@@ -2093,8 +2197,15 @@ function doLogout(){
         ABD_ME=null;MYID=null;art=null;canEdit=false;dirty=false;REMOTE_AT=null;
         try{["abd-user","ab-cache","ab-pending","ab-myid","ab-kid"].forEach(k=>localStorage.removeItem(k))}catch(_){}MYKID=null;kidLoaded=false;setFam(false);
         S=withLogos(null);RESUME=null;render();runSplash()};
+      /* chi segue un ragazzo: smette di seguirlo; se ne segue altri passa a quelli, altrimenti a un account mister */
+      if(FAM&&CUR_F){const cf=CUR_F,rest=follows().filter(f=>!(f.team===cf.team&&f.pid===cf.pid));followsSet(rest);setCurF(null);
+        const nf=rest[0],om=accList().find(a=>!a.fam);
+        const go2=async()=>{if(nf&&navigator.onLine&&await followSwitch(nf,true))return;
+          if(om&&navigator.onLine){if(await accSwitch(om.id,true))return}
+          if(!rest.length)famSessSet(cf.team,null);out()};
+        go2();return}
       /* esce solo da questo account: se sul telefono ce n'è un altro salvato, si passa a quello */
-      const gone=MYID,other=accList().find(a=>a.id!==gone);
+      const gone=MYID,other=accList().find(a=>a.id!==gone&&!a.fam);
       const go=async()=>{await pushForget();if(gone)accForget(gone);if(other&&navigator.onLine){try{await SB.auth.signOut({scope:"local"})}catch(_){}
           if(await accSwitch(other.id,true))return}out()};
       if(dirty&&!saving&&canEdit&&art){clearTimeout(asT);save().finally(go)}else go()}
@@ -2137,7 +2248,7 @@ function drawerHTML(){const me=ABD_ME,th=curTheme();
         ${FAM?"":`<button type="button" class="dr-act" id="drEdit"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Modifica profilo</button>`}
         <button type="button" class="dr-act out" id="drOut"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Esci</button>
       </div></div>
-      <button type="button" class="dr-me" id="drMe" aria-expanded="false" aria-controls="drProfP"><span class="pp-av"${myStaffPhoto()?` data-photo="${esc(myStaffPhoto())}"`:""}>${ini}</span><span class="dr-me-t"><b>${esc(me.first)} ${esc(me.last)}</b><small>${FAM?"Famiglia":"Mister"} · collegato</small></span><span class="dr-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
+      <button type="button" class="dr-me" id="drMe" aria-expanded="false" aria-controls="drProfP">${(()=>{const ph=FAM&&CUR_F?(followKid()||{}).photo:myStaffPhoto();return `<span class="pp-av"${ph?` data-photo="${esc(ph)}"`:""}>${ini}</span>`})()}<span class="dr-me-t"><b>${esc(me.first)} ${esc(me.last)}</b><small>${FAM?(CUR_F?"Genitore / giocatore":"Famiglia"):"Mister"} · collegato</small></span><span class="dr-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
     </div>`:""}`}
 function openDrawer(){if($("#drawer"))return;
   const sc=document.createElement("div");sc.className="dr-scrim";sc.id="drScrim";
@@ -2162,6 +2273,7 @@ function openDrawer(){if($("#drawer"))return;
     const r=await notifyTeam("Notifica di prova","Se la vedi, le notifiche funzionano su questo dispositivo.","test",true);
     pt.disabled=false;pt.textContent="Invia notifica di prova";
     toast(r&&!r.err?(r.sent?"Inviata: dovrebbe arrivare tra pochi secondi":"Questo dispositivo non risulta iscritto: riapri l'app e riprova"):notifyMsg(r).replace("notifica non inviata","prova non riuscita"))};
+  bindFollowRows(d,closeDrawer);
   const aa=q("#accAdd");if(aa)aa.onclick=()=>{closeDrawer();setTimeout(accAdd,200)};
   q("#drPriv").onclick=()=>{closeDrawer();setTimeout(openPrivacy,180)};
   const me=q("#drMe");if(me)me.onclick=()=>tg(me,q("#drProfP"));

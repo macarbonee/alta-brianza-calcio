@@ -1739,3 +1739,31 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 @keyframes avd{0%,100%{opacity:.25;transform:none}50%{opacity:.9;transform:translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){.av-card,.acc-veil{transition:none}.av-dots i{animation:none}}
 .gk-stats.one{grid-template-columns:1fr}.gk-stats.one .gk-st{flex-direction:row;align-items:baseline;gap:10px;flex-wrap:wrap}
+/* accesso: Mister oppure Genitore / giocatore */
+.sp-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(5,12,45,.45);border:1px solid rgba(255,255,255,.18)}
+.sp-seg button{font:700 13px var(--f-ui);color:rgba(255,255,255,.75);background:none;border:0;border-radius:11px;padding:9px 6px;cursor:pointer;transition:background .25s,color .25s}
+.sp-seg button.on{background:#fff;color:#0b1854}
+.sp-pane{display:grid;gap:12px}
+.sp-pane[hidden]{display:none}
+#spFam{display:grid;gap:10px}
+.sp-st{font:700 12px var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.sp-back{justify-self:start;font:600 13px var(--f-ui);color:rgba(255,255,255,.8);background:none;border:0;padding:2px 0;cursor:pointer}
+.sp-teams{display:grid;gap:8px}
+.sp-team{display:flex;align-items:center;gap:12px;text-align:left;font:inherit;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:10px 12px;cursor:pointer}
+.sp-team .crest{width:34px;height:34px}
+.sp-team span{display:flex;flex-direction:column;flex:1}
+.sp-team b{font:700 15px var(--f-ui)}.sp-team small{font:500 12px var(--f-ui);opacity:.7}
+.sp-team i{font-style:normal;font-size:22px;opacity:.6}
+.sp-team.busy,.sp-kid.busy{opacity:.5;pointer-events:none}
+.sp-kids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:min(46vh,380px);overflow-y:auto;padding:2px;margin:0 -2px;-webkit-overflow-scrolling:touch}
+.sp-kids>.spin{grid-column:1/-1;justify-self:center;margin:20px}
+.sp-kid{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px 6px 9px;cursor:pointer;transition:transform .15s,background .2s}
+.sp-kid:active{transform:scale(.96);background:rgba(255,255,255,.16)}
+.sp-kid .kid-ph{width:52px;height:52px;border-radius:50%}
+.sp-kid .kid-n{position:absolute;top:6px;right:8px;font:800 12px var(--f-ui);opacity:.7}
+.sp-kid b{font:600 12.5px/1.2 var(--f-ui);text-align:center;word-break:break-word}
+.sp-kid small{font:700 10px var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:#f1d39c}
+.sp-kid.demo{border-style:dashed;border-color:rgba(241,211,156,.5)}
+.fol-av{width:32px;height:32px;border-radius:50%;padding:0}
+.sp-ac .fol-av{width:30px;height:30px}
+.sp-team>span:first-child{flex:none;width:40px;height:40px}.sp-team>span:first-child img{width:100%;height:100%;object-fit:contain}
