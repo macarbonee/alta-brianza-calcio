@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796284351";
+const APP_V="1796284667";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -870,7 +870,7 @@ function ncPurge(e){const t=e&&(S.tactics||{})[e.id];if(!t||!e.nc||!e.nc.length)
     const on=new Set(P.slots.map(x=>x.pid).filter(Boolean));
     const rep=Object.keys(ROLEPOS).find(r=>ROLEPOS[r].includes(k));
     const pool=S.players.filter(p=>!nc.has(p.id)&&!on.has(p.id)&&((k==="POR")===(p.role==="Portiere")));
-    const rank=p=>{const f=fit(p,k);return f===2?0:f===1?1:(p.role===rep||p.role2===rep)?2:9};
+    const rank=p=>{const f=fitSlot(p,P.module,i);return f===2?0:f===1?1:(p.role===rep||p.role2===rep)?2:9};
     const best=pool.map(p=>({p,r:rank(p),u:used(p.id)})).filter(x=>x.r<9).sort((a,b)=>a.r-b.r||a.u-b.u||bySur(a.p,b.p))[0];
     if(best)sl.pid=best.p.id}));
   if(t.cap&&nc.has(t.cap)){delete t.cap;ch=true}if(t.vice&&nc.has(t.vice)){delete t.vice;ch=true}
@@ -1376,7 +1376,12 @@ const PITCH_SVG=`<svg class="pitch-lines" viewBox="0 0 68 100" aria-hidden="true
       <path d="M2.5 4a1.5 1.5 0 0 0 1.5-1.5M64 2.5a1.5 1.5 0 0 0 1.5 1.5M2.5 96a1.5 1.5 0 0 1 1.5 1.5M64 97.5a1.5 1.5 0 0 1 1.5-1.5"/>
       <rect class="goal" x="30.3" y=".6" width="7.4" height="1.9"/><rect class="goal" x="30.3" y="97.5" width="7.4" height="1.9"/></svg>`;
 /* contenuto di un punto del campo: 2 = principale (maglia), 1 = alternativa, 0 = posizione libera */
-function spotInner(k,f,pl){return `${f?`<span class="pp-halo"></span><span class="pp-j">${jersey(pl)}</span>`:`<i>${k}</i>`}<small>${POSS[k]}${f===1?" · alt.":""}</small>`}
+function spotInner(k,f,pl,lab){return `${f?`<span class="pp-halo"></span><span class="pp-j">${jersey(pl)}</span>`:`<i>${k}</i>`}<small>${lab||POSS[k]}${f===1?" · alt.":""}</small>`}
+/* nome del posto nel modulo, in base a dove si trova davvero in campo */
+function slotLabel(mod,i){const K=SLOTPOS[mod]||[],XY=MODULI[mod]||[],k=K[i],x=(XY[i]||[50])[0];
+  if((k==="PS"||k==="PD")&&Math.abs(x-50)<8)return "Punta";
+  if(K.filter(z=>z===k).length>1)return ({CC:"Centrocampista",DC:"Difensore",PS:"Punta",PD:"Punta"}[k]||POSS[k])+(Math.abs(x-50)<8?"":x<50?" sx":" dx");
+  return POSS[k]}
 function posPitchHTML(p){
   /* posizioni alternative: quelle indicate nella Rosa e anche quelle del secondo ruolo */
   const dots=Object.entries(PITCHXY).map(([k,[x,y]])=>{let f=fit(p,k);if(!f&&p.role2&&p.role2!==p.role&&(ROLEPOS[p.role2]||[]).includes(k))f=1;
@@ -1384,11 +1389,14 @@ function posPitchHTML(p){
   return `<div class="card gk-box gk-pitchbox"><small class="gk-h">Posizioni in campo</small>
     <div class="gk-pitch">${PITCH_SVG}${dots}</div>
     <span class="pleg gk-leg"><i class="j"></i>posizione principale <i class="j alt"></i>alternativa</span></div>`}
-/* modifica giocatore (mister): lo stesso campo, si tocca una posizione per cambiarla */
-function posPickHTML(p){
-  const dots=Object.entries(PITCHXY).map(([k,[x,y]])=>{const f=(p.pos1||[]).includes(k)?2:(p.pos2||[]).includes(k)?1:0;
-    return `<button type="button" class="pp-spot pp-btn f${f}" data-pp="${k}" data-st="${f}" aria-label="${POS[k]}" style="left:${x}%;top:${y}%;--c:${POSCOL(k)}">${spotInner(k,f,p)}</button>`}).join("");
-  return `<div class="gk-pitch pick">${PITCH_SVG}${dots}</div><span class="pleg gk-leg"><i class="j"></i>principale <i class="j alt"></i>alternativa</span>`}
+/* modifica giocatore (mister): si sceglie il modulo e si toccano le posizioni sul campo */
+function posPickHTML(p,mod,st){
+  const XY=MODULI[mod]||[],K=SLOTPOS[mod]||[];
+  const dots=XY.map(([x,y],i)=>{const k=K[i],f=st[i]||0;
+    return `<button type="button" class="pp-spot pp-btn f${f}" data-slot="${i}" aria-label="${slotLabel(mod,i)}" style="left:${x}%;top:${(100-y)*.92+4}%;--c:${POSCOL(k)}">${spotInner(k,f,p,slotLabel(mod,i))}</button>`}).join("");
+  return `<div class="gk-pitch pick">${PITCH_SVG}${dots}</div>`}
+function fitSlot(p,mod,i){if(!p)return null;const m=p.mpos&&p.mpos[mod];
+  if(m&&Object.keys(m).length)return +m[i]||0;return fit(p,(SLOTPOS[mod]||[])[i])}
 function posChips(p){const a=p.pos1||[],b=(p.pos2||[]).filter(k=>!a.includes(k));
   if(!a.length&&!b.length)return '<span class="ev-sub">Non ancora indicate</span>';
   return a.map(k=>`<span class="pchip" style="--c:${POSCOL(k)}">${POSS[k]}</span>`).join("")+b.map(k=>`<span class="pchip alt" style="--c:${POSCOL(k)}">${POSS[k]}</span>`).join("")}
@@ -1643,7 +1651,7 @@ function vTattica(){
       </div>
     </div>`;
   const SP=SLOTPOS[T.module]||[];
-  const tok=(sl,i)=>{const p=S.players.find(x=>x.id===sl.pid);const k=SP[i],f=p?fit(p,k):null;
+  const tok=(sl,i)=>{const p=S.players.find(x=>x.id===sl.pid);const k=SP[i],f=p?fitSlot(p,T.module,i):null;
     const surname=p?(p.name.includes(" ")?p.name.slice(p.name.indexOf(" ")+1):p.name):"";
     return `<button class="tok ${i===0?"gk":""} ${p?"":"empty"} ${tSel===i?"sel":""}" data-slot="${i}" style="${tokXY(sl.x,sl.y)};--rc:${p?RCOL[p.role]:"#fff"}" ${ed?"":"disabled tabindex=\"-1\""} aria-label="${p?esc(p.name):"Posto libero"}">
       <span class="tok-sh" aria-hidden="true"></span>${p&&TM.cap===p.id?`<span class="tok-cap" title="Capitano">C</span>`:p&&TM.vice===p.id?`<span class="tok-cap v" title="Vice capitano">VC</span>`:""}${k?`<span class="tok-pos f${f==null?"x":f}" title="${esc(POS[k])}">${k}</span>`:""}
@@ -1682,8 +1690,8 @@ function vTattica(){
 }
 function e2sum(e){const d=pd(e.date);return `${e.note?e.note+" · ":""}${dayLabel(e.date)}, ore ${e.time} · ${e.home?"in casa":"in trasferta"}`}
 function setSel(i){tSel=i;
-  const k=i!==null?(SLOTPOS[getT().module]||[])[i]:null;
-  document.querySelectorAll(".bch").forEach(b=>{const p=S.players.find(x=>x.id===b.dataset.bench);const f=k?fit(p,k):null;
+  const mod=getT().module,k=i!==null?(SLOTPOS[mod]||[])[i]:null;
+  document.querySelectorAll(".bch").forEach(b=>{const p=S.players.find(x=>x.id===b.dataset.bench);const f=k?fitSlot(p,mod,i):null;
     b.dataset.fit=f==null?"":f;const e=b.querySelector(".bfit");if(e)e.textContent=f==null?"":f===2?"✓ "+k:f===1?"≈ "+k:"✕ "+k});
   document.querySelectorAll("[data-slot]").forEach(el=>el.classList.toggle("sel",+el.dataset.slot===i));
   document.querySelectorAll(".bch").forEach(b=>b.classList.toggle("pick",i!==null));
@@ -1850,8 +1858,10 @@ function editPlayer(id){
    <div class="field">Ruolo principale<div class="rchips">${ROLES.map((r,i)=>`<label style="--rc:${RCOL[r]}"><input type="radio" name="p_role" id="pr1_${i}" value="${r}" ${r===p.role?"checked":""}><span>${r}</span></label>`).join("")}</div></div>
    <div class="field">Secondo ruolo<div class="rchips">${["",...ROLES].map((r,i)=>`<label style="--rc:${r?RCOL[r]:"var(--muted)"}"><input type="radio" name="p_role2" id="pr2_${i}" value="${r}" ${(p.role2||"")===r?"checked":""}><span>${r||"Nessuno"}</span></label>`).join("")}</div></div>
    <label class="field">Nome<input id="p_name" value="${esc(p.name)}" placeholder="Nome e iniziale del cognome"></label>
-   <div class="field">Posizioni in campo<span class="ev-sub" style="font-weight:500">Tocca una volta per <b>principale</b>, due per <b>alternativa</b>, tre per toglierla.</span>
-     ${posPickHTML(p)}</div>
+   <div class="field">Posizioni in campo<span class="ev-sub" style="font-weight:500">Scegli il modulo, poi tocca un posto: una volta <b>principale</b>, due <b>alternativa</b>, tre per toglierlo.</span>
+     <div class="mod-chips" role="tablist">${Object.keys(MODULI).map(m=>`<button type="button" role="tab" data-mod="${m}">${m}<i></i></button>`).join("")}</div>
+     <div id="p_pitch"></div><span class="pleg gk-leg"><i class="j"></i>principale <i class="j alt"></i>alternativa</span>
+     <span class="ev-sub mod-note" id="p_modnote"></span></div>
    <div class="sheet-actions">${isNew?"<span></span>":'<button class="btn danger" id="del">Togli dalla rosa</button>'}<div><button class="btn" id="cancel">Annulla</button><button class="btn primary" id="ok">Fatto</button></div></div>`,
   bg=>{
     const rv=n=>(bg.querySelector(`input[name=${n}]:checked`)||{}).value||"";
@@ -1876,18 +1886,36 @@ function editPlayer(id){
       const c=bg.querySelector("#pvCard");c.className=`card pl pv r-${ROLEKEY[d.role]||"cen"}`;c.innerHTML=pvHTML(d)};
     bg.querySelectorAll("#p_num,#p_name,input[name=p_role],input[name=p_role2]").forEach(i=>{i.addEventListener("input",live);i.addEventListener("change",live)});
     const curPl=()=>({num:bg.querySelector("#p_num").value,role:rv("p_role")||p.role});
-    const drawSpot=b=>{const n=+b.dataset.st;b.className=`pp-spot pp-btn f${n}`;b.innerHTML=spotInner(b.dataset.pp,n,curPl())};
-    bg.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>{const st=+b.dataset.st;b.dataset.st=st===0?2:st===2?1:0;drawSpot(b);
-      if(b.animate&&!reducedM())b.animate([{transform:"translate(-50%,-50%) scale(.85)"},{transform:"translate(-50%,-50%) scale(1.08)"},{transform:"translate(-50%,-50%)"}],{duration:340,easing:"cubic-bezier(.3,1.3,.5,1)"})});
+    /* posizioni per modulo: mp[modulo] = {indice posto: 2 principale / 1 alternativa} */
+    const mp=JSON.parse(JSON.stringify(p.mpos||{})),MODS=Object.keys(MODULI);
+    const stOf=mod=>{const K=SLOTPOS[mod]||[];return K.map((k,i)=>mp[mod]?(+mp[mod][i]||0):(fit(p,k)||0))};
+    let curMod=MODS.find(m=>mp[m]&&Object.keys(mp[m]).length)||(()=>{try{return getT().module}catch(_){return null}})()||MODS[0];if(!MODULI[curMod])curMod=MODS[0];
+    const pitchBox=bg.querySelector("#p_pitch"),note=bg.querySelector("#p_modnote");
+    const drawPitch=(dir)=>{const st=stOf(curMod);pitchBox.innerHTML=posPickHTML(curPl(),curMod,st);
+      bg.querySelectorAll("[data-mod]").forEach(b=>{b.classList.toggle("on",b.dataset.mod===curMod);b.classList.toggle("set",!!(mp[b.dataset.mod]&&Object.keys(mp[b.dataset.mod]).length))});
+      note.textContent=mp[curMod]?"Posizioni indicate per il "+curMod+".":"Per il "+curMod+" non hai ancora indicato nulla: si usano ruolo e posizioni generiche. Tocca il campo per sceglierle.";
+      if(dir&&pitchBox.animate&&!reducedM())pitchBox.animate([{opacity:0,transform:`translateX(${dir*24}px)`},{opacity:1,transform:"none"}],{duration:300,easing:"cubic-bezier(.22,1,.36,1)"});
+      pitchBox.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{const i=+b.dataset.slot,st=stOf(curMod);
+        if(!mp[curMod]){mp[curMod]={};st.forEach((v,j)=>{if(v)mp[curMod][j]=v})}
+        const n=st[i]===0?2:st[i]===2?1:0;if(n)mp[curMod][i]=n;else delete mp[curMod][i];
+        const k=(SLOTPOS[curMod]||[])[i];b.className=`pp-spot pp-btn f${n}`;b.innerHTML=spotInner(k,n,curPl(),slotLabel(curMod,i));
+        bg.querySelector(`[data-mod="${curMod}"]`).classList.add("set");note.textContent="Posizioni indicate per il "+curMod+".";
+        if(b.animate&&!reducedM())b.animate([{transform:"translate(-50%,-50%) scale(.85)"},{transform:"translate(-50%,-50%) scale(1.08)"},{transform:"translate(-50%,-50%)"}],{duration:340,easing:"cubic-bezier(.3,1.3,.5,1)"})})};
+    bg.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>{if(b.dataset.mod===curMod)return;const dir=MODS.indexOf(b.dataset.mod)>MODS.indexOf(curMod)?1:-1;curMod=b.dataset.mod;drawPitch(dir)});
+    drawPitch();
     /* se cambi numero o ruolo, le maglie sul campo si aggiornano */
-    const redrawAll=()=>bg.querySelectorAll("[data-pp]").forEach(b=>{if(+b.dataset.st)drawSpot(b)});
-    bg.querySelector("#p_num").addEventListener("input",redrawAll);bg.querySelectorAll("input[name=p_role]").forEach(r=>r.addEventListener("change",redrawAll));
+    bg.querySelector("#p_num").addEventListener("input",()=>drawPitch());bg.querySelectorAll("input[name=p_role]").forEach(r=>r.addEventListener("change",()=>drawPitch()));
     bg.querySelector("#cancel").onclick=()=>{dropUps(null);closeSheet()};
     const del=bg.querySelector("#del"); if(del) del.onclick=()=>{if(del.dataset.c){dropUps(null);if(p.photo&&SB)SB.storage.from("foto").remove([p.photo]).catch(()=>{});S.players=S.players.filter(x=>x.id!==p.id);closeSheet();changed()}else{del.dataset.c=1;del.textContent="Conferma"}};
     bg.querySelector("#ok").onclick=()=>{
       const name=bg.querySelector("#p_name").value.trim(); if(!name){bg.querySelector("#p_name").focus();return}
       const r2=rv("p_role2");const n={id:p.id,num:+bg.querySelector("#p_num").value||0,name,role:rv("p_role")||"Centrocampista"};if(r2&&r2!==n.role)n.role2=r2;
-      n.pos1=[...bg.querySelectorAll('[data-pp][data-st="2"]')].map(b=>b.dataset.pp);n.pos2=[...bg.querySelectorAll('[data-pp][data-st="1"]')].map(b=>b.dataset.pp);
+      /* posizioni per modulo + riepilogo generico (serve alla sezione Giocatore e ai moduli non indicati) */
+      Object.keys(mp).forEach(m=>{if(!Object.keys(mp[m]).length)delete mp[m]});
+      if(Object.keys(mp).length){n.mpos=mp;const a=new Set(),b2=new Set();
+        Object.entries(mp).forEach(([m,o])=>Object.entries(o).forEach(([i,v])=>{const k=(SLOTPOS[m]||[])[i];if(!k)return;(+v===2?a:b2).add(k)}));
+        n.pos1=[...a];n.pos2=[...b2].filter(k=>!a.has(k))}
+      else{n.pos1=p.pos1||[];n.pos2=p.pos2||[]}
       if(photo)n.photo=photo;dropUps(photo);if(p.photo&&p.photo!==photo&&SB)SB.storage.from("foto").remove([p.photo]).catch(()=>{});
       if(isNew)S.players.push(n);else S.players[S.players.findIndex(x=>x.id===p.id)]=n;
       closeSheet();changed();

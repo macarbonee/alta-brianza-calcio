@@ -1834,3 +1834,11 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 .gk-roles b.none{opacity:.5;font-weight:600}
 .pp-spot.f1 small{border:1.5px dashed var(--c);background:color-mix(in srgb,var(--c) 22%,rgba(0,0,0,.35));color:#fff}.pp-spot.f1{opacity:.92}
 .pp-btn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.gk-pitch.pick{max-width:320px;margin-top:8px}.gk-pitch.pick .pp-spot.f0{opacity:.6}
+/* modifica giocatore: scelta del modulo sopra il campo */
+.mod-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px 0 2px;padding:2px}
+.mod-chips::-webkit-scrollbar{display:none}
+.mod-chips button{position:relative;flex:none;font:700 14px var(--f-ui);font-variant-numeric:tabular-nums;color:var(--text);background:color-mix(in srgb,var(--text) 6%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 13px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.mod-chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.mod-chips button i{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--win,#2ea36b);opacity:0;transition:opacity .2s}
+.mod-chips button.set i{opacity:1}
+.mod-note{display:block;margin-top:6px;font-weight:500}
