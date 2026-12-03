@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796286191";
+const APP_V="1796286500";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -714,7 +714,23 @@ const EXN=i=>"Blocco "+(i+1);
 const nBlk=e=>Math.max(3,(e.rep||[]).length);
 const PT_K=[["POR","TS","DC","TD","AS","CC","AD","PS","PD"],["POR","TS","DC","TD","AS","CC","AD","ATT"]];
 const PT_XY=()=>[MODULI["3-3-2"],[[50,7],[20,26],[50,24],[80,26],[18,50],[50,48],[82,50],[50,74]]];
-function ptBase(e){const ks=Object.keys(PT.by).sort();let c=PT.by[e.date];
+/* Le partitelle preparate qui sopra (PT) valgono SOLO per la rosa Esordienti U12 di Mattia: tengono conto di
+   coppie da separare e comportamento. Per qualsiasi altra rosa/annata le squadre si formano a caso,
+   rispettando ruoli e posizioni assegnati, e poi le sistemano i mister. */
+const ptIsOwnTeam=()=>PT.ids.filter(id=>S.players.some(p=>p.id===id)).length>=12;
+function ptRandom(e){
+  let h=2166136261;for(const ch of String(e.date||e.id))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+  const rnd=()=>{h=(h+0x6D2B79F5)>>>0;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296};
+  const pool=S.players.slice().sort(()=>0).map(p=>({p,r:rnd()})).sort((a,b)=>a.r-b.r).map(x=>x.p);
+  const T=[Array(9).fill(null),Array(8).fill(null)],used=new Set();
+  const dep=k=>Object.keys(ROLEPOS).find(r=>ROLEPOS[r].includes(k==="ATT"?"PS":k));
+  const score=(p,k)=>{const f=fit(p,k);return f===2?0:f===1?1:(p.role===dep(k)||p.role2===dep(k))?2:(k==="POR")!==(p.role==="Portiere")?9:3};
+  /* si riempie un posto alla volta, alternando le due squadre, scegliendo chi ci sta meglio */
+  const order=[];for(let i=0;i<9;i++){order.push([0,i]);if(i<8)order.push([1,i])}
+  [0,1,2,3].forEach(lv=>order.forEach(([t,i])=>{if(T[t][i])return;const k=PT_K[t][i];
+    const c=pool.find(p=>!used.has(p.id)&&score(p,k)<=lv);if(c){T[t][i]=c.id;used.add(c.id)}}));
+  return T}
+function ptBase(e){if(!ptIsOwnTeam())return ptRandom(e);const ks=Object.keys(PT.by).sort();let c=PT.by[e.date];
   if(!c){let h=0;for(const ch of String(e.date||e.id))h=(h*31+ch.charCodeAt(0))>>>0;c=PT.by[ks[h%ks.length]]}
   const ids=[...c].map(ch=>PT.ids[ch.charCodeAt(0)-97]);return [ids.slice(0,9),ids.slice(9)]}
 /* chi non è presente lascia il suo posto libero */
