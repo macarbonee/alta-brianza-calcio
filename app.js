@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796283710";
+const APP_V="1796283839";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1365,14 +1365,21 @@ function fit(p,k){if(!p||!k)return null;if(k==="ATT")return Math.max(fit(p,"PS")
   if(a.length||b.length)return a.includes(k)?2:b.includes(k)?1:0;
   return (ROLEPOS[p.role]||[]).includes(k)?2:(ROLEPOS[p.role2]||[]).includes(k)?1:0}
 /* campo con le posizioni: le sue in evidenza con la maglia, le altre trasparenti */
-const PITCHXY={PS:[34,17],PD:[66,17],AS:[15,42],CC:[50,45],AD:[85,42],TS:[18,68],DC:[50,71],TD:[82,68],POR:[50,90]};
+const PITCHXY={PS:[30,22],PD:[70,22],AS:[16,40],CC:[50,38],AD:[84,40],TS:[17,64],DC:[50,66],TD:[83,64],POR:[50,93.5]};
 function posPitchHTML(p){
   const dots=Object.entries(PITCHXY).map(([k,[x,y]])=>{const f=fit(p,k);
-    return `<div class="pp-spot f${f}" style="left:${x}%;top:${y}%;--c:${POSCOL(k)}">${f?`<span class="pp-j">${jersey(p)}</span>`:`<i></i>`}<small>${POSS[k]}${f===1?" · alt.":""}</small></div>`}).join("");
+    return `<div class="pp-spot f${f}" style="left:${x}%;top:${y}%;--c:${POSCOL(k)}">${f?`<span class="pp-halo"></span><span class="pp-j">${jersey(p)}</span>`:`<i>${k==="ATT"?"P":k}</i>`}<small>${POSS[k]}${f===1?" · alt.":""}</small></div>`}).join("");
+  /* campo in proporzione reale (68 × 105 m), linee bianche nitide */
   return `<div class="card gk-box gk-pitchbox"><small class="gk-h">Posizioni in campo</small>
-    <div class="gk-pitch"><svg class="pitch-lines" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
-      <rect x="3" y="3" width="94" height="134" rx="2"/><line x1="3" y1="70" x2="97" y2="70"/><circle cx="50" cy="70" r="11"/>
-      <rect x="25" y="3" width="50" height="20"/><rect x="25" y="117" width="50" height="20"/><rect x="39" y="3" width="22" height="7"/><rect x="39" y="130" width="22" height="7"/></svg>
+    <div class="gk-pitch"><svg class="pitch-lines" viewBox="0 0 68 100" aria-hidden="true">
+      <rect x="2.5" y="2.5" width="63" height="95" rx=".6"/>
+      <line x1="2.5" y1="50" x2="65.5" y2="50"/><circle cx="34" cy="50" r="8.2"/><circle class="dot" cx="34" cy="50" r=".7"/>
+      <rect x="14.8" y="2.5" width="38.4" height="15.2"/><rect x="25.3" y="2.5" width="17.4" height="5"/><circle class="dot" cx="34" cy="12.5" r=".6"/>
+      <path d="M27.4 17.7a8.2 8.2 0 0 0 13.2 0"/>
+      <rect x="14.8" y="82.3" width="38.4" height="15.2"/><rect x="25.3" y="92.5" width="17.4" height="5"/><circle class="dot" cx="34" cy="87.5" r=".6"/>
+      <path d="M27.4 82.3a8.2 8.2 0 0 1 13.2 0"/>
+      <path d="M2.5 4a1.5 1.5 0 0 0 1.5-1.5M64 2.5a1.5 1.5 0 0 0 1.5 1.5M2.5 96a1.5 1.5 0 0 1 1.5 1.5M64 97.5a1.5 1.5 0 0 1 1.5-1.5"/>
+      <rect class="goal" x="30.3" y=".6" width="7.4" height="1.9"/><rect class="goal" x="30.3" y="97.5" width="7.4" height="1.9"/></svg>
       ${dots}</div>
     <span class="pleg gk-leg"><i class="j"></i>posizione principale <i class="j alt"></i>alternativa</span></div>`}
 function posChips(p){const a=p.pos1||[],b=(p.pos2||[]).filter(k=>!a.includes(k));

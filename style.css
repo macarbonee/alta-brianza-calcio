@@ -1805,3 +1805,29 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 .gk-leg i.j.alt{background:none;border:1.5px dashed var(--accent);margin-left:8px;opacity:.8}
 .gk-rolebox{min-height:0}
 .gk-leg i.j{display:inline-block;flex:none;width:12px;height:12px;border-radius:3px;background:#2f6fe0}.gk-leg i.j.alt{background:transparent;border:1.5px dashed #2f6fe0}
+/* campo più curato */
+.gk-pitch{aspect-ratio:68/100;max-width:330px;border-radius:18px;
+  background:
+    radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.16),transparent 60%),
+    radial-gradient(140% 100% at 50% 50%,transparent 55%,rgba(0,0,0,.35) 100%),
+    repeating-linear-gradient(180deg,#2b8a4e 0 9.09%,#24793f 9.09% 18.18%);
+  box-shadow:0 14px 34px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.12)}
+.pitch-lines{fill:none;stroke:rgba(255,255,255,.78);stroke-width:.45;stroke-linecap:round}
+.pitch-lines .dot{fill:rgba(255,255,255,.85);stroke:none}
+.pitch-lines .goal{fill:rgba(255,255,255,.18);stroke:rgba(255,255,255,.85)}
+.pp-spot{width:84px;gap:4px}
+.pp-spot i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font:800 9px var(--f-ui);font-style:normal;color:#fff;letter-spacing:.02em;
+  background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.pp-spot small{font:700 10px/1.15 var(--f-ui)}
+.pp-spot.f0{opacity:.45}
+.pp-spot.f0 small{color:rgba(255,255,255,.85);text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.pp-halo{position:absolute;top:28px;left:50%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--c) 55%,transparent) 0,transparent 70%);pointer-events:none}
+.pp-spot.f2 .pp-halo::after{content:"";position:absolute;inset:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--c) 80%,#fff);animation:ppRing 2.2s ease-out infinite}
+@keyframes ppRing{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.pp-j{position:relative;width:54px;height:54px}
+.pp-spot.f2 small{font-size:11px;padding:3px 9px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.pp-spot.f1{opacity:.85}
+.pp-spot.f1 .pp-halo{width:50px;height:50px;top:22px;opacity:.6}
+.pp-spot.f1 small{background:rgba(0,0,0,.25);border:1.5px dashed rgba(255,255,255,.85)}
+@media (prefers-reduced-motion:reduce){.pp-spot.f2 .pp-halo::after{animation:none;opacity:0}}
