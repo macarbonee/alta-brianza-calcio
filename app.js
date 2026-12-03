@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796283839";
+const APP_V="1796283936";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1367,7 +1367,8 @@ function fit(p,k){if(!p||!k)return null;if(k==="ATT")return Math.max(fit(p,"PS")
 /* campo con le posizioni: le sue in evidenza con la maglia, le altre trasparenti */
 const PITCHXY={PS:[30,22],PD:[70,22],AS:[16,40],CC:[50,38],AD:[84,40],TS:[17,64],DC:[50,66],TD:[83,64],POR:[50,93.5]};
 function posPitchHTML(p){
-  const dots=Object.entries(PITCHXY).map(([k,[x,y]])=>{const f=fit(p,k);
+  /* posizioni alternative: quelle indicate nella Rosa e anche quelle del secondo ruolo */
+  const dots=Object.entries(PITCHXY).map(([k,[x,y]])=>{let f=fit(p,k);if(!f&&p.role2&&p.role2!==p.role&&(ROLEPOS[p.role2]||[]).includes(k))f=1;
     return `<div class="pp-spot f${f}" style="left:${x}%;top:${y}%;--c:${POSCOL(k)}">${f?`<span class="pp-halo"></span><span class="pp-j">${jersey(p)}</span>`:`<i>${k==="ATT"?"P":k}</i>`}<small>${POSS[k]}${f===1?" · alt.":""}</small></div>`}).join("");
   /* campo in proporzione reale (68 × 105 m), linee bianche nitide */
   return `<div class="card gk-box gk-pitchbox"><small class="gk-h">Posizioni in campo</small>
@@ -1531,7 +1532,7 @@ function vGiocatore(){
   </div>`:kidGoalsHTML(p,sample)}
   <div class="card gk-box gk-rolebox"><span class="gk-jersey">${jersey(p)}</span><small class="gk-h">Ruoli</small>
     <div class="gk-roles"><div><span>Principale</span><b><i style="background:${RCOL[p.role]}"></i>${esc(p.role||"–")}</b></div>
-    ${p.role2&&p.role2!==p.role?`<div><span>Secondo ruolo</span><b><i style="background:${RCOL[p.role2]}"></i>${esc(p.role2)}</b></div>`:""}</div>
+    <div><span>Secondo ruolo</span>${p.role2&&p.role2!==p.role?`<b><i style="background:${RCOL[p.role2]}"></i>${esc(p.role2)}</b>`:`<b class="none">Nessuno</b>`}</div></div>
   </div>
   ${posPitchHTML(p)}
   ${FAM_STATS||!FAM?`  <div class="card gk-box rep-goals"><div class="rg-h"><small>Gol stagione</small><b>${g}</b></div>
