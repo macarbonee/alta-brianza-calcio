@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796289242";
+const APP_V="1796411269";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -620,8 +620,10 @@ function heroCard(e,tappable,full){
     </div>`;
 }
 /* ritrovo: un'ora prima del calcio d'inizio (come nel PDF delle convocazioni) */
-function ritrovo(e){const [h,m]=String(e.time||"").split(":").map(Number);if(isNaN(h))return "";const t=(h*60+(m||0)-60+1440)%1440;
+function ritDefault(e){const [h,m]=String(e.time||"").split(":").map(Number);if(isNaN(h))return "";const t=(h*60+(m||0)-60+1440)%1440;
   return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
+/* il mister può scegliere un'ora di ritrovo diversa (e.rit), altrimenti un'ora prima */
+function ritrovo(e){return /^\d{2}:\d{2}$/.test(String(e.rit||""))?e.rit:ritDefault(e)}
 /* per chi segue un ragazzo: è convocato? (solo se le convocazioni sono pubblicate) */
 function kidConv(e){if(!FAM||!CUR_F||e.type!=="partita")return null;if(!(e.cv&&e.cv.p))return "wait";return (e.cv.yes||[]).includes(CUR_F.pid)?"yes":"no"}
 function kidConvHTML(e,cls){const k=kidConv(e);if(!k)return "";const n=esc(((followKid()||{}).name||"").split(" ")[0]);
@@ -653,7 +655,7 @@ function openEvent(id,fromEl){
     ${heroCard(e,false)}
     ${kidConvHTML(e,"big")}
     <div class="card dcard">
-      ${isM&&e.date>=todayISO&&ritrovo(e)?`<div class="drow rit"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>Ritrovo</small><div><b>Ore ${ritrovo(e)}</b> · un'ora prima del calcio d'inizio</div></div></div>`:""}
+      ${isM&&e.date>=todayISO&&ritrovo(e)?`<div class="drow rit"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><small>Ritrovo</small><div><b>Ore ${ritrovo(e)}</b> · ${e.rit&&ritrovo(e)!==ritDefault(e)?`calcio d'inizio ore ${esc(e.time)}`:"un'ora prima del calcio d'inizio"}</div></div></div>`:""}
       ${row("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/></svg>","Quando",esc(dayLabel(e.date))+", ore "+esc(e.time)+(e.end?" – "+esc(e.end):""))}
       ${row("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg>","Dove",e.place?`<a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(e.place)}" target="_blank" rel="noopener">${esc(e.place)}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><small class="maphint">Tocca per aprire in Google Maps</small>`:"")}
       ${isM?row("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7l4 3-1.5 5h-5L8 10z\"/></svg>","Partita",esc((e.note&&/^Giornata/.test(e.note)?e.note+" · ":"")+(e.home?"in casa":"in trasferta")+" contro "+e.opponent)):""}
@@ -948,6 +950,21 @@ function ncPurge(e){const t=e&&(S.tactics||{})[e.id];if(!t||!e.nc||!e.nc.length)
   if(t.cap&&nc.has(t.cap)){delete t.cap;ch=true}if(t.vice&&nc.has(t.vice)){delete t.vice;ch=true}
   if(ch)dirty=true;return ch}
 function convCount(c){return FAM?`${c.yes.length}`:`${c.yes.length}<i>/${c.all.length}</i>`}
+function cvRitHTML(e){const r=ritrovo(e),cus=!!(e.rit&&r!==ritDefault(e));
+  return `<div class="card cv-rit"><div class="cv-rit-t"><small>Ritrovo</small><b>Ore ${esc(r||"—")}</b><span>${cus?`Scelto da te · calcio d'inizio ${esc(e.time||"")}`:"Un'ora prima del calcio d'inizio"}</span>${e.cv&&e.cv.p?'<em class="cv-rit-w" hidden>Il PDF già pubblicato ha ancora il vecchio orario: ricrealo con il tasto qui sotto.</em>':""}</div>
+    <div class="cv-rit-c"><label class="cv-rit-in"><span>Cambia</span><input type="time" id="cv_rit" value="${esc(r)}" step="300" aria-label="Ora di ritrovo"></label>${cus?'<button type="button" class="cv-rit-reset" id="cv_rit0">Un\'ora prima</button>':""}</div></div>`}
+function bindCvRit(root,e){const inp=root.querySelector("#cv_rit");if(!inp)return;
+  const apply=v=>{const old=ritrovo(e);
+    if(!v||v===ritDefault(e))delete e.rit;else e.rit=v;
+    if(ritrovo(e)===old)return;
+    dirty=true;autosave();
+    const card=root.querySelector(".cv-rit"),warn=!!(e.cv&&e.cv.p);
+    card.outerHTML=cvRitHTML(e);bindCvRit(root,e);
+    const w=root.querySelector(".cv-rit-w");if(w&&warn)w.hidden=false;
+    toast("Ritrovo alle "+ritrovo(e))};
+  inp.addEventListener("change",()=>apply(inp.value));
+  inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();inp.blur()}});
+  const r0=root.querySelector("#cv_rit0");if(r0)r0.onclick=()=>apply("")}
 function convView(e){const c=convSplit(e);if(!c.all.length)return "";
   return `<div class="card cv-card"><div class="cv-h"><span>Convocati</span><b>${convCount(c)}</b></div>
     ${c.yes.length?`<ul class="cv-ul">${c.yes.map(p=>`<li><span>${nameHTML(p.name)}</span></li>`).join("")}</ul>`:'<p class="ev-sub">Nessun convocato.</p>'}
@@ -1000,10 +1017,10 @@ function openConv(id,fromEl){
   const draw=first=>{
     ov.innerHTML=`${canEdit?`<button class="evo-edit ${edit?"on":""}" id="cv_mode">${edit?"Fine":"Modifica"}</button>`:""}<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="evo-in" role="dialog" aria-modal="true" aria-label="Convocazioni">
       <div class="cv-top">${crestImg(e.opponent,false)}<div><small>Convocazioni</small><b>vs ${esc(e.opponent)}</b><span>${esc(dayLabel(e.date))}, ore ${esc(e.time)} · ${e.home?"in casa":"in trasferta"}</span></div></div>
-      ${edit?convEditHTML(e):convView(e)+cvPubHTML(e)}
+      ${edit?convEditHTML(e):(canEdit&&!FAM&&e.type==="partita"?cvRitHTML(e):"")+convView(e)+cvPubHTML(e)}
       <div class="evo-act">${edit?'<button class="btn primary" id="cv_done">Fatto</button>':'<button class="btn" id="cv_close">Chiudi</button>'+(convSplit(e).yes.length?'<button class="btn primary cv-pdf" id="cv_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>'+(e.cv?"Crea e carica (nuovo)":"Carica e condividi")+'</span></button>':'')}</div></div>`;
     if(!first)ov.classList.add("static");
-    q(".evo-back").onclick=close;const c=q("#cv_close");if(c)c.onclick=close;const pb=q("#cv_pdf");if(pb)pb.onclick=()=>{autosave();openConvPdf(e,pb,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}})};bindCvPub(ov,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}});
+    q(".evo-back").onclick=close;const c=q("#cv_close");if(c)c.onclick=close;const pb=q("#cv_pdf");if(pb)pb.onclick=()=>{autosave();openConvPdf(e,pb,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}})};bindCvPub(ov,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}});bindCvRit(ov,e);
     /* cambio tra elenco e spunte: la scheda fa un piccolo rimbalzo e le righe rientrano a cascata */
     const tog=()=>{edit=!edit;ov.scrollTop=0;draw();if(red)return;
       const card=q(".cv-card");if(card)card.animate([{transform:"scale(.96)",opacity:.5},{transform:"none",opacity:1}],{duration:420,easing:E});
@@ -1066,15 +1083,14 @@ async function convCanvas(e){
   const d=pd(e.date);
   txt(GGF[d.getDay()].toUpperCase(),M(196),M(17),F(700,10),"#f1d39c",{al:"right",ls:M(.85)});
   txt(`${d.getDate()} ${MESI[d.getMonth()]}`,M(196),M(28),F(800,20),"#fff",{al:"right"});
-  /* due riquadri: ritrovo (un'ora prima) e dove, con più spazio all'indirizzo */
+  /* due riquadri: ritrovo (scelto dal mister o un'ora prima) e dove, con più spazio all'indirizzo */
   const cy0=M(101),ch=M(34),rw=56,dw=182-rw-4;
   const box=(x,w,hl)=>{g.save();rr(M(x),cy0,M(w),ch,M(5));
     if(hl){const gg=g.createLinearGradient(M(x),cy0,M(x+w),cy0+ch);gg.addColorStop(0,"#c9a46a");gg.addColorStop(1,"#a8833f");g.fillStyle=gg;g.fill()}
     else{g.fillStyle="#f1f3f7";g.fill();g.strokeStyle=line;g.lineWidth=M(.3);g.stroke()}g.restore()};
   const lab=(t,x,c)=>txt(t.toUpperCase(),M(x),M(101+6.6),F(700,7.5),c,{ls:M(.37)});
   box(14,rw,true);lab("Ritrovo",18.5,"rgba(255,255,255,.85)");
-  const [hh0,mm0]=String(e.time||"").split(":").map(Number);let rit="";
-  if(!isNaN(hh0)){const t=(hh0*60+(mm0||0)-60+1440)%1440;rit=`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
+  const rit=ritrovo(e);
   txt(rit?"Ore "+rit:"—",M(18.5),M(101+19),F(800,26),"#fff",{bl:"middle",ls:-M(.1)});
   g.globalAlpha=.85;txt(`Calcio d'inizio ${e.time||""}`,M(18.5),M(101+29),F(600,9),"#fff");g.globalAlpha=1;
   const dx=14+rw+4;box(dx,dw);lab(e.home?"Dove · in casa":"Dove · trasferta",dx+4.5,mute);
