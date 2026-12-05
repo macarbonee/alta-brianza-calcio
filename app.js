@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796474423";
+const APP_V="1796488549";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -308,7 +308,7 @@ function matchRow(e){
   const wm=logoOf(e.opponent);
   const BALL='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.8 2.8-1.4 4.5H9.6l-1.4-4.5z" fill="currentColor" fill-opacity=".25"/></svg>';
   const PIN='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-  const foot=FAM&&!FAM_STATS?(st==="todo"?`<div class="mc-foot todo">Risultato non ancora inserito</div>`:!played(e)&&e.date>=todayISO&&kidConv(e)?`<div class="mc-foot kf">${kidConvHTML(e,"in")}</div>`:""):ag.length?`<div class="mc-foot goals"><span class="mc-ic">${BALL}</span><ul class="glist inline">${ag.map(([id,n])=>`<li>${nameHTML(pname(id))}${n>1?` <em>(x${n})</em>`:""}</li>`).join("")}</ul></div>`
+  const foot=FAM&&!FAM_STATS?(st==="todo"?`<div class="mc-foot todo">Risultato non ancora inserito</div>`:!played(e)&&e.date>=todayISO&&kidConv(e)?`<div class="mc-foot kf">${kidConvHTML(e,"in")}</div>`:""):ag.length?`<div class="mc-foot goals"><span class="mc-ic">${BALL}</span><ul class="glist inline">${ag.map(([id,n])=>`<li>${scorerHTML(id)}${n>1?` <em>(x${n})</em>`:""}</li>`).join("")}</ul></div>`
     :st==="todo"?`<div class="mc-foot todo">${canEdit?"Tocca per inserire risultato e marcatori":"Risultato non ancora inserito"}</div>`
     :e.place?`<div class="mc-foot"><span class="mc-ic">${PIN}</span><span>${esc(e.place)}</span></div>`:"";
   return `<button class="mrow mcard st-${st}" ${done?`data-match="${e.id}"`:`data-open="${e.id}"`}>
@@ -480,7 +480,9 @@ function openAtt(id,onClose){
     bg.addEventListener("click",ev=>{if(ev.target===bg){commit();setTimeout(back,260)}},true);
   });
 }
-function pname(id){const p=S.players.find(p=>p.id===id);return p?p.name:"Giocatore rimosso"}
+const OG="og"; /* autogol degli avversari: conta come nostro gol ma non va a nessun giocatore */
+function pname(id){if(id===OG)return "Autogol";const p=S.players.find(p=>p.id===id);return p?p.name:"Giocatore rimosso"}
+function scorerHTML(id){return id===OG?'<span class="ogtag">Autogol</span>':nameHTML(pname(id))}
 
 const ICON={
 giocatore:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/></svg>',
@@ -1249,9 +1251,9 @@ function matchSheetHTML(e){
     </div>`:"";
   const per=(p,i)=>{const [h,a]=hv(e,p.gf,p.ga);
     const ag=aggS(p.scorers);
-    const chips=can?ag.map(({id,n})=>{const pl=S.players.find(x=>x.id===id);return `<span class="schip ${mNew&&mNew[0]===i&&mNew[1]===id?"new":""}">${pl?`<b>${esc(pl.num)}</b>`:""}${esc(pname(id))}${n>1?`<em>(x${n})</em>`:""}<button class="sx" data-rm="${i}:${id}" aria-label="Togli un gol">×</button></span>`}).join("")
-      :(ag.length?`<ul class="glist">${ag.map(({id,n})=>`<li>${nameHTML(pname(id))}${n>1?` <em>(x${n})</em>`:""}</li>`).join("")}</ul>`:"");
-    const picker=mPick===i?`<div class="picker ${mPickNew?"opening":""}">${[...S.players].sort((a,b)=>a.num-b.num).map(pl=>`<button class="pk" data-pk="${i}:${pl.id}"><b>${esc(pl.num)}</b>${esc(pl.name)}</button>`).join("")||'<span class="ev-sub">Aggiungi prima i giocatori nella Rosa.</span>'}</div>`:"";
+    const chips=can?ag.map(({id,n})=>{const pl=S.players.find(x=>x.id===id);return `<span class="schip ${id===OG?"og":""} ${mNew&&mNew[0]===i&&mNew[1]===id?"new":""}">${pl?`<b>${esc(pl.num)}</b>`:id===OG?"<b>AG</b>":""}${esc(pname(id))}${n>1?`<em>(x${n})</em>`:""}<button class="sx" data-rm="${i}:${id}" aria-label="Togli un gol">×</button></span>`}).join("")
+      :(ag.length?`<ul class="glist">${ag.map(({id,n})=>`<li>${scorerHTML(id)}${n>1?` <em>(x${n})</em>`:""}</li>`).join("")}</ul>`:"");
+    const picker=mPick===i?`<div class="picker ${mPickNew?"opening":""}">${[...S.players].sort((a,b)=>a.num-b.num).map(pl=>`<button class="pk" data-pk="${i}:${pl.id}"><b>${esc(pl.num)}</b>${esc(pl.name)}</button>`).join("")||'<span class="ev-sub">Aggiungi prima i giocatori nella Rosa.</span>'}<button class="pk og" data-pk="${i}:${OG}"><b>AG</b>Autogol</button></div>`:"";
     return `<div class="per">
       <div class="per-h"><span class="per-t">${i+1}° tempo</span>
         <div class="per-sc">${(p.gf!=null&&p.gf!==""&&p.ga!=null&&p.ga!=="")?`<span class="res ${+p.gf>+p.ga?"V":+p.gf<+p.ga?"P":"N"}">${+p.gf>+p.ga?"V":+p.gf<+p.ga?"P":"N"}</span>`:(can?'<span class="res nil"></span>':"")}${can?`<input type="number" min="0" inputmode="numeric" data-ps="${i}:h" value="${num(h)}" aria-label="${i+1}° tempo gol ${esc(Hn)}"><span>–</span><input type="number" min="0" inputmode="numeric" data-ps="${i}:a" value="${num(a)}" aria-label="${i+1}° tempo gol ${esc(An)}">`:((h==null||h==="")&&(a==null||a==="")?`<span class="ev-sub">non inserito</span>`:`<b>${h==null||h===""?"–":h}</b><span>–</span><b>${a==null||a===""?"–":a}</b>`)}</div></div>
@@ -1449,7 +1451,7 @@ function vPartite(){
 }
 
 /* ---------- ROSA ---------- */
-function goalsMap(){const m={};S.events.filter(e=>e.type==="partita").forEach(e=>Object.entries(e.scorers||{}).forEach(([id,n])=>{n=+n||0;if(n>0)m[id]=(m[id]||0)+n}));return m}
+function goalsMap(){const m={};S.events.filter(e=>e.type==="partita").forEach(e=>Object.entries(e.scorers||{}).forEach(([id,n])=>{n=+n||0;if(n>0&&id!==OG)m[id]=(m[id]||0)+n}));return m}
 let plOpen=null;
 /* posizioni specifiche in campo */
 const POS={ATT:"Punta",POR:"Portiere",TS:"Terzino sinistro",DC:"Difensore centrale",TD:"Terzino destro",AS:"Ala sinistra",CC:"Centrocampista centrale",AD:"Ala destra",PS:"Punta sinistra",PD:"Punta destra"};
@@ -1952,7 +1954,7 @@ function editEvent(id,newType){
       if(type==="partita"){
         n.opponent=v("#f_opp")||"Avversario";n.home=v("#f_home")==="1";
         n.gf=v("#f_gf")===""?null:+v("#f_gf");n.ga=v("#f_ga")===""?null:+v("#f_ga");
-        n.scorers={};bg.querySelectorAll("[data-sc]").forEach(i=>{const k=+i.value;if(k>0)n.scorers[i.dataset.sc]=k});
+        n.scorers={};bg.querySelectorAll("[data-sc]").forEach(i=>{const k=+i.value;if(k>0)n.scorers[i.dataset.sc]=k});if(id&&e.scorers&&e.scorers[OG]>0)n.scorers[OG]=e.scorers[OG];
       }
       if(e.ser&&!isNew){n.ser=e.ser;n.serUntil=e.serUntil}
       if(isNew)S.events.push(n);else S.events[S.events.findIndex(x=>x.id===e.id)]=n;

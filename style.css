@@ -1897,3 +1897,11 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 .cv-drow > div{flex:1;min-width:0}
 .cv-drow .cv-pub.inl{margin-top:10px}
 .pz-stage{position:relative}
+/* autogol: targhetta gialla */
+.ogtag{display:inline-block;background:#f5c518;color:#2a2100;padding:1px 9px;border-radius:7px;font:800 12px var(--f-ui);letter-spacing:.05em;text-transform:uppercase;vertical-align:1px}
+.schip.og{background:#f5c518;color:#2a2100}
+.schip.og > b{background:#2a2100;color:#f5c518;font-size:9.5px}
+.schip.og .sx{color:#5a4700}
+.pk.og{border-color:#e2b200;background:rgba(245,197,24,.16)}
+.pk.og b{background:#f5c518;color:#2a2100}
+.glist li:has(.ogtag)::marker{color:#e2b200}
