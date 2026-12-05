@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796493940";
+const APP_V="1796494326";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1511,6 +1511,11 @@ function nameHTML(n){n=String(n||"").trim();const i=n.indexOf(" ");return i<0?es
 function rolesHTML(p){const r1=p.role||"Centrocampista",r2=p.role2&&p.role2!==r1?p.role2:"";
   return `<div class="pl-roles"><span class="rpill" style="--c:${RCOL[r1]}">${esc(r1)}</span>${r2?`<span class="rpill alt" style="--c:${RCOL[r2]}">${esc(r2)}</span>`:""}</div>`}
 function roleTxt(p){return p.role2&&p.role2!==p.role?`${p.role} · ${p.role2}`:p.role}
+/* tastiera: un tocco fuori dai campi la chiude, senza chiudere la finestra aperta */
+(()=>{let blurAt=0;
+  document.addEventListener("pointerdown",ev=>{const a=document.activeElement;
+    if(a&&a.matches&&a.matches("input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]")&&!ev.target.closest("input,textarea,select,label,button,[contenteditable=true]")){a.blur();blurAt=Date.now()}},true);
+  document.addEventListener("click",ev=>{if(Date.now()-blurAt<700&&ev.target.matches&&ev.target.matches(".evo,.sheet-bg,.pv-wrap")){ev.stopPropagation();ev.preventDefault()}},true)})();
 /* ---------- SCHEDA GIOCATORE (solo mister): elenco di parametri modificabili + PDF ---------- */
 const SK_CATS=[["Tecnica",[["ctrl","Controllo palla"],["pass","Passaggio"],["tiro","Tiro"],["drib","Dribbling"],["testa","Colpo di testa"]]],
   ["Fisico-atletica",[["vel","Velocità"],["res","Resistenza"],["coord","Coordinazione"],["agi","Agilità"],["forza","Forza"]]],

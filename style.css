@@ -2013,3 +2013,6 @@ button.skd{width:24px;height:24px;cursor:pointer;-webkit-tap-highlight-color:tra
 .sk-nn input{width:58px;font:700 15px var(--f-ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 6px;text-align:center;min-height:38px;-webkit-appearance:none;appearance:none;-moz-appearance:textfield}
 .sk-nn input::placeholder{color:var(--muted);opacity:.8}
 button.skd{touch-action:manipulation}
+/* anteprima PDF grande quanto il foglio: niente bande bianche ai lati */
+.cvp-img{width:auto;max-width:100%;height:auto;max-height:62vh;object-fit:fill;margin:12px auto 4px;background:none}
+.skp-pages .cvp-img{width:100%;max-height:none;margin:0}
