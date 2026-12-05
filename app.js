@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796489430";
+const APP_V="1796491578";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -278,6 +278,8 @@ function pd(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}
 function uid(){return "x"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function played(e){return e.type==="partita"&&e.gf!=null&&e.ga!=null&&e.gf!==""&&e.ga!==""}
 /* il giorno della partita, dall'ora del ritrovo, si possono già inserire risultato e marcatori */
+/* dall'orario del calcio d'inizio, toccando la partita si apre direttamente la schermata dei risultati */
+function matchStarted(e){if(!e||e.type!=="partita"||e.date!==todayISO||!e.time)return false;const n=new Date(),t=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");return t>=String(e.time).slice(0,5)}
 function matchLive(e){if(!e||e.type!=="partita"||e.date!==todayISO)return false;const n=new Date(),t=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");return t>=(ritrovo(e)||"00:00")}
 function res(e){return e.gf>e.ga?"V":e.gf<e.ga?"P":"N"}
 function sorted(){return [...S.events].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))}
@@ -1509,6 +1511,82 @@ function nameHTML(n){n=String(n||"").trim();const i=n.indexOf(" ");return i<0?es
 function rolesHTML(p){const r1=p.role||"Centrocampista",r2=p.role2&&p.role2!==r1?p.role2:"";
   return `<div class="pl-roles"><span class="rpill" style="--c:${RCOL[r1]}">${esc(r1)}</span>${r2?`<span class="rpill alt" style="--c:${RCOL[r2]}">${esc(r2)}</span>`:""}</div>`}
 function roleTxt(p){return p.role2&&p.role2!==p.role?`${p.role} · ${p.role2}`:p.role}
+/* ---------- SCHEDA GIOCATORE (solo mister): dati, presenze, valutazioni 1–5, note tecniche ---------- */
+const SK_CATS=[["Tecnica",[["ctrl","Controllo palla"],["pass","Passaggio"],["tiro","Tiro"],["drib","Dribbling"],["testa","Colpo di testa"]]],
+  ["Fisico-atletica",[["vel","Velocità"],["res","Resistenza"],["coord","Coordinazione"],["agi","Agilità"],["forza","Forza"]]],
+  ["Comportamento",[["imp","Impegno"],["reg","Rispetto delle regole"],["team","Spirito di squadra"],["conc","Concentrazione"],["punt","Puntualità"]]]];
+const SK_NOTES=[["health","Area sanitaria e infortuni","Eventuali infortuni, problemi fisici o note mediche"],["forza","Punti di forza","Cosa fa bene, dove è migliorato"],
+  ["miglior","Aree di miglioramento","Su cosa deve lavorare"],["obiettivi","Obiettivi di crescita","Obiettivi concreti per i prossimi mesi"]];
+let skOpenId=null;
+function skConv(pid){const ms=S.events.filter(e=>e.type==="partita"&&(played(e)||e.date<todayISO));return {yes:ms.filter(e=>!(e.nc||[]).includes(pid)).length,tot:ms.length}}
+function skTeamRpe(){let s=0,n=0;S.events.filter(e=>e.type!=="partita").forEach(e=>Object.values(e.att||{}).forEach(r=>{if(r&&r.in&&r.rpe!=null){s+=r.rpe;n++}}));return n?s/n:null}
+function skDate(d){if(!d)return "—";const [y,m,g]=String(d).split("-");return g&&m&&y?`${g}/${m}/${y}`:"—"}
+function skMonths(a,b){const x=pd(a),y=pd(b);let m=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth();if(y.getDate()<x.getDate())m--;return Math.max(0,m)}
+function skDots(v,ed,key,ei){v=+v||0;let h="";for(let i=1;i<=5;i++){const c=v>=i?"f":v>=i-.5?"h":"";h+=ed?`<button type="button" class="skd ${c}" data-skv="${ei}:${key}:${i}" aria-label="${i}"></button>`:`<i class="skd ${c}"></i>`}return `<span class="skdots">${h}</span>`}
+function skEvalHTML(ev,ei,label,cur,ed){
+  return `<div class="sk-eval ${cur?"cur":""}">
+    <div class="sk-eh"><span class="sk-badge">${label}</span>${ed?`<label class="sk-edate">Valutazione al <input type="date" data-skdate="${ei}" value="${esc(ev.date||"")}"></label>`:`<b>Valutazione al ${skDate(ev.date)}</b>`}<small>Scala 1–5 · 1 = da sviluppare · 5 = eccellente</small></div>
+    <div class="sk-cats">${SK_CATS.map(([t,items])=>`<div class="sk-cat"><h4>${t}</h4>${items.map(([k,l])=>`<div class="sk-it"><span>${l}</span>${skDots((ev.v||{})[k],ed,k,ei)}</div>`).join("")}</div>`).join("")}</div>
+    ${ed&&ei>0?`<button type="button" class="sk-delev" data-skdel="${ei}">Elimina questa valutazione</button>`:""}</div>`}
+function openScheda(pid){
+  const P=()=>S.players.find(x=>x.id===pid);if(!P()||!canEdit||FAM)return;
+  skOpenId=pid;let edit=false,work=null;
+  const old=$("#skOpen");if(old)old.remove();
+  const ov=document.createElement("div");ov.className="evo sko";ov.id="skOpen";document.body.appendChild(ov);lockScroll(true);
+  const close=()=>{if(!ov.id)return;if(edit)save();ov.id="";skOpenId=null;ov.classList.add("out");
+    setTimeout(()=>{ov.remove();if(!document.querySelector(".evo"))lockScroll(false)},reducedM()?0:240)};
+  const save=()=>{const p=P();if(!p||!work)return;
+    const sk={};["birth","foot","health","forza","miglior","obiettivi"].forEach(k=>{const v=String(work[k]||"").trim();if(v)sk[k]=v});
+    const ev=(work.evals||[]).filter(e=>e.date||Object.keys(e.v||{}).length).sort((a,b)=>String(a.date).localeCompare(String(b.date)));if(ev.length)sk.evals=ev;
+    if(JSON.stringify(sk)!==JSON.stringify(p.sk||{})){if(Object.keys(sk).length)p.sk=sk;else delete p.sk;dirty=true;autosave()}};
+  const draw=()=>{const p=P();if(!p){close();return}
+    const sk=edit?work:(p.sk||{}),a=playerAtt(p.id),c=skConv(p.id),tr=skTeamRpe();
+    const nm=String(p.name||"").trim(),sp=nm.indexOf(" "),first=sp<0?nm:nm.slice(0,sp),last=sp<0?"":nm.slice(sp+1);
+    const pos1=(p.pos1||[]).map(k=>POS[k]||k),pos2=(p.pos2||[]).filter(k=>!(p.pos1||[]).includes(k)).map(k=>POS[k]||k);
+    const main=pos1[0]||p.role||"—",alt=[...pos1.slice(1),...pos2].join(", ")||(p.role2&&p.role2!==p.role?p.role2:"—");
+    const ev=(sk.evals||[]);const f0=ev[0],fl=ev.length>1?ev[ev.length-1]:null;
+    const fld=(l,v)=>`<div class="sk-f"><small>${l}</small><b>${v}</b></div>`;
+    const evals=!ev.length?(edit?"":`<div class="sk-empty">Nessuna valutazione ancora. Tocca <b>Modifica</b> per inserire la prima.</div>`)
+      :edit?ev.map((e,i)=>skEvalHTML(e,i,i===0?"1ª valutazione":i===ev.length-1?`${i+1}ª valutazione · attuale`:`${i+1}ª valutazione`,i===ev.length-1&&i>0,true)).join("")
+      :skEvalHTML(f0,0,ev.length>1?"1ª valutazione":"Valutazione · attuale",ev.length===1,false)+(fl?`<div class="sk-gap"><span>↓ ${(m=>m===1?"1 mese dopo":m+" mesi dopo")(skMonths(f0.date,fl.date))}</span></div>`+skEvalHTML(fl,ev.length-1,`${ev.length}ª valutazione · attuale`,true,false):"");
+    ov.innerHTML=`<button class="evo-edit ${edit?"on":""}" id="sk_mode">${edit?"Fine":"Modifica"}</button><button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="evo-in sk-in" role="dialog" aria-modal="true" aria-label="Scheda giocatore ${esc(p.name)}">
+      <div class="sk-top"><img src="${(S.logos||{})[S.team]||LOGO}" alt=""><div class="sk-tt"><small>${esc(S.team||"Alta Brianza Calcio")} · ${esc(S.categoria||"")}</small><h2>Scheda giocatore</h2></div>
+        <div class="sk-ts"><small>Stagione</small><b>${esc(S.stagione||"")}</b>${(S.staff||[]).length?`<small>${S.staff.length>1?"Allenatori":"Allenatore"}</small><span>${S.staff.map(esc).join(" · ")}</span>`:""}</div></div>
+      <div class="card sk-card"><div class="sk-who">${photoBox(p,"sk-ph")}<div><b class="sk-nm">${nameHTML(p.name)}</b><span class="sk-num">#${esc(p.num)}</span></div></div>
+        <h3 class="sk-h">Dati anagrafici</h3>
+        <div class="sk-grid">${fld("Nome",esc(first)||"—")}${fld("Cognome",esc(last)||"—")}
+          ${edit?`<label class="sk-f"><small>Data di nascita</small><input type="date" id="sk_birth" value="${esc(sk.birth||"")}"></label>`:fld("Data di nascita",skDate(sk.birth))}
+          ${fld("Ruolo principale",esc(main))}${fld("Ruoli alternativi",esc(alt))}
+          ${edit?`<label class="sk-f"><small>Piede preferito</small><select id="sk_foot"><option value="">—</option>${["Destro","Sinistro","Ambidestro"].map(o=>`<option ${sk.foot===o?"selected":""}>${o}</option>`).join("")}</select></label>`:fld("Piede preferito",esc(sk.foot||"—"))}
+          ${fld("Convocazioni",c.tot?`${c.yes} su ${c.tot}`:"—")}${fld("Presenze agli allenamenti",a.tot?`${a.pres} su ${a.tot}`:"—")}
+          <div class="sk-rpes"><div class="sk-rpe me" style="--c:${RPEC(a.rpe==null?null:Math.round(a.rpe))}"><small>RPE medio</small><b>${a.rpe==null?"–":a.rpe.toFixed(1)}</b></div><div class="sk-rpe tm"><small>RPE squadra</small><b>${tr==null?"–":tr.toFixed(1)}</b></div></div>
+        </div>
+        ${edit?`<p class="sk-hint">Ruoli, convocazioni, presenze e RPE si aggiornano da soli dalla Rosa, dalle convocazioni e dagli allenamenti.</p>`:""}
+      </div>
+      <div class="card sk-card">${evals}${edit?`<button type="button" class="btn primary sk-addev" id="sk_addev">+ Nuova valutazione</button><p class="sk-hint">Tocca un pallino per il voto; toccalo di nuovo per il mezzo punto.</p>`:""}</div>
+      <div class="sk-notes">${SK_NOTES.map(([k,t,ph])=>`<div class="card sk-note"><h3 class="sk-h">${t}</h3>${edit?`<textarea data-sknote="${k}" rows="4" placeholder="${ph}">${esc(sk[k]||"")}</textarea>`:`<p class="${sk[k]?"":"empty"}">${sk[k]?esc(sk[k]).replace(/\n/g,"<br>"):"Da compilare"}</p>`}</div>`).join("")}</div>
+      ${edit?`<div class="evo-act"><button class="btn primary" id="sk_done">Salva scheda</button></div>`:""}
+    </div>`;
+    bindPhotos(ov);
+    ov.querySelector(".evo-back").onclick=close;
+    const tog=()=>{if(edit){save();edit=false;work=null;toast("Scheda salvata")}else{edit=true;work=JSON.parse(JSON.stringify(P().sk||{}));if(!work.evals)work.evals=[]}const y=ov.scrollTop;draw();ov.scrollTop=y};
+    ov.querySelector("#sk_mode").onclick=tog;const dn=ov.querySelector("#sk_done");if(dn)dn.onclick=tog;
+    if(!edit)return;
+    const b=ov.querySelector("#sk_birth");if(b)b.onchange=()=>{work.birth=b.value};
+    const ft=ov.querySelector("#sk_foot");if(ft)ft.onchange=()=>{work.foot=ft.value};
+    ov.querySelectorAll("[data-sknote]").forEach(t=>t.oninput=()=>{work[t.dataset.sknote]=t.value});
+    ov.querySelectorAll("[data-skdate]").forEach(i=>i.onchange=()=>{work.evals[+i.dataset.skdate].date=i.value});
+    ov.querySelectorAll("[data-skv]").forEach(btn=>btn.onclick=()=>{const [ei,k,n]=btn.dataset.skv.split(":");const e=work.evals[+ei];e.v=e.v||{};
+      const cur=+e.v[k]||0,i=+n;const nv=cur===i?i-.5:cur===i-.5?(i===1?0:i):i;if(nv>0)e.v[k]=nv;else delete e.v[k];
+      draw2()});
+    const ad=ov.querySelector("#sk_addev");if(ad)ad.onclick=()=>{const last=work.evals[work.evals.length-1];work.evals.push({date:todayISO,v:last?{...last.v}:{}});const y=ov.scrollTop;draw();ov.scrollTop=y;
+      const evs=ov.querySelectorAll(".sk-eval");const l=evs[evs.length-1];if(l)l.scrollIntoView({block:"center",behavior:reducedM()?"auto":"smooth"})};
+    ov.querySelectorAll("[data-skdel]").forEach(x=>x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent="Tocca di nuovo per eliminare";return}work.evals.splice(+x.dataset.skdel,1);const y=ov.scrollTop;draw();ov.scrollTop=y})};
+  const draw2=()=>{const y=ov.scrollTop;draw();ov.scrollTop=y};
+  draw();requestAnimationFrame(()=>ov.classList.add("in"));
+  ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
+  const key=ev=>{if(ev.key==="Escape"&&ov.isConnected){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
 function vRosa(){
   const g=goalsMap();
   const groups=ROLES.map(r=>({r,ps:S.players.filter(p=>p.role===r).sort((a,b)=>a.num-b.num)})).filter(x=>x.ps.length);
@@ -1527,6 +1605,7 @@ function vRosa(){
       </div>
       <div class="pl-det"><div class="pl-det-in"><div class="card pl-rep" style="--rc:${RCOL[p.role]}">
         <div class="rep-head">${photoBox(p,"rep-ph")}<div class="rep-hid"><div><small>Nome</small><b class="rn">${nameHTML(p.name)}</b></div><div><small>Numero</small><b>${esc(p.num)}</b></div></div></div>
+        ${canEdit&&!FAM?`<button type="button" class="btn primary sk-btn" data-sk="${p.id}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Scheda giocatore</span></button>`:""}
         <div class="rep-grid">
           <div><small>Ruolo</small><b><i style="background:${RCOL[p.role]}"></i>${esc(p.role)}</b></div>
           ${p.role2&&p.role2!==p.role?`<div><small>Secondo ruolo</small><b><i style="background:${RCOL[p.role2]}"></i>${esc(p.role2)}</b></div>`:""}
@@ -1551,6 +1630,7 @@ function vRosa(){
 function bindRosa(){
   if(tab!=="rosa")return;
   document.querySelectorAll("[data-staffph]").forEach(b=>b.onclick=()=>editStaffPhoto(b.dataset.staffph));
+  document.querySelectorAll("[data-sk]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();openScheda(b.dataset.sk)});
   document.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{const h=document.getElementById("rg-"+ROLEKEY[b.dataset.jump]);if(!h)return;
     const y=h.getBoundingClientRect().top+window.scrollY-90;window.scrollTo({top:y,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});
   const W=170;
@@ -2175,6 +2255,7 @@ function bind(){bindPushAsk();
   /* un allenamento apre la sua schermata, con Resoconto e Presenze e RPE */
   const openEv=el=>{const ev=S.events.find(x=>x.id===el.dataset.open);
     if(ev&&ev.type!=="partita"&&!FAM){openTrain(ev.id,el);return}
+    if(ev&&canEdit&&!FAM&&matchStarted(ev)){openMatch(ev.id,el,!played(ev));return}
     openEvent(el.dataset.open,el)};
   document.querySelectorAll("[data-open]").forEach(el=>{el.onclick=()=>openEv(el);el.onkeydown=k=>{if(k.key==="Enter"||k.key===" "){k.preventDefault();openEv(el)}}});
   bindTattica();
