@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796492667";
+const APP_V="1796493271";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1521,7 +1521,10 @@ function skConv(pid){const ms=S.events.filter(e=>e.type==="partita"&&(played(e)|
 function skTeamRpe(){let s=0,n=0;S.events.filter(e=>e.type!=="partita").forEach(e=>Object.values(e.att||{}).forEach(r=>{if(r&&r.in&&r.rpe!=null){s+=r.rpe;n++}}));return n?s/n:null}
 function skDate(d){if(!d)return "—";const [y,m,g]=String(d).split("-");return g&&m&&y?`${g}/${m}/${y}`:"—"}
 function skMonths(a,b){if(!a||!b)return 0;const x=pd(a),y=pd(b);let m=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth();if(y.getDate()<x.getDate())m--;return Math.max(0,m)}
-function skFacts(p){const sk=p.sk||{},a=playerAtt(p.id),c=skConv(p.id),tr=skTeamRpe();
+function skFacts(p){const sk=p.sk||{},a0=playerAtt(p.id),c0=skConv(p.id),tr=skTeamRpe();
+  /* convocazioni e presenze si possono correggere a mano: se il mister le scrive, valgono quelle */
+  const ov=(x,k1,k2,f1,f2)=>{const o={...x};if(sk[k1]!=null&&sk[k1]!=="")o[f1]=+sk[k1];if(sk[k2]!=null&&sk[k2]!=="")o[f2]=+sk[k2];return o};
+  const c=ov(c0,"convY","convT","yes","tot"),a=ov(a0,"attP","attT","pres","tot");a.auto=a0;c.auto=c0;
   const nm=String(p.name||"").trim(),sp=nm.indexOf(" ");
   const pos1=(p.pos1||[]).map(k=>POS[k]||k),pos2=(p.pos2||[]).filter(k=>!(p.pos1||[]).includes(k)).map(k=>POS[k]||k);
   return {sk,a,c,tr,first:sp<0?nm:nm.slice(0,sp),last:sp<0?"":nm.slice(sp+1),main:pos1[0]||p.role||"—",alt:[...pos1.slice(1),...pos2].join(", ")||(p.role2&&p.role2!==p.role?p.role2:"—")}}
@@ -1534,6 +1537,7 @@ function openScheda(pid){
   /* ogni modifica si salva da sola */
   const commit=(now)=>{clearTimeout(sT);const run=()=>{const p=P();if(!p)return;const w=p.sk||{};const sk={};
       ["birth","foot","health","forza","miglior","obiettivi"].forEach(k=>{const v=String(w[k]||"").trim();if(v)sk[k]=w[k]});
+      ["convY","convT","attP","attT"].forEach(k=>{if(w[k]!=null&&w[k]!==""&&!isNaN(+w[k]))sk[k]=Math.max(0,Math.round(+w[k]))});
       const ev=(w.evals||[]).filter(e=>e.date||Object.keys(e.v||{}).length);if(ev.length)sk.evals=ev;
       if(Object.keys(sk).length)p.sk=sk;else delete p.sk;dirty=true;autosave()};if(now)run();else sT=setTimeout(run,500)};
   const W=()=>{const p=P();if(!p.sk)p.sk={};return p.sk};
@@ -1555,9 +1559,12 @@ function openScheda(pid){
         <label class="sk-r"><span>Data di nascita</span><input type="date" id="sk_birth" value="${esc(sk.birth||"")}"></label>
         ${auto("Ruolo principale",esc(f.main))}${auto("Ruoli alternativi",esc(f.alt))}
         <label class="sk-r"><span>Piede preferito</span><select id="sk_foot"><option value="">—</option>${["Destro","Sinistro","Ambidestro"].map(o=>`<option ${sk.foot===o?"selected":""}>${o}</option>`).join("")}</select></label>
-        ${auto("Convocazioni",f.c.tot?`${f.c.yes} su ${f.c.tot}`:"—")}${auto("Presenze agli allenamenti",f.a.tot?`${f.a.pres} su ${f.a.tot}`:"—")}
+        ${(()=>{const row=(l,ky,kt,cur,auto)=>{const man=(sk[ky]!=null&&sk[ky]!=="")||(sk[kt]!=null&&sk[kt]!=="");
+          return `<div class="sk-r sk-num"><span>${l}${man?`<button type="button" class="sk-auto" data-skauto="${ky}:${kt}">usa i dati dell'app (${auto[0]} su ${auto[1]})</button>`:""}</span>
+            <span class="sk-nn"><input type="number" min="0" inputmode="numeric" data-skn="${ky}" value="${esc(sk[ky]??"")}" placeholder="${auto[0]}" aria-label="${l}: quante"><em>su</em><input type="number" min="0" inputmode="numeric" data-skn="${kt}" value="${esc(sk[kt]??"")}" placeholder="${auto[1]}" aria-label="${l}: totale"></span></div>`};
+          return row("Convocazioni","convY","convT",f.c,[f.c.auto.yes,f.c.auto.tot])+row("Presenze agli allenamenti","attP","attT",f.a,[f.a.auto.pres,f.a.auto.tot])})()}
         ${auto("RPE medio",f.a.rpe==null?"—":f.a.rpe.toFixed(1))}${auto("RPE squadra",f.tr==null?"—":f.tr.toFixed(1))}
-        <p class="sk-hint">Le voci in grigio si aggiornano da sole dalla Rosa, dalle convocazioni e dagli allenamenti.</p></div>
+        <p class="sk-hint">Le voci in grigio si aggiornano da sole. Convocazioni e presenze le prende l'app dalle partite e dagli allenamenti, ma puoi correggerle scrivendo i numeri.</p></div>
       <div class="card sk-sec"><h3 class="sk-h">Valutazioni <small>scala 1–5 · 1 = da sviluppare · 5 = eccellente</small></h3>
         ${ev.map(evHTML).join("")||'<p class="sk-hint">Nessuna valutazione: aggiungi la prima.</p>'}
         <button type="button" class="btn sk-addev" id="sk_addev">+ ${ev.length?"Nuova valutazione":"Prima valutazione"}</button>
@@ -1570,6 +1577,9 @@ function openScheda(pid){
     const red=()=>{const y=ov.scrollTop;draw();ov.scrollTop=y};
     ov.querySelector("#sk_birth").onchange=ev2=>{W().birth=ev2.target.value;commit()};
     ov.querySelector("#sk_foot").onchange=ev2=>{W().foot=ev2.target.value;commit()};
+    ov.querySelectorAll("[data-skn]").forEach(i=>{i.oninput=()=>{const v=i.value.trim();if(v==="")delete W()[i.dataset.skn];else W()[i.dataset.skn]=v;commit()};
+      i.onchange=()=>{commit(true);red()};i.onkeydown=ev2=>{if(ev2.key==="Enter"){ev2.preventDefault();i.blur()}}});
+    ov.querySelectorAll("[data-skauto]").forEach(b2=>b2.onclick=()=>{b2.dataset.skauto.split(":").forEach(k=>delete W()[k]);commit(true);red()});
     ov.querySelectorAll("[data-sknote]").forEach(t=>{t.oninput=()=>{W()[t.dataset.sknote]=t.value;commit()};
       const fit=()=>{t.style.height="auto";t.style.height=Math.max(t.scrollHeight,72)+"px"};fit();t.addEventListener("input",fit)});
     ov.querySelectorAll("[data-skdate]").forEach(i=>i.onchange=()=>{W().evals[+i.dataset.skdate].date=i.value;commit()});
