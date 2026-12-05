@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796465752";
+const APP_V="1796474423";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -973,14 +973,24 @@ function convEditHTML(e){const c=convSplit(e),nc=new Set(e.nc||[]);if(!c.all.len
   return `<div class="card cv-card edit"><div class="cv-h"><span>Convocati</span><b id="cvN">${convCount(c)}</b></div>
     <p class="ev-sub cv-help">Togli la spunta a chi non è convocato.</p>
     <div class="at-list">${c.all.map(p=>{const on=!nc.has(p.id);return `<button class="at-row cv-row ${on?"on":""}" data-cv="${p.id}" aria-pressed="${on}" style="--sc:${on?"var(--win)":"var(--loss)"}"><span class="at-ck" aria-hidden="true">${TICK}</span><span class="at-nm">${nameHTML(p.name)}</span></button>`}).join("")}</div></div>`}
-function bindConv(root,e,after){root.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>{if(!canEdit)return;
-  const on=convToggle(e,b.dataset.cv);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.style.setProperty("--sc",on?"var(--win)":"var(--loss)");
+function bindConv(root,e0,after){root.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>{if(!canEdit)return;
+  const e=S.events.find(x=>x.id===e0.id)||e0;const on=convToggle(e,b.dataset.cv);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.style.setProperty("--sc",on?"var(--win)":"var(--loss)");
   const n=root.querySelector("#cvN");if(n)n.innerHTML=convCount(convSplit(e));if(navigator.vibrate)navigator.vibrate(8);after&&after()})}
 function convRow(e){if(FAM)return e.cv&&e.cv.p?cvPubHTML(e,true):`<div class="drow cv-drow"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg></span><div><small>Convocazioni</small><div>Non ancora pubblicate</div></div></div>`;
   const c=convSplit(e);if(!c.all.length)return "";
   return `<div class="drow cv-drow"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg></span><div><small>Convocati</small><div>${c.no.length?`${c.yes.length} su ${c.all.length}`:`Tutti (${c.all.length})`}</div>${c.no.length?`<p class="cv-out"><em>Non convocati</em>${c.no.map(p=>nameHTML(p.name)).join(", ")}</p>`:""}${e.cv&&e.cv.p?cvPubHTML(e,true):""}</div></div>`}
 function openConv(id,fromEl){
-  const e=S.events.find(x=>x.id===id);if(!e)return;
+  let e=S.events.find(x=>x.id===id);if(!e)return;
+  /* si lavora sempre sulla partita "viva": se nel frattempo sono arrivati dati nuovi, l'oggetto vecchio non va più usato */
+  const fresh=()=>(e=S.events.find(x=>x.id===id)||e);
+  const ncKey=()=>JSON.stringify((e.nc||[]).slice().sort());let ncAt=ncKey();
+  /* convocati cambiati dopo la pubblicazione: il PDF per le famiglie si rifà da solo */
+  const republish=()=>{fresh();const k=ncKey();if(k===ncAt)return;ncAt=k;if(!(e.cv&&e.cv.p)||!canEdit||FAM)return;
+    const ev=e;toast("Aggiorno il PDF delle convocazioni…");
+    convPdf(ev).then(({cv})=>cvPublish(ev,cv,true)).then(ok=>{toast(ok?"PDF delle convocazioni aggiornato":"Non riesco ad aggiornare il PDF: rifallo con il tasto");
+      if(ov.isConnected&&!edit){const y=ov.scrollTop;draw();ov.scrollTop=y}
+      const under=$("#evOpen"),rowEl=under&&under.querySelector(".cv-drow");if(rowEl&&!ov.isConnected){rowEl.outerHTML=convRow(ev);bindCvPub(under)}})
+      .catch(()=>toast("Non riesco ad aggiornare il PDF: rifallo con il tasto"))};
   let edit=false;const red=reducedM()||!document.body.animate,E="cubic-bezier(.22,1,.36,1)";
   const old=$("#cvOpen");if(old)old.remove();
   const ov=document.createElement("div");ov.className="evo cvo";ov.id="cvOpen";document.body.appendChild(ov);lockScroll(true);
@@ -998,7 +1008,7 @@ function openConv(id,fromEl){
     const ed=q(".evo-edit");if(ed)ed.animate([{opacity:0,transform:"translateX(12px) scale(.9)"},{opacity:1,transform:"none"}],{duration:420,delay:160,easing:E,fill:"backwards"});
     stagger(210)};
   /* chiusura: l'elenco scende, l'intestazione si rimpicciolisce dentro il tasto da cui era uscita */
-  const close=()=>{if(!ov.id)return;ov.id="";autosave();
+  const close=()=>{if(!ov.id)return;ov.id="";fresh();autosave();if(edit)republish();
     /* niente lavoro pesante prima di animare: sotto si aggiorna solo la riga "Convocati", il resto a fine animazione */
     const under=$("#evOpen"),rowEl=under&&under.querySelector(".cv-drow");if(rowEl){rowEl.outerHTML=convRow(e);bindCvPub(under)}
     if(!under)lockScroll(false);
@@ -1014,15 +1024,15 @@ function openConv(id,fromEl){
     else top.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-18px) scale(.95)"}],{duration:300,easing:"ease-in",fill:"forwards"});
     const fin=ov.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:640,easing:"ease",fill:"forwards"});
     let ended=false;const end=()=>{if(ended)return;ended=true;done()};fin.onfinish=end;setTimeout(end,760)};
-  const draw=first=>{
+  const draw=first=>{fresh();
     ov.innerHTML=`${canEdit?`<button class="evo-edit ${edit?"on":""}" id="cv_mode">${edit?"Fine":"Modifica"}</button>`:""}<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="evo-in" role="dialog" aria-modal="true" aria-label="Convocazioni">
       <div class="cv-top">${crestImg(e.opponent,false)}<div><small>Convocazioni</small><b>vs ${esc(e.opponent)}</b><span>${esc(dayLabel(e.date))}, ore ${esc(e.time)} · ${e.home?"in casa":"in trasferta"}</span></div></div>
       ${edit?convEditHTML(e):(canEdit&&!FAM&&e.type==="partita"?cvRitHTML(e):"")+convView(e)+cvPubHTML(e)}
       <div class="evo-act">${edit?'<button class="btn primary" id="cv_done">Fatto</button>':'<button class="btn" id="cv_close">Chiudi</button>'+(convSplit(e).yes.length?'<button class="btn primary cv-pdf" id="cv_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>'+(e.cv?"Crea e carica (nuovo)":"Carica e condividi")+'</span></button>':'')}</div></div>`;
     if(!first)ov.classList.add("static");
-    q(".evo-back").onclick=close;const c=q("#cv_close");if(c)c.onclick=close;const pb=q("#cv_pdf");if(pb)pb.onclick=()=>{autosave();openConvPdf(e,pb,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}})};bindCvPub(ov,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}});bindCvRit(ov,e);
+    q(".evo-back").onclick=close;const c=q("#cv_close");if(c)c.onclick=close;const pb=q("#cv_pdf");if(pb)pb.onclick=()=>{fresh();autosave();ncAt=ncKey();openConvPdf(e,pb,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}})};bindCvPub(ov,()=>{if(ov.isConnected){const y=ov.scrollTop;draw();ov.scrollTop=y}});bindCvRit(ov,e);
     /* cambio tra elenco e spunte: la scheda fa un piccolo rimbalzo e le righe rientrano a cascata */
-    const tog=()=>{edit=!edit;ov.scrollTop=0;draw();if(red)return;
+    const tog=()=>{const wasEdit=edit;edit=!edit;ov.scrollTop=0;draw();if(wasEdit)republish();if(red)return;
       const card=q(".cv-card");if(card)card.animate([{transform:"scale(.96)",opacity:.5},{transform:"none",opacity:1}],{duration:420,easing:E});
       q(".evo-act").animate([{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:360,delay:120,easing:E,fill:"backwards"});stagger(40)};
     const m=q("#cv_mode");if(m)m.onclick=tog;const dn=q("#cv_done");if(dn)dn.onclick=tog;
@@ -1204,7 +1214,7 @@ function openZoom(src,label){
   const key=ev=>{if(ev.key==="Escape")close()};document.addEventListener("keydown",key);
   ov.querySelector(".pz-x").onclick=close;requestAnimationFrame(()=>ov.classList.add("in"))}
 /* carica l'immagine per le famiglie e segna le convocazioni come pubblicate */
-async function cvPublish(e,cv){
+async function cvPublish(e,cv,upd){
   if(!SB||!navigator.onLine)throw new Error("offline");
   const k=Math.min(1,1400/cv.width),c2=document.createElement("canvas");c2.width=Math.round(cv.width*k);c2.height=Math.round(cv.height*k);
   c2.getContext("2d").drawImage(cv,0,0,c2.width,c2.height);
@@ -1214,7 +1224,7 @@ async function cvPublish(e,cv){
   cvImgCache.set(path,Promise.resolve(URL.createObjectURL(blob)));
   dirty=true;const ok=await save();
   if(old&&ok)SB.storage.from(CV_BUCKET).remove([old]).catch(()=>{});
-  if(ok){const us=S.short||S.team;cvPublish.last=await notifyTeam("Convocazioni pubblicate!",e.home?`${us} - ${e.opponent}`:`${e.opponent} - ${us}`,"cv-"+e.id,false,"./?cv="+encodeURIComponent(e.id))}
+  if(ok){const us=S.short||S.team;cvPublish.last=await notifyTeam(upd?"Convocazioni aggiornate":"Convocazioni pubblicate!",e.home?`${us} - ${e.opponent}`:`${e.opponent} - ${us}`,"cv-"+e.id,false,"./?cv="+encodeURIComponent(e.id))}
   return ok}
 /* il mister toglie la pubblicazione: le famiglie tornano a leggere "Non ancora pubblicate" */
 async function cvUnpublish(e){const old=e.cv&&e.cv.p;delete e.cv;dirty=true;const ok=await save();
