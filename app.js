@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796493271";
+const APP_V="1796493940";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1533,7 +1533,7 @@ function openScheda(pid){
   const P=()=>S.players.find(x=>x.id===pid);if(!P()||!canEdit||FAM)return;
   const old=$("#skOpen");if(old)old.remove();
   const ov=document.createElement("div");ov.className="evo sko";ov.id="skOpen";document.body.appendChild(ov);lockScroll(true);
-  let sT=null;
+  let sT=null,skTap=null;
   /* ogni modifica si salva da sola */
   const commit=(now)=>{clearTimeout(sT);const run=()=>{const p=P();if(!p)return;const w=p.sk||{};const sk={};
       ["birth","foot","health","forza","miglior","obiettivi"].forEach(k=>{const v=String(w[k]||"").trim();if(v)sk[k]=w[k]});
@@ -1568,7 +1568,7 @@ function openScheda(pid){
       <div class="card sk-sec"><h3 class="sk-h">Valutazioni <small>scala 1–5 · 1 = da sviluppare · 5 = eccellente</small></h3>
         ${ev.map(evHTML).join("")||'<p class="sk-hint">Nessuna valutazione: aggiungi la prima.</p>'}
         <button type="button" class="btn sk-addev" id="sk_addev">+ ${ev.length?"Nuova valutazione":"Prima valutazione"}</button>
-        <p class="sk-hint">Tocca un pallino per il voto, toccalo di nuovo per il mezzo punto. La nuova valutazione parte dai voti della precedente.</p></div>
+        <p class="sk-hint">Tocca un pallino per colorare fino a lì; tocca due volte di seguito per lasciare l'ultimo a metà. La nuova valutazione parte dai voti della precedente.</p></div>
       ${SK_NOTES.map(([k,t,ph])=>`<div class="card sk-sec"><h3 class="sk-h">${t}</h3><textarea data-sknote="${k}" rows="3" placeholder="${ph}">${esc(sk[k]||"")}</textarea></div>`).join("")}
       <div class="evo-act"><button class="btn primary cv-pdf" id="sk_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Crea PDF</span></button></div>
     </div>`;
@@ -1583,10 +1583,13 @@ function openScheda(pid){
     ov.querySelectorAll("[data-sknote]").forEach(t=>{t.oninput=()=>{W()[t.dataset.sknote]=t.value;commit()};
       const fit=()=>{t.style.height="auto";t.style.height=Math.max(t.scrollHeight,72)+"px"};fit();t.addEventListener("input",fit)});
     ov.querySelectorAll("[data-skdate]").forEach(i=>i.onchange=()=>{W().evals[+i.dataset.skdate].date=i.value;commit()});
-    ov.querySelectorAll("[data-skv]").forEach(btn=>btn.onclick=()=>{const [ei,k,n]=btn.dataset.skv.split(":");const e=W().evals[+ei];e.v=e.v||{};
-      const cur=+e.v[k]||0,i=+n;const nv=cur===i?i-.5:cur===i-.5?(i===1?0:i):i;if(nv>0)e.v[k]=nv;else delete e.v[k];
-      const box=btn.parentElement;box.outerHTML=skDots(e.v[k],k,ei);commit();
-      ov.querySelectorAll(`[data-skv^="${ei}:${k}:"]`).forEach(x=>x.onclick=btn.onclick)});
+    const dotTap=ev2=>{const btn=ev2.currentTarget;const [ei,k,n]=btn.dataset.skv.split(":");const e=W().evals[+ei];e.v=e.v||{};
+      /* un tocco = pieno fino a quel pallino; due tocchi rapidi = fino a quel pallino, ma l'ultimo a metà */
+      const i=+n,now=Date.now(),dbl=skTap&&skTap.k===ei+":"+k&&skTap.i===i&&now-skTap.t<450;skTap={k:ei+":"+k,i,t:now};
+      const nv=dbl?i-.5:i;if(nv>0)e.v[k]=nv;else delete e.v[k];
+      const box=btn.parentElement;if(box)box.outerHTML=skDots(e.v[k],k,ei);commit();
+      ov.querySelectorAll(`[data-skv^="${ei}:${k}:"]`).forEach(x=>x.onclick=dotTap)};
+    ov.querySelectorAll("[data-skv]").forEach(x=>x.onclick=dotTap);
     ov.querySelector("#sk_addev").onclick=()=>{const w=W();w.evals=w.evals||[];const last=w.evals[w.evals.length-1];w.evals.push({date:todayISO,v:last?{...last.v}:{}});commit();red();
       const evs=ov.querySelectorAll(".sk-eval");const l=evs[evs.length-1];if(l)l.scrollIntoView({block:"start",behavior:reducedM()?"auto":"smooth"})};
     ov.querySelectorAll("[data-skdel]").forEach(x=>x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent="Tocca di nuovo per eliminare";return}W().evals.splice(+x.dataset.skdel,1);commit();red()});
