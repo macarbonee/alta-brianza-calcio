@@ -2016,3 +2016,7 @@ button.skd{touch-action:manipulation}
 /* anteprima PDF grande quanto il foglio: niente bande bianche ai lati */
 .cvp-img{width:auto;max-width:100%;height:auto;max-height:62vh;object-fit:fill;margin:12px auto 4px;background:none}
 .skp-pages .cvp-img{width:100%;max-height:none;margin:0}
+/* "non è tra i convocati" in rosso */
+.kconv.no{background:color-mix(in srgb,#e0453a 14%,transparent);color:#d93a30;border:1px solid color-mix(in srgb,#e0453a 42%,transparent)}
+:root[data-theme="dark"] .kconv.no,.dark .kconv.no{color:#ff6b61}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kconv.no{color:#ff6b61}}
