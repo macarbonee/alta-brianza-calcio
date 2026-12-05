@@ -1896,3 +1896,4 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 /* anteprima delle convocazioni pubblicate anche per i mister, dentro la riga Convocati */
 .cv-drow > div{flex:1;min-width:0}
 .cv-drow .cv-pub.inl{margin-top:10px}
+.pz-stage{position:relative}

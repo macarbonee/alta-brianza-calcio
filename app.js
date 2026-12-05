@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796465583";
+const APP_V="1796465752";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1177,28 +1177,29 @@ function bindCvPub(root,onChange){(root||document).querySelectorAll("[data-cvimg
 /* visore a tutto schermo: pizzica per ingrandire, doppio tocco per zoom, trascina per spostarti */
 function openZoom(src,label){
   const ov=document.createElement("div");ov.className="pz";ov.setAttribute("role","dialog");ov.setAttribute("aria-label",label||"Immagine");
-  ov.innerHTML=`<button type="button" class="pz-x" aria-label="Chiudi">×</button><div class="pz-stage"><img src="${src}" alt="${esc(label||"")}" draggable="false"></div><small class="pz-hint">Pizzica o tocca due volte per ingrandire</small>`;
+  ov.innerHTML=`<button type="button" class="pz-x" aria-label="Chiudi">×</button><div class="pz-stage"><img src="${src}" alt="${esc(label||"")}" draggable="false"></div><small class="pz-hint">Pizzica dove vuoi per ingrandire · doppio tocco per tornare intero</small>`;
   document.body.appendChild(ov);const img=ov.querySelector("img"),st=ov.querySelector(".pz-stage");
   const fit=()=>{if(!img.naturalWidth)return;const cs=getComputedStyle(st),aw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
     const k=Math.min(aw/img.naturalWidth,ah/img.naturalHeight);img.style.width=Math.floor(img.naturalWidth*k)+"px";img.style.height=Math.floor(img.naturalHeight*k)+"px";s=1;x=0;y=0;apply(false)};
   if(img.complete)requestAnimationFrame(fit);else img.onload=fit;addEventListener("resize",fit);
   let s=1,x=0,y=0;const pts=new Map();let base=null,lastTap=0;
-  const clamp=()=>{const r=st.getBoundingClientRect(),w=img.offsetWidth*s,h=img.offsetHeight*s;
-    const mx=Math.max(0,(w-r.width)/2),my=Math.max(0,(h-r.height)/2);x=Math.min(mx,Math.max(-mx,x));y=Math.min(my,Math.max(-my,y))};
+  /* zoom libero: nessun ricentraggio automatico; l'unico limite è che un punto del foglio resti al centro dello schermo */
+  const clamp=()=>{const mx=img.offsetWidth*s/2,my=img.offsetHeight*s/2;x=Math.min(mx,Math.max(-mx,x));y=Math.min(my,Math.max(-my,y))};
+  const center=()=>{const r=st.getBoundingClientRect();return {x:r.left+img.offsetLeft+img.offsetWidth/2,y:r.top+img.offsetTop+img.offsetHeight/2}};
   const apply=an=>{img.style.transition=an?"transform .28s cubic-bezier(.22,1,.36,1)":"none";img.style.transform=`translate(${x}px,${y}px) scale(${s})`};
-  const zoomAt=(ns,cx,cy)=>{const r=st.getBoundingClientRect(),ox=cx-r.left-r.width/2,oy=cy-r.top-r.height/2;
-    x=ox-(ox-x)*ns/s;y=oy-(oy-y)*ns/s;s=ns;if(s<=1.01){s=1;x=0;y=0}clamp()};
+  const zoomAt=(ns,cx,cy)=>{const c=center(),ox=cx-c.x,oy=cy-c.y;
+    x=ox-(ox-x)*ns/s;y=oy-(oy-y)*ns/s;s=ns;clamp()};
   st.addEventListener("pointerdown",ev=>{st.setPointerCapture(ev.pointerId);pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-    const now=Date.now();if(pts.size===1&&now-lastTap<300){zoomAt(s>1.2?1:2.6,ev.clientX,ev.clientY);apply(true);lastTap=0;return}lastTap=now;
+    const now=Date.now();if(pts.size===1&&now-lastTap<300){if(s>1.2){s=1;x=0;y=0}else zoomAt(2.6,ev.clientX,ev.clientY);apply(true);lastTap=0;return}lastTap=now;
     base={s,x,y,pts:[...pts.values()].map(p=>({...p}))}});
   st.addEventListener("pointermove",ev=>{if(!pts.has(ev.pointerId)||!base)return;pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const P=[...pts.values()];
     if(P.length>=2&&base.pts.length>=2){const d0=Math.hypot(base.pts[0].x-base.pts[1].x,base.pts[0].y-base.pts[1].y)||1,d1=Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y);
-      const cx=(P[0].x+P[1].x)/2,cy=(P[0].y+P[1].y)/2;s=base.s;x=base.x;y=base.y;zoomAt(Math.min(5,Math.max(1,base.s*d1/d0)),cx,cy)}
-    else if(P.length===1&&s>1){x=base.x+P[0].x-base.pts[0].x;y=base.y+P[0].y-base.pts[0].y;clamp()}
+      const cx=(P[0].x+P[1].x)/2,cy=(P[0].y+P[1].y)/2;s=base.s;x=base.x;y=base.y;const m0x=(base.pts[0].x+base.pts[1].x)/2,m0y=(base.pts[0].y+base.pts[1].y)/2;zoomAt(Math.min(6,Math.max(1,base.s*d1/d0)),m0x,m0y);x+=cx-m0x;y+=cy-m0y;clamp()}
+    else if(P.length===1&&(s>1||x||y)){x=base.x+P[0].x-base.pts[0].x;y=base.y+P[0].y-base.pts[0].y;clamp()}
     apply(false)});
   const up=ev=>{pts.delete(ev.pointerId);base=pts.size?{s,x,y,pts:[...pts.values()].map(p=>({...p}))}:null};
   st.addEventListener("pointerup",up);st.addEventListener("pointercancel",up);
-  st.addEventListener("wheel",ev=>{ev.preventDefault();zoomAt(Math.min(5,Math.max(1,s*(ev.deltaY<0?1.15:1/1.15))),ev.clientX,ev.clientY);apply(false)},{passive:false});
+  st.addEventListener("wheel",ev=>{ev.preventDefault();zoomAt(Math.min(6,Math.max(1,s*(ev.deltaY<0?1.15:1/1.15))),ev.clientX,ev.clientY);apply(false)},{passive:false});
   const close=()=>{document.removeEventListener("keydown",key);removeEventListener("resize",fit);ov.classList.add("out");setTimeout(()=>ov.remove(),reducedM()?0:220)};
   const key=ev=>{if(ev.key==="Escape")close()};document.addEventListener("keydown",key);
   ov.querySelector(".pz-x").onclick=close;requestAnimationFrame(()=>ov.classList.add("in"))}
