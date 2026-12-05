@@ -1905,3 +1905,9 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 .pk.og{border-color:#e2b200;background:rgba(245,197,24,.16)}
 .pk.og b{background:#f5c518;color:#2a2100}
 .glist li:has(.ogtag)::marker{color:#e2b200}
+/* modulo di modifica: niente scorrimento laterale, tutto dentro lo schermo */
+.rep-sw{position:relative}
+.rep-sw input{left:0;top:0;width:1px;height:1px;margin:0}
+.sheet{overflow-x:hidden;overscroll-behavior-x:none}
+.sheet .grid2>*{min-width:0}
+.sheet input[type=date],.sheet input[type=time]{-webkit-appearance:none;appearance:none;min-height:42px;max-width:100%}

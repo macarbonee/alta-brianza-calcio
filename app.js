@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796488549";
+const APP_V="1796489430";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -277,6 +277,8 @@ function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"
 function pd(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}
 function uid(){return "x"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function played(e){return e.type==="partita"&&e.gf!=null&&e.ga!=null&&e.gf!==""&&e.ga!==""}
+/* il giorno della partita, dall'ora del ritrovo, si possono già inserire risultato e marcatori */
+function matchLive(e){if(!e||e.type!=="partita"||e.date!==todayISO)return false;const n=new Date(),t=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");return t>=(ritrovo(e)||"00:00")}
 function res(e){return e.gf>e.ga?"V":e.gf<e.ga?"P":"N"}
 function sorted(){return [...S.events].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))}
 function matchTitle(e){const me=S.short||S.team;return e.home?`${me} – ${e.opponent}`:`${e.opponent} – ${me}`}
@@ -664,7 +666,7 @@ function openEvent(id,fromEl){
       ${isM?convRow(e):""}
       ${!(isM&&/^Giornata/.test(e.note||""))?row("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"M14 6l4 4\"/></svg>","Note",esc(e.note||"")):""}
     </div>
-    <div class="evo-act">${e.date>=todayISO&&!played(e)?`<button class="btn" id="evCal" aria-label="Aggiungi al calendario del telefono"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg><span>Calendario</span></button>`:""}${canEdit?`<button class="btn" id="evEdit">Modifica</button>`:""}${isM&&!FAM?`<button class="btn primary" id="evConv">Convocazioni</button>`:""}</div>
+    <div class="evo-act">${e.date>=todayISO&&!played(e)&&!(isM&&canEdit&&!FAM&&matchLive(e))?`<button class="btn" id="evCal" aria-label="Aggiungi al calendario del telefono"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg><span>Calendario</span></button>`:""}${canEdit?`<button class="btn" id="evEdit">Modifica</button>`:""}${isM&&!FAM?`<button class="btn ${canEdit&&matchLive(e)?"":"primary"}" id="evConv">Convocazioni</button>`:""}${isM&&canEdit&&!FAM&&matchLive(e)?`<button class="btn primary" id="evRes">Risultato</button>`:""}</div>
   </div>`;
   document.body.appendChild(ov);lockScroll(true);
   const box=ov.querySelector(".evo-in");
@@ -693,7 +695,7 @@ function openEvent(id,fromEl){
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
   ov.querySelector(".evo-back").onclick=close;
   const eb=ov.querySelector("#evEdit");if(eb)eb.onclick=()=>{ov.remove();lockScroll(false);editEvent(e.id)};
-  const cb=ov.querySelector("#evConv");if(cb)cb.onclick=()=>openConv(e.id,cb);const ca=ov.querySelector("#evCal");if(ca)ca.onclick=()=>addToCal(e);bindCvPub(ov);
+  const cb=ov.querySelector("#evConv");if(cb)cb.onclick=()=>openConv(e.id,cb);const rb=ov.querySelector("#evRes");if(rb)rb.onclick=()=>{close();setTimeout(()=>openMatch(e.id,null,true),340)};const ca=ov.querySelector("#evCal");if(ca)ca.onclick=()=>addToCal(e);bindCvPub(ov);
   ov.querySelector(".evo-back").focus({preventScroll:true});
 }
 /* ---------- SCHERMATA ALLENAMENTO ---------- */
@@ -1274,9 +1276,9 @@ function matchSheetHTML(e){
     <div class="evo-act">${dirty&&canEdit?`<button class="btn bib" id="m_save">${saving?"Salvo…":"Salva"}</button>`:""}<button class="btn" id="m_close">Chiudi</button></div>
   </div>`;
 }
-function openMatch(id,fromEl){
+function openMatch(id,fromEl,edit){
   const e=S.events.find(x=>x.id===id);if(!e)return;
-  mOpen=id;mMenu=false;mEdit=false;mScoreEdit=false;mPick=null;
+  mOpen=id;mMenu=false;mEdit=!!(edit&&canEdit);mScoreEdit=mEdit&&!played(e);mSeNew=mScoreEdit;mPick=null;
   const old=$("#mOpen");if(old)old.remove();
   const ov=document.createElement("div");ov.className="evo";ov.id="mOpen";
   document.body.appendChild(ov);lockScroll(true);drawMatch();
@@ -1436,7 +1438,7 @@ function vPartite(){
   const ms=sorted().filter(e=>e.type==="partita");
   const nowT=new Date().toTimeString().slice(0,5);
   const past=e=>e.date<todayISO;
-  const todo=ms.filter(e=>!played(e)&&!past(e)), done=ms.filter(e=>played(e)||past(e)).reverse();
+  const todo=ms.filter(e=>!past(e)&&(!played(e)||e.date===todayISO)), done=ms.filter(e=>!todo.includes(e)).reverse();
   const add=canEdit?'<button class="btn small primary addbtn" data-add="match">+ Partita</button>':"";
   const tally=k=>done.filter(e=>played(e)&&res(e)===k).length;
   return `${done.some(played)?`<section><h2>Bilancio</h2><div class="totals">
