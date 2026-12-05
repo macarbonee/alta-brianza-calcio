@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796411269";
+const APP_V="1796465481";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -662,7 +662,7 @@ function openEvent(id,fromEl){
       ${isM?convRow(e):""}
       ${!(isM&&/^Giornata/.test(e.note||""))?row("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"M14 6l4 4\"/></svg>","Note",esc(e.note||"")):""}
     </div>
-    <div class="evo-act">${e.date>=todayISO&&!played(e)?`<button class="btn" id="evCal" aria-label="Aggiungi al calendario del telefono"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg><span>Calendario</span></button>`:""}${canEdit?`<button class="btn" id="evEdit">Modifica</button>`:""}${isM&&!FAM?`<button class="btn primary" id="evConv">Convocazioni</button>`:""}<button class="btn" id="evClose">Chiudi</button></div>
+    <div class="evo-act">${e.date>=todayISO&&!played(e)?`<button class="btn" id="evCal" aria-label="Aggiungi al calendario del telefono"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg><span>Calendario</span></button>`:""}${canEdit?`<button class="btn" id="evEdit">Modifica</button>`:""}${isM&&!FAM?`<button class="btn primary" id="evConv">Convocazioni</button>`:""}</div>
   </div>`;
   document.body.appendChild(ov);lockScroll(true);
   const box=ov.querySelector(".evo-in");
@@ -689,10 +689,10 @@ function openEvent(id,fromEl){
     let done=false;const end=()=>{if(done)return;done=true;ov.remove();if(!document.querySelector(".evo[id],#sheetbg,#drawer"))lockScroll(false)};
     ov.animate([{opacity:1},{opacity:1,offset:.62},{opacity:0}],{duration:520,easing:"ease-out",fill:"forwards"}).onfinish=end;setTimeout(end,640)};
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
-  ov.querySelector("#evClose").onclick=close;ov.querySelector(".evo-back").onclick=close;
+  ov.querySelector(".evo-back").onclick=close;
   const eb=ov.querySelector("#evEdit");if(eb)eb.onclick=()=>{ov.remove();lockScroll(false);editEvent(e.id)};
   const cb=ov.querySelector("#evConv");if(cb)cb.onclick=()=>openConv(e.id,cb);const ca=ov.querySelector("#evCal");if(ca)ca.onclick=()=>addToCal(e);bindCvPub(ov);
-  ov.querySelector("#evClose").focus({preventScroll:true});
+  ov.querySelector(".evo-back").focus({preventScroll:true});
 }
 /* ---------- SCHERMATA ALLENAMENTO ---------- */
 function trainTiles(e){const st=attStats(e),has=e.att&&Object.keys(e.att).length;
@@ -2165,7 +2165,7 @@ function bind(){bindPushAsk();
   bindTattica();
   bindRosa();bindPhotos();
 }
-addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closeMatch();const o=$("#evClose");o&&o.click()}});
+addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();closeMatch();const o=$("#evOpen .evo-back");o&&o.click()}});
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(ORDER.includes(h)&&h!==tab)goTab(h)});
 addEventListener("beforeunload",e=>{if(dirty&&!saving){e.preventDefault();e.returnValue=""}});
 
