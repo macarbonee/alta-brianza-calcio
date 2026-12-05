@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796492516";
+const APP_V="1796492667";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1623,7 +1623,9 @@ async function skCanvases(p){
       txt("SCHEDA GIOCATORE",M(14)+M(19)*(logo?logo.width/logo.height:0)+M(5),M(29.5),F(700,22,"d"),"#fff",{ls:M(.3)});
       txt("STAGIONE",M(196),M(17),F(700,7.5),"#f1d39c",{al:"right",ls:M(.6)});txt(S.stagione||"",M(196),M(27),F(700,19,"d"),"#fff",{al:"right"});
       /* maglietta come nella Rosa (rossa per i portieri), con il numero */
-      if(jsy){const js=M(40),jx=M(16),jy=M(43);{const hx=jx+js/2,hy=jy+js/2,hg=g.createRadialGradient(hx,hy,0,hx,hy,js*.62);hg.addColorStop(0,"rgba(255,255,255,.95)");hg.addColorStop(.62,"rgba(255,255,255,.85)");hg.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=hg;g.beginPath();g.arc(hx,hy,js*.62,0,7);g.fill()}g.save();g.shadowColor="rgba(0,0,0,.35)";g.shadowBlur=M(4);g.shadowOffsetY=M(2);g.drawImage(jsy,jx,jy,js,js);g.restore();
+      if(jsy){const js=M(40),jx=M(16),jy=M(43);
+        /* bagliore sottile che segue il contorno della maglia */
+        g.save();g.shadowColor="rgba(255,255,255,.95)";g.shadowBlur=M(1.6);for(let i=0;i<3;i++)g.drawImage(jsy,jx,jy,js,js);g.restore();g.drawImage(jsy,jx,jy,js,js);
         const gk=p.role==="Portiere",n=String(p.num||"");g.font=`800 ${js*(n.length>1?.36:.42)}px Outfit, system-ui, sans-serif`;g.textAlign="center";g.textBaseline="middle";
         g.lineJoin="round";g.lineWidth=js*.032;g.strokeStyle=gk?"#5c0d09":"#0b1650";g.strokeText(n,jx+js*.5,jy+js*.565);g.fillStyle="#fff";g.fillText(n,jx+js*.5,jy+js*.565)}
       /* foto del ragazzo, se c'è, in un cerchio a destra */
