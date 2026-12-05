@@ -1976,7 +1976,33 @@ button.skd{width:24px;height:24px;cursor:pointer;-webkit-tap-highlight-color:tra
 .sk-note p{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink)}
 .sk-note p.empty{color:var(--muted);font-style:italic}
 .sk-note textarea{width:100%;min-width:0;box-sizing:border-box;font:500 14.5px/1.45 var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
-.sko .evo-act{position:sticky;bottom:0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+.sko .evo-act{position:static;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 @media (max-width:700px){.sk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sk-rpes{grid-column:1/-1}.sk-cats{grid-template-columns:1fr}.sk-notes{grid-template-columns:1fr}}
 @media (max-width:420px){.sk-top{flex-wrap:wrap}.sk-ts{text-align:left;max-width:none;flex-basis:100%;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 8px}.sk-ts b{margin:0 8px 0 0;font-size:18px}}
 .sk-in .sk-eval:has(button.skd) .sk-cats{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+/* scheda giocatore v2: elenco di parametri modificabili */
+.sk-head{display:flex;align-items:center;gap:14px;padding:6px 4px 2px}
+.sk-head .sk-ph{width:58px;height:58px}
+.sk-head small{display:block;font:800 11px var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.sk-head b{display:block;font:500 22px var(--f-ui);color:var(--ink)}
+.sk-head span{font:700 13.5px var(--f-ui);color:var(--muted)}
+.sk-sec{padding:6px 16px 14px}
+.sk-sec .sk-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:12px 0 6px}
+.sk-sec .sk-h small{font:600 11.5px var(--f-ui);letter-spacing:0;text-transform:none;color:var(--muted)}
+.sk-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+.sk-r>span{font:600 14px var(--f-ui);color:var(--ink);flex:1;min-width:0}
+.sk-r>b{font:700 14.5px var(--f-ui);color:var(--muted);text-align:right;min-width:0;overflow-wrap:anywhere;max-width:60%}
+.sk-r input,.sk-r select{flex:none;width:auto;max-width:55%;font:700 14.5px var(--f-ui);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:38px;-webkit-appearance:none;appearance:none;text-align:right}
+.sk-sec textarea{width:100%;min-width:0;box-sizing:border-box;font:500 14.5px/1.45 var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:none;overflow:hidden;margin-top:2px}
+.sk-in .sk-eval{margin:10px 0;padding:12px}
+.sk-in .sk-eval .sk-eh{margin-bottom:6px}
+.sk-in .sk-cat{background:none;padding:8px 0 2px;border-radius:0}
+.sk-in .sk-eval .skd{border-color:color-mix(in srgb,var(--accent) 70%,var(--muted))}
+.sk-in .sk-eval .skd.f{background:var(--accent);border-color:var(--accent)}
+.sk-in .sk-eval .skd.h{background:linear-gradient(90deg,var(--accent) 50%,transparent 50%)}
+.sk-in .sk-eval:not(.cur) .sk-badge{background:color-mix(in srgb,var(--muted) 80%,transparent)}
+.sk-in .sk-it{padding:4px 0}
+.sk-addev{width:100%;justify-content:center;margin-top:6px}
+.skp-pages{display:flex;flex-direction:column;gap:12px;max-height:56vh;overflow-y:auto;overflow-x:hidden;margin:10px 0}
+.skp-pages .cvp-img{margin:0}
+@media (min-width:760px){.sk-in .sk-eval{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px}.sk-in .sk-eval .sk-eh,.sk-in .sk-eval .sk-delev{grid-column:1/-1}}

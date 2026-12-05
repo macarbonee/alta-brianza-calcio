@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796491578";
+const APP_V="1796492145";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1511,82 +1511,203 @@ function nameHTML(n){n=String(n||"").trim();const i=n.indexOf(" ");return i<0?es
 function rolesHTML(p){const r1=p.role||"Centrocampista",r2=p.role2&&p.role2!==r1?p.role2:"";
   return `<div class="pl-roles"><span class="rpill" style="--c:${RCOL[r1]}">${esc(r1)}</span>${r2?`<span class="rpill alt" style="--c:${RCOL[r2]}">${esc(r2)}</span>`:""}</div>`}
 function roleTxt(p){return p.role2&&p.role2!==p.role?`${p.role} · ${p.role2}`:p.role}
-/* ---------- SCHEDA GIOCATORE (solo mister): dati, presenze, valutazioni 1–5, note tecniche ---------- */
+/* ---------- SCHEDA GIOCATORE (solo mister): elenco di parametri modificabili + PDF ---------- */
 const SK_CATS=[["Tecnica",[["ctrl","Controllo palla"],["pass","Passaggio"],["tiro","Tiro"],["drib","Dribbling"],["testa","Colpo di testa"]]],
   ["Fisico-atletica",[["vel","Velocità"],["res","Resistenza"],["coord","Coordinazione"],["agi","Agilità"],["forza","Forza"]]],
   ["Comportamento",[["imp","Impegno"],["reg","Rispetto delle regole"],["team","Spirito di squadra"],["conc","Concentrazione"],["punt","Puntualità"]]]];
 const SK_NOTES=[["health","Area sanitaria e infortuni","Eventuali infortuni, problemi fisici o note mediche"],["forza","Punti di forza","Cosa fa bene, dove è migliorato"],
   ["miglior","Aree di miglioramento","Su cosa deve lavorare"],["obiettivi","Obiettivi di crescita","Obiettivi concreti per i prossimi mesi"]];
-let skOpenId=null;
 function skConv(pid){const ms=S.events.filter(e=>e.type==="partita"&&(played(e)||e.date<todayISO));return {yes:ms.filter(e=>!(e.nc||[]).includes(pid)).length,tot:ms.length}}
 function skTeamRpe(){let s=0,n=0;S.events.filter(e=>e.type!=="partita").forEach(e=>Object.values(e.att||{}).forEach(r=>{if(r&&r.in&&r.rpe!=null){s+=r.rpe;n++}}));return n?s/n:null}
 function skDate(d){if(!d)return "—";const [y,m,g]=String(d).split("-");return g&&m&&y?`${g}/${m}/${y}`:"—"}
-function skMonths(a,b){const x=pd(a),y=pd(b);let m=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth();if(y.getDate()<x.getDate())m--;return Math.max(0,m)}
-function skDots(v,ed,key,ei){v=+v||0;let h="";for(let i=1;i<=5;i++){const c=v>=i?"f":v>=i-.5?"h":"";h+=ed?`<button type="button" class="skd ${c}" data-skv="${ei}:${key}:${i}" aria-label="${i}"></button>`:`<i class="skd ${c}"></i>`}return `<span class="skdots">${h}</span>`}
-function skEvalHTML(ev,ei,label,cur,ed){
-  return `<div class="sk-eval ${cur?"cur":""}">
-    <div class="sk-eh"><span class="sk-badge">${label}</span>${ed?`<label class="sk-edate">Valutazione al <input type="date" data-skdate="${ei}" value="${esc(ev.date||"")}"></label>`:`<b>Valutazione al ${skDate(ev.date)}</b>`}<small>Scala 1–5 · 1 = da sviluppare · 5 = eccellente</small></div>
-    <div class="sk-cats">${SK_CATS.map(([t,items])=>`<div class="sk-cat"><h4>${t}</h4>${items.map(([k,l])=>`<div class="sk-it"><span>${l}</span>${skDots((ev.v||{})[k],ed,k,ei)}</div>`).join("")}</div>`).join("")}</div>
-    ${ed&&ei>0?`<button type="button" class="sk-delev" data-skdel="${ei}">Elimina questa valutazione</button>`:""}</div>`}
+function skMonths(a,b){if(!a||!b)return 0;const x=pd(a),y=pd(b);let m=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth();if(y.getDate()<x.getDate())m--;return Math.max(0,m)}
+function skFacts(p){const sk=p.sk||{},a=playerAtt(p.id),c=skConv(p.id),tr=skTeamRpe();
+  const nm=String(p.name||"").trim(),sp=nm.indexOf(" ");
+  const pos1=(p.pos1||[]).map(k=>POS[k]||k),pos2=(p.pos2||[]).filter(k=>!(p.pos1||[]).includes(k)).map(k=>POS[k]||k);
+  return {sk,a,c,tr,first:sp<0?nm:nm.slice(0,sp),last:sp<0?"":nm.slice(sp+1),main:pos1[0]||p.role||"—",alt:[...pos1.slice(1),...pos2].join(", ")||(p.role2&&p.role2!==p.role?p.role2:"—")}}
+function skDots(v,key,ei){v=+v||0;let h="";for(let i=1;i<=5;i++){const c=v>=i?"f":v>=i-.5?"h":"";h+=`<button type="button" class="skd ${c}" data-skv="${ei}:${key}:${i}" aria-label="${i}"></button>`}return `<span class="skdots">${h}</span>`}
 function openScheda(pid){
   const P=()=>S.players.find(x=>x.id===pid);if(!P()||!canEdit||FAM)return;
-  skOpenId=pid;let edit=false,work=null;
   const old=$("#skOpen");if(old)old.remove();
   const ov=document.createElement("div");ov.className="evo sko";ov.id="skOpen";document.body.appendChild(ov);lockScroll(true);
-  const close=()=>{if(!ov.id)return;if(edit)save();ov.id="";skOpenId=null;ov.classList.add("out");
+  let sT=null;
+  /* ogni modifica si salva da sola */
+  const commit=(now)=>{clearTimeout(sT);const run=()=>{const p=P();if(!p)return;const w=p.sk||{};const sk={};
+      ["birth","foot","health","forza","miglior","obiettivi"].forEach(k=>{const v=String(w[k]||"").trim();if(v)sk[k]=w[k]});
+      const ev=(w.evals||[]).filter(e=>e.date||Object.keys(e.v||{}).length);if(ev.length)sk.evals=ev;
+      if(Object.keys(sk).length)p.sk=sk;else delete p.sk;dirty=true;autosave()};if(now)run();else sT=setTimeout(run,500)};
+  const W=()=>{const p=P();if(!p.sk)p.sk={};return p.sk};
+  const close=()=>{if(!ov.id)return;commit(true);ov.id="";ov.classList.add("out");
     setTimeout(()=>{ov.remove();if(!document.querySelector(".evo"))lockScroll(false)},reducedM()?0:240)};
-  const save=()=>{const p=P();if(!p||!work)return;
-    const sk={};["birth","foot","health","forza","miglior","obiettivi"].forEach(k=>{const v=String(work[k]||"").trim();if(v)sk[k]=v});
-    const ev=(work.evals||[]).filter(e=>e.date||Object.keys(e.v||{}).length).sort((a,b)=>String(a.date).localeCompare(String(b.date)));if(ev.length)sk.evals=ev;
-    if(JSON.stringify(sk)!==JSON.stringify(p.sk||{})){if(Object.keys(sk).length)p.sk=sk;else delete p.sk;dirty=true;autosave()}};
   const draw=()=>{const p=P();if(!p){close();return}
-    const sk=edit?work:(p.sk||{}),a=playerAtt(p.id),c=skConv(p.id),tr=skTeamRpe();
-    const nm=String(p.name||"").trim(),sp=nm.indexOf(" "),first=sp<0?nm:nm.slice(0,sp),last=sp<0?"":nm.slice(sp+1);
-    const pos1=(p.pos1||[]).map(k=>POS[k]||k),pos2=(p.pos2||[]).filter(k=>!(p.pos1||[]).includes(k)).map(k=>POS[k]||k);
-    const main=pos1[0]||p.role||"—",alt=[...pos1.slice(1),...pos2].join(", ")||(p.role2&&p.role2!==p.role?p.role2:"—");
-    const ev=(sk.evals||[]);const f0=ev[0],fl=ev.length>1?ev[ev.length-1]:null;
-    const fld=(l,v)=>`<div class="sk-f"><small>${l}</small><b>${v}</b></div>`;
-    const evals=!ev.length?(edit?"":`<div class="sk-empty">Nessuna valutazione ancora. Tocca <b>Modifica</b> per inserire la prima.</div>`)
-      :edit?ev.map((e,i)=>skEvalHTML(e,i,i===0?"1ª valutazione":i===ev.length-1?`${i+1}ª valutazione · attuale`:`${i+1}ª valutazione`,i===ev.length-1&&i>0,true)).join("")
-      :skEvalHTML(f0,0,ev.length>1?"1ª valutazione":"Valutazione · attuale",ev.length===1,false)+(fl?`<div class="sk-gap"><span>↓ ${(m=>m===1?"1 mese dopo":m+" mesi dopo")(skMonths(f0.date,fl.date))}</span></div>`+skEvalHTML(fl,ev.length-1,`${ev.length}ª valutazione · attuale`,true,false):"");
-    ov.innerHTML=`<button class="evo-edit ${edit?"on":""}" id="sk_mode">${edit?"Fine":"Modifica"}</button><button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    const f=skFacts(p),sk=f.sk,ev=sk.evals||[];
+    const auto=(l,v)=>`<div class="sk-r auto"><span>${l}</span><b>${v}</b></div>`;
+    const evHTML=(e,i)=>`<div class="sk-eval ${i===ev.length-1?"cur":""}">
+      <div class="sk-eh"><span class="sk-badge">${i+1}ª valutazione${i===ev.length-1&&ev.length>1?" · attuale":""}</span>
+        <label class="sk-edate"><span>del</span><input type="date" data-skdate="${i}" value="${esc(e.date||"")}"></label></div>
+      ${SK_CATS.map(([t,items])=>`<div class="sk-cat"><h4>${t}</h4>${items.map(([k,l])=>`<div class="sk-it"><span>${l}</span>${skDots((e.v||{})[k],k,i)}</div>`).join("")}</div>`).join("")}
+      ${ev.length>1?`<button type="button" class="sk-delev" data-skdel="${i}">Elimina questa valutazione</button>`:""}</div>`;
+    ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="evo-in sk-in" role="dialog" aria-modal="true" aria-label="Scheda giocatore ${esc(p.name)}">
-      <div class="sk-top"><img src="${(S.logos||{})[S.team]||LOGO}" alt=""><div class="sk-tt"><small>${esc(S.team||"Alta Brianza Calcio")} · ${esc(S.categoria||"")}</small><h2>Scheda giocatore</h2></div>
-        <div class="sk-ts"><small>Stagione</small><b>${esc(S.stagione||"")}</b>${(S.staff||[]).length?`<small>${S.staff.length>1?"Allenatori":"Allenatore"}</small><span>${S.staff.map(esc).join(" · ")}</span>`:""}</div></div>
-      <div class="card sk-card"><div class="sk-who">${photoBox(p,"sk-ph")}<div><b class="sk-nm">${nameHTML(p.name)}</b><span class="sk-num">#${esc(p.num)}</span></div></div>
-        <h3 class="sk-h">Dati anagrafici</h3>
-        <div class="sk-grid">${fld("Nome",esc(first)||"—")}${fld("Cognome",esc(last)||"—")}
-          ${edit?`<label class="sk-f"><small>Data di nascita</small><input type="date" id="sk_birth" value="${esc(sk.birth||"")}"></label>`:fld("Data di nascita",skDate(sk.birth))}
-          ${fld("Ruolo principale",esc(main))}${fld("Ruoli alternativi",esc(alt))}
-          ${edit?`<label class="sk-f"><small>Piede preferito</small><select id="sk_foot"><option value="">—</option>${["Destro","Sinistro","Ambidestro"].map(o=>`<option ${sk.foot===o?"selected":""}>${o}</option>`).join("")}</select></label>`:fld("Piede preferito",esc(sk.foot||"—"))}
-          ${fld("Convocazioni",c.tot?`${c.yes} su ${c.tot}`:"—")}${fld("Presenze agli allenamenti",a.tot?`${a.pres} su ${a.tot}`:"—")}
-          <div class="sk-rpes"><div class="sk-rpe me" style="--c:${RPEC(a.rpe==null?null:Math.round(a.rpe))}"><small>RPE medio</small><b>${a.rpe==null?"–":a.rpe.toFixed(1)}</b></div><div class="sk-rpe tm"><small>RPE squadra</small><b>${tr==null?"–":tr.toFixed(1)}</b></div></div>
-        </div>
-        ${edit?`<p class="sk-hint">Ruoli, convocazioni, presenze e RPE si aggiornano da soli dalla Rosa, dalle convocazioni e dagli allenamenti.</p>`:""}
-      </div>
-      <div class="card sk-card">${evals}${edit?`<button type="button" class="btn primary sk-addev" id="sk_addev">+ Nuova valutazione</button><p class="sk-hint">Tocca un pallino per il voto; toccalo di nuovo per il mezzo punto.</p>`:""}</div>
-      <div class="sk-notes">${SK_NOTES.map(([k,t,ph])=>`<div class="card sk-note"><h3 class="sk-h">${t}</h3>${edit?`<textarea data-sknote="${k}" rows="4" placeholder="${ph}">${esc(sk[k]||"")}</textarea>`:`<p class="${sk[k]?"":"empty"}">${sk[k]?esc(sk[k]).replace(/\n/g,"<br>"):"Da compilare"}</p>`}</div>`).join("")}</div>
-      ${edit?`<div class="evo-act"><button class="btn primary" id="sk_done">Salva scheda</button></div>`:""}
+      <div class="sk-head">${photoBox(p,"sk-ph")}<div><small>Scheda giocatore · ${esc(S.stagione||"")}</small><b>${nameHTML(p.name)}</b><span>#${esc(p.num)} · ${esc(f.main)}</span></div></div>
+      <div class="card sk-sec"><h3 class="sk-h">Dati anagrafici</h3>
+        ${auto("Nome",esc(f.first)||"—")}${auto("Cognome",esc(f.last)||"—")}
+        <label class="sk-r"><span>Data di nascita</span><input type="date" id="sk_birth" value="${esc(sk.birth||"")}"></label>
+        ${auto("Ruolo principale",esc(f.main))}${auto("Ruoli alternativi",esc(f.alt))}
+        <label class="sk-r"><span>Piede preferito</span><select id="sk_foot"><option value="">—</option>${["Destro","Sinistro","Ambidestro"].map(o=>`<option ${sk.foot===o?"selected":""}>${o}</option>`).join("")}</select></label>
+        ${auto("Convocazioni",f.c.tot?`${f.c.yes} su ${f.c.tot}`:"—")}${auto("Presenze agli allenamenti",f.a.tot?`${f.a.pres} su ${f.a.tot}`:"—")}
+        ${auto("RPE medio",f.a.rpe==null?"—":f.a.rpe.toFixed(1))}${auto("RPE squadra",f.tr==null?"—":f.tr.toFixed(1))}
+        <p class="sk-hint">Le voci in grigio si aggiornano da sole dalla Rosa, dalle convocazioni e dagli allenamenti.</p></div>
+      <div class="card sk-sec"><h3 class="sk-h">Valutazioni <small>scala 1–5 · 1 = da sviluppare · 5 = eccellente</small></h3>
+        ${ev.map(evHTML).join("")||'<p class="sk-hint">Nessuna valutazione: aggiungi la prima.</p>'}
+        <button type="button" class="btn sk-addev" id="sk_addev">+ ${ev.length?"Nuova valutazione":"Prima valutazione"}</button>
+        <p class="sk-hint">Tocca un pallino per il voto, toccalo di nuovo per il mezzo punto. La nuova valutazione parte dai voti della precedente.</p></div>
+      ${SK_NOTES.map(([k,t,ph])=>`<div class="card sk-sec"><h3 class="sk-h">${t}</h3><textarea data-sknote="${k}" rows="3" placeholder="${ph}">${esc(sk[k]||"")}</textarea></div>`).join("")}
+      <div class="evo-act"><button class="btn primary cv-pdf" id="sk_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Crea PDF</span></button></div>
     </div>`;
     bindPhotos(ov);
     ov.querySelector(".evo-back").onclick=close;
-    const tog=()=>{if(edit){save();edit=false;work=null;toast("Scheda salvata")}else{edit=true;work=JSON.parse(JSON.stringify(P().sk||{}));if(!work.evals)work.evals=[]}const y=ov.scrollTop;draw();ov.scrollTop=y};
-    ov.querySelector("#sk_mode").onclick=tog;const dn=ov.querySelector("#sk_done");if(dn)dn.onclick=tog;
-    if(!edit)return;
-    const b=ov.querySelector("#sk_birth");if(b)b.onchange=()=>{work.birth=b.value};
-    const ft=ov.querySelector("#sk_foot");if(ft)ft.onchange=()=>{work.foot=ft.value};
-    ov.querySelectorAll("[data-sknote]").forEach(t=>t.oninput=()=>{work[t.dataset.sknote]=t.value});
-    ov.querySelectorAll("[data-skdate]").forEach(i=>i.onchange=()=>{work.evals[+i.dataset.skdate].date=i.value});
-    ov.querySelectorAll("[data-skv]").forEach(btn=>btn.onclick=()=>{const [ei,k,n]=btn.dataset.skv.split(":");const e=work.evals[+ei];e.v=e.v||{};
+    const red=()=>{const y=ov.scrollTop;draw();ov.scrollTop=y};
+    ov.querySelector("#sk_birth").onchange=ev2=>{W().birth=ev2.target.value;commit()};
+    ov.querySelector("#sk_foot").onchange=ev2=>{W().foot=ev2.target.value;commit()};
+    ov.querySelectorAll("[data-sknote]").forEach(t=>{t.oninput=()=>{W()[t.dataset.sknote]=t.value;commit()};
+      const fit=()=>{t.style.height="auto";t.style.height=Math.max(t.scrollHeight,72)+"px"};fit();t.addEventListener("input",fit)});
+    ov.querySelectorAll("[data-skdate]").forEach(i=>i.onchange=()=>{W().evals[+i.dataset.skdate].date=i.value;commit()});
+    ov.querySelectorAll("[data-skv]").forEach(btn=>btn.onclick=()=>{const [ei,k,n]=btn.dataset.skv.split(":");const e=W().evals[+ei];e.v=e.v||{};
       const cur=+e.v[k]||0,i=+n;const nv=cur===i?i-.5:cur===i-.5?(i===1?0:i):i;if(nv>0)e.v[k]=nv;else delete e.v[k];
-      draw2()});
-    const ad=ov.querySelector("#sk_addev");if(ad)ad.onclick=()=>{const last=work.evals[work.evals.length-1];work.evals.push({date:todayISO,v:last?{...last.v}:{}});const y=ov.scrollTop;draw();ov.scrollTop=y;
-      const evs=ov.querySelectorAll(".sk-eval");const l=evs[evs.length-1];if(l)l.scrollIntoView({block:"center",behavior:reducedM()?"auto":"smooth"})};
-    ov.querySelectorAll("[data-skdel]").forEach(x=>x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent="Tocca di nuovo per eliminare";return}work.evals.splice(+x.dataset.skdel,1);const y=ov.scrollTop;draw();ov.scrollTop=y})};
-  const draw2=()=>{const y=ov.scrollTop;draw();ov.scrollTop=y};
+      const box=btn.parentElement;box.outerHTML=skDots(e.v[k],k,ei);commit();
+      ov.querySelectorAll(`[data-skv^="${ei}:${k}:"]`).forEach(x=>x.onclick=btn.onclick)});
+    ov.querySelector("#sk_addev").onclick=()=>{const w=W();w.evals=w.evals||[];const last=w.evals[w.evals.length-1];w.evals.push({date:todayISO,v:last?{...last.v}:{}});commit();red();
+      const evs=ov.querySelectorAll(".sk-eval");const l=evs[evs.length-1];if(l)l.scrollIntoView({block:"start",behavior:reducedM()?"auto":"smooth"})};
+    ov.querySelectorAll("[data-skdel]").forEach(x=>x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent="Tocca di nuovo per eliminare";return}W().evals.splice(+x.dataset.skdel,1);commit();red()});
+    const pb=ov.querySelector("#sk_pdf");pb.onclick=()=>{commit(true);openSkPdf(P(),pb)}};
   draw();requestAnimationFrame(()=>ov.classList.add("in"));
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
-  const key=ev=>{if(ev.key==="Escape"&&ov.isConnected){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
+  const key=ev=>{if(ev.key==="Escape"&&ov.isConnected&&!document.getElementById("sheetbg")){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
+/* PDF a più pagine (una immagine JPEG per pagina) */
+function pdfFromJpegs(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const put=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);len+=b.length};
+  const Wp=595.28,Hp=841.89,n=pages.length;put("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const obj=(i,s)=>{offs[i]=len;put(`${i} 0 obj\n${s}\nendobj\n`)};
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,`<< /Type /Pages /Kids [${pages.map((_,k)=>`${3+k*3} 0 R`).join(" ")}] /Count ${n} >>`);
+  pages.forEach((pg,k)=>{const o=3+k*3,cs=`q ${Wp} 0 0 ${Hp} 0 0 cm /Im0 Do Q`;
+    obj(o,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${Wp} ${Hp}] /Resources << /XObject << /Im0 ${o+2} 0 R >> >> /Contents ${o+1} 0 R >>`);
+    obj(o+1,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+    offs[o+2]=len;put(`${o+2} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>\nstream\n`);put(pg.jpg);put("\nendstream\nendobj\n")});
+  const tot=3+n*3,x=len;put(`xref\n0 ${tot}\n0000000000 65535 f \n`+Array.from({length:tot-1},(_,i)=>String(offs[i+1]).padStart(10,"0")+" 00000 n \n").join(""));
+  put(`trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);return new Blob(parts,{type:"application/pdf"})}
+async function skCanvases(p){
+  try{await Promise.all([...["400","600","700","800"].map(w=>document.fonts.load(`${w} 20px Sora`)),document.fonts.load("700 20px Antonio")])}catch(_){}
+  const s=7.88,W=Math.round(210*s),H=Math.round(297*s),M=v=>v*s;
+  const F=(w,pt,fam)=>`${w} ${pt*0.3528*s}px ${fam==="d"?"Antonio, 'Arial Narrow', sans-serif":"Sora, system-ui, sans-serif"}`;
+  const NAVY="#0f1d5c",BLUE="#2a4bd0",GOLD="#c9a46a",INK="#131a33",MUTE="#6b7491",LINE="#e3e6ef",SOFT="#f3f5fa";
+  const f=skFacts(p),sk=f.sk,ev=sk.evals||[],e0=ev[0],e1=ev.length>1?ev[ev.length-1]:null,cur=e1||e0;
+  const [logo,photo]=await Promise.all([loadImg((S.logos||{})[S.team]||LOGO),p.photo?storeImg("foto",p.photo).then(loadImg).catch(()=>null):Promise.resolve(null)]);
+  const pages=[];let g,y;
+  const txt=(t,x,yy,font,col,o={})=>{g.font=font;g.fillStyle=col;g.textAlign=o.al||"left";g.textBaseline=o.bl||"alphabetic";
+    if("letterSpacing" in g)g.letterSpacing=o.ls?(o.ls+"px"):"0px";g.fillText(t,x,yy);if("letterSpacing" in g)g.letterSpacing="0px"};
+  const wrap=(t,font,maxW)=>{g.font=font;const L=[];String(t||"").split(/\n/).forEach(par=>{let cur="";par.split(/\s+/).filter(Boolean).forEach(w=>{const tr=cur?cur+" "+w:w;if(g.measureText(tr).width>maxW&&cur){L.push(cur);cur=w}else cur=tr});L.push(cur)});return L};
+  const rr=(x,yy,w,h,r)=>{g.beginPath();g.roundRect?g.roundRect(x,yy,w,h,r):g.rect(x,yy,w,h)};
+  const newPage=(first)=>{const cv=document.createElement("canvas");cv.width=W;cv.height=H;g=cv.getContext("2d");pages.push(cv);
+    g.fillStyle="#fff";g.fillRect(0,0,W,H);
+    if(first){/* copertina: fascia blu con il nome in grande */
+      const hh=M(92),gr=g.createLinearGradient(0,0,W,hh);gr.addColorStop(0,"#2648c9");gr.addColorStop(.6,"#132a7a");gr.addColorStop(1,NAVY);g.fillStyle=gr;g.fillRect(0,0,W,hh);
+      g.save();g.globalAlpha=.08;g.fillStyle="#fff";for(let i=0;i<7;i++){g.beginPath();g.moveTo(M(120+i*16),0);g.lineTo(M(150+i*16),0);g.lineTo(M(90+i*16),hh);g.lineTo(M(60+i*16),hh);g.closePath();g.fill()}g.restore();
+      g.fillStyle=GOLD;g.fillRect(0,hh,W,M(1.4));
+      if(logo){const lh=M(19),lw=lh*logo.width/logo.height;g.drawImage(logo,M(14),M(12),lw,lh)}
+      txt(`${(S.team||"").toUpperCase()} · ${(S.categoria||"").toUpperCase()}`,M(14)+M(19)*(logo?logo.width/logo.height:0)+M(5),M(20),F(700,8.5),"#f1d39c",{ls:M(.6)});
+      txt("SCHEDA GIOCATORE",M(14)+M(19)*(logo?logo.width/logo.height:0)+M(5),M(29.5),F(700,22,"d"),"#fff",{ls:M(.3)});
+      txt("STAGIONE",M(196),M(17),F(700,7.5),"#f1d39c",{al:"right",ls:M(.6)});txt(S.stagione||"",M(196),M(27),F(700,19,"d"),"#fff",{al:"right"});
+      /* foto o numero */
+      const cx=M(36),cy=M(63),r=M(17);g.save();g.beginPath();g.arc(cx,cy,r+M(1.2),0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();
+      if(photo){const k=Math.max(2*r/photo.width,2*r/photo.height);g.drawImage(photo,cx-photo.width*k/2,cy-photo.height*k/2,photo.width*k,photo.height*k)}
+      else{const gg=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r);gg.addColorStop(0,"#3a5ce0");gg.addColorStop(1,"#1b2f86");g.fillStyle=gg;g.fillRect(cx-r,cy-r,2*r,2*r);txt(String(p.num||""),cx,cy+M(1),F(700,30,"d"),"#fff",{al:"center",bl:"middle"})}
+      g.restore();
+      txt(f.first,M(60),M(58),F(400,20),"#fff");txt(f.last.toUpperCase(),M(60),M(70),F(800,24),"#fff");
+      g.font=F(700,9);const pill=`#${p.num} · ${f.main}`,pw=g.measureText(pill).width+M(8);rr(M(60),M(75),pw,M(7.5),M(3.75));g.fillStyle="rgba(255,255,255,.16)";g.fill();txt(pill,M(64),M(80.3),F(700,9),"#fff");
+      txt(String(p.num||""),M(198),M(86),F(700,70,"d"),"rgba(255,255,255,.10)",{al:"right"});
+      y=M(104)}
+    else{g.fillStyle=NAVY;g.fillRect(0,0,W,M(14));g.fillStyle=GOLD;g.fillRect(0,M(14),W,M(.8));
+      txt(`SCHEDA GIOCATORE · ${p.name.toUpperCase()}`,M(14),M(9.2),F(700,8.5),"#fff",{ls:M(.5)});txt(S.stagione||"",M(196),M(9.2),F(700,8.5),"#f1d39c",{al:"right"});y=M(26)}};
+  const need=h=>{if(y+h>H-M(18))newPage(false)};
+  const title=(t,sub,x0,noAdv)=>{if(x0==null)need(M(16));const x=M(x0==null?14:x0);g.fillStyle=BLUE;rr(x,y-M(5),M(1.6),M(7),M(.8));g.fill();txt(t.toUpperCase(),x+M(4.5),y+M(1),F(800,11.5),INK,{ls:M(.25)});if(sub)txt(sub,M(196),y+M(1),F(500,7.5),MUTE,{al:"right"});if(!noAdv)y+=M(9)};
+  newPage(true);
+  /* indicatori */
+  const stat=(x,w,lab,big,small,pct,col)=>{rr(M(x),y,M(w),M(30),M(4));g.fillStyle=SOFT;g.fill();
+    txt(lab.toUpperCase(),M(x+5),y+M(8),F(700,7),MUTE,{ls:M(.35)});txt(big,M(x+5),y+M(21),F(800,20),col||INK);if(small){g.font=F(800,20);const bw=g.measureText(big).width;txt(small,M(x+5)+bw+M(1.5),y+M(21),F(600,10),MUTE)}
+    if(pct!=null){const cx=M(x+w-9.5),cy=y+M(19),r=M(5.6);g.lineWidth=M(2.2);g.strokeStyle=LINE;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();g.strokeStyle=col||BLUE;g.lineCap="round";g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,pct));g.stroke();g.lineCap="butt";txt(Math.round(pct*100)+"%",cx,cy+M(.3),F(800,5.4),INK,{al:"center",bl:"middle"})}};
+  const rc=v=>v==null?MUTE:v<=3?"#2f9e5a":v<=5?"#c99a1e":v<=7?"#e07a1f":"#d0412f";
+  title("Presenze e carico");
+  stat(14,43,"Convocazioni",f.c.tot?String(f.c.yes):"—",f.c.tot?`/ ${f.c.tot}`:"",f.c.tot?f.c.yes/f.c.tot:null,BLUE);
+  stat(60,43,"Allenamenti",f.a.tot?String(f.a.pres):"—",f.a.tot?`/ ${f.a.tot}`:"",f.a.tot?f.a.pres/f.a.tot:null,"#2f9e5a");
+  stat(106,43,"RPE medio",f.a.rpe==null?"—":f.a.rpe.toFixed(1),"",null,rc(f.a.rpe));
+  stat(152,44,"RPE squadra",f.tr==null?"—":f.tr.toFixed(1),"",null,rc(f.tr));
+  y+=M(40);
+  /* dati anagrafici in griglia */
+  title("Dati anagrafici");
+  const cells=[["Nome",f.first||"—"],["Cognome",f.last||"—"],["Data di nascita",skDate(sk.birth)],["Ruolo principale",f.main],["Ruoli alternativi",f.alt],["Piede preferito",sk.foot||"—"]];
+  cells.forEach(([l,v],i)=>{const cx=M(14+(i%3)*61),cy=y+Math.floor(i/3)*M(17);txt(l.toUpperCase(),cx,cy,F(700,6.8),MUTE,{ls:M(.35)});
+    const L=wrap(v,F(600,10.5),M(56));txt(L[0]+(L.length>1?"…":""),cx,cy+M(6.5),F(600,10.5),INK);g.fillStyle=LINE;g.fillRect(cx,cy+M(10),M(56),M(.3))});
+  y+=M(38);
+  /* note in due colonne */
+  [[SK_NOTES[0],SK_NOTES[1]],[SK_NOTES[2],SK_NOTES[3]]].forEach(pair=>{const Ls=pair.map(([k])=>{const tx=String(sk[k]||"").trim()||"—";return {k,tx,L:wrap(tx,F(400,9),M(80))}});
+    const h=M(10)+Math.max(...Ls.map(o=>o.L.length))*M(5);need(h+M(18));
+    pair.forEach(([k,t],j)=>title(t,null,14+j*92,true));y+=M(9);
+    Ls.forEach((o,j)=>{const x=M(14+j*92);rr(x,y-M(2),M(90),h,M(4));g.fillStyle=o.k==="health"?"#fff6f3":SOFT;g.fill();
+      o.L.forEach((l,i)=>txt(l,x+M(5),y+M(5)+i*M(5),F(400,9),o.tx==="—"?MUTE:INK))});y+=h+M(9)});
+  /* valutazioni: radar + dettaglio per area */
+  const avg=(e,items)=>{if(!e)return null;const v=items.map(([k])=>+(e.v||{})[k]||0).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+  if(cur){
+    need(M(104));title("Valutazione tecnica",e1?`${skDate(e0.date)} → ${skDate(e1.date)} · ${skMonths(e0.date,e1.date)} mesi`:`al ${skDate(e0.date)}`);
+    need(M(86));const top=y;
+    /* radar delle 15 voci */
+    const all=SK_CATS.flatMap(([,it])=>it),cx=M(58),cy=top+M(40),R=M(30),N=all.length,ang=i=>-Math.PI/2+i*2*Math.PI/N;
+    g.strokeStyle=LINE;g.lineWidth=M(.3);for(let l=1;l<=5;l++){g.beginPath();all.forEach((_,i)=>{const a=ang(i),rr2=R*l/5;g[i?"lineTo":"moveTo"](cx+Math.cos(a)*rr2,cy+Math.sin(a)*rr2)});g.closePath();g.stroke()}
+    all.forEach((_,i)=>{const a=ang(i);g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);g.stroke()});
+    const poly=(e,fill,stroke,dash)=>{g.beginPath();all.forEach(([k],i)=>{const a=ang(i),v=(+(e.v||{})[k]||0)/5*R;g[i?"lineTo":"moveTo"](cx+Math.cos(a)*v,cy+Math.sin(a)*v)});g.closePath();g.fillStyle=fill;g.fill();g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=M(.7);g.stroke();g.setLineDash([])};
+    if(e1)poly(e0,"rgba(140,150,175,.18)","#9aa3bd",[M(1.2),M(1)]);poly(cur,"rgba(42,75,208,.22)",BLUE);
+    all.forEach(([,l],i)=>{const a=ang(i),lx=cx+Math.cos(a)*(R+M(4)),ly=cy+Math.sin(a)*(R+M(4));txt(l,lx,ly,F(500,5.6),MUTE,{al:Math.abs(Math.cos(a))<.2?"center":Math.cos(a)>0?"left":"right",bl:"middle"})});
+    /* medie per area */
+    SK_CATS.forEach(([t,items],k)=>{const x=M(112),yy=top+M(6)+k*M(25),a1=avg(cur,items),a0=e1?avg(e0,items):null;rr(x,yy,M(84),M(21),M(4));g.fillStyle=SOFT;g.fill();
+      txt(t.toUpperCase(),x+M(5),yy+M(7.5),F(700,7),MUTE,{ls:M(.35)});txt(a1==null?"—":a1.toFixed(1).replace(".",","),x+M(5),yy+M(17),F(800,15),INK);
+      g.fillStyle=LINE;rr(x+M(26),yy+M(13),M(52),M(2.6),M(1.3));g.fill();if(a1!=null){g.fillStyle=BLUE;rr(x+M(26),yy+M(13),M(52)*a1/5,M(2.6),M(1.3));g.fill()}
+      if(a0!=null&&a1!=null){const d=a1-a0;const s2=d>0.05?"▲ +"+d.toFixed(1).replace(".",","):d<-0.05?"▼ "+d.toFixed(1).replace(".",","):"= stabile";txt(s2,x+M(79),yy+M(8),F(700,7),d>0.05?"#2f9e5a":d<-0.05?"#d0412f":MUTE,{al:"right"})}});
+    if(e1){const ly=top+M(82);g.fillStyle=BLUE;g.fillRect(M(30),ly-M(2),M(5),M(2));txt(`Attuale (${skDate(e1.date)})`,M(37),ly,F(500,6.5),MUTE);g.strokeStyle="#9aa3bd";g.setLineDash([M(1.2),M(1)]);g.lineWidth=M(.7);g.beginPath();g.moveTo(M(76),ly-M(1));g.lineTo(M(81),ly-M(1));g.stroke();g.setLineDash([]);txt(`Prima (${skDate(e0.date)})`,M(83),ly,F(500,6.5),MUTE)}
+    y=top+M(90);
+    /* dettaglio voce per voce */
+    title("Dettaglio per voce","1 = da sviluppare · 5 = eccellente");
+    need(M(62));const t2=y;
+    SK_CATS.forEach(([t,items],k)=>{const x=M(14+k*61.5),w=M(58);rr(x,t2,w,M(58),M(4));g.strokeStyle=LINE;g.lineWidth=M(.35);g.stroke();
+      txt(t.toUpperCase(),x+M(4),t2+M(7.5),F(800,7.5),INK,{ls:M(.3)});g.fillStyle=GOLD;g.fillRect(x+M(4),t2+M(9.5),w-M(8),M(.5));
+      items.forEach(([key,l],i)=>{const yy=t2+M(17)+i*M(8.6),v1=+(cur.v||{})[key]||0,v0=e1?(+(e0.v||{})[key]||0):null;txt(l,x+M(4),yy,F(500,6.6),INK);
+        for(let d=1;d<=5;d++){const dx=x+w-M(4)-(5-d)*M(4.1)-M(1.6),dy=yy-M(1.6),r=M(1.55);g.beginPath();g.arc(dx,dy,r,0,7);
+          if(v1>=d){g.fillStyle=BLUE;g.fill()}else if(v1>=d-.5){g.save();g.clip();g.fillStyle=BLUE;g.fillRect(dx-r,dy-r,r,2*r);g.restore();g.beginPath();g.arc(dx,dy,r,0,7);g.strokeStyle=BLUE;g.lineWidth=M(.35);g.stroke()}
+          else{g.strokeStyle="#c6cbe0";g.lineWidth=M(.35);g.stroke()}
+          if(v0!=null&&Math.ceil(v0)===d&&v0!==v1){g.beginPath();g.arc(dx,dy,r+M(.75),0,7);g.strokeStyle=v1>v0?"#2f9e5a":"#d0412f";g.lineWidth=M(.4);g.stroke()}}})});
+    y=t2+M(64);
+    if(e1){txt("Il cerchio colorato attorno a un pallino indica dove era il voto nella prima valutazione (verde = migliorato, rosso = peggiorato).",M(14),y,F(500,6.3),MUTE);y+=M(8)}
+  }else{title("Valutazione tecnica");txt("Nessuna valutazione inserita.",M(14),y+M(4),F(500,9),MUTE);y+=M(14)}
+  /* piè di pagina con numero */
+  const staff=(S.staff||[]).join(" · ");
+  pages.forEach((cv,i)=>{g=cv.getContext("2d");g.fillStyle=LINE;g.fillRect(M(14),H-M(13),M(182),M(.3));
+    txt(`${S.team||""}${staff?" · "+(S.staff.length>1?"Allenatori: ":"Allenatore: ")+staff:""}`,M(14),H-M(7.5),F(500,6.5),MUTE);
+    const d=new Date();txt(`Aggiornata al ${d.getDate()} ${MESI[d.getMonth()]} ${d.getFullYear()} · pagina ${i+1} di ${pages.length}`,M(196),H-M(7.5),F(500,6.5),MUTE,{al:"right"})});
+  return pages}
+async function skPdf(p){const cvs=await skCanvases(p),pages=[];
+  for(const cv of cvs){const b=await new Promise(r=>cv.toBlob(r,"image/jpeg",.9));pages.push({jpg:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height})}
+  return {cvs,pdf:pdfFromJpegs(pages),name:"Scheda-"+String(p.name||"giocatore").replace(/[^\wÀ-ÿ]+/g,"-").replace(/^-|-$/g,"")+".pdf"}}
+function openSkPdf(p,btn){
+  if(btn){btn.disabled=true;btn.dataset.l=btn.innerHTML;btn.textContent="Creo il PDF…"}
+  skPdf(p).then(({cvs,pdf,name})=>{if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}
+    const file=new File([pdf],name,{type:"application/pdf"}),canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+    sheet(`<h3>Scheda di ${esc(String(p.name).split(" ")[0])}</h3><p class="ev-sub">${cvs.length} ${cvs.length>1?"pagine":"pagina"} · resta solo sul tuo dispositivo, nessuna notifica.</p>
+      <div class="skp-pages">${cvs.map((c,i)=>`<img class="cvp-img" src="${c.toDataURL("image/jpeg",.7)}" alt="Pagina ${i+1} della scheda">`).join("")}</div>
+      <div class="sheet-actions"><span></span><div><button class="btn" id="skp_x">Chiudi</button><button class="btn primary" id="skp_go">${canShare?"Condividi":"Scarica"}</button></div></div>`,bg=>{bg.style.zIndex=60;
+      bg.querySelector("#skp_x").onclick=closeSheet;
+      bg.querySelector("#skp_go").onclick=()=>{if(canShare){navigator.share({files:[file],title:name.replace(/\.pdf$/,"")}).catch(()=>{});return}
+        const a=document.createElement("a"),u=URL.createObjectURL(pdf);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}})
+  }).catch(err=>{console.error(err);if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}toast("Non sono riuscito a creare il PDF")})}
 function vRosa(){
   const g=goalsMap();
   const groups=ROLES.map(r=>({r,ps:S.players.filter(p=>p.role===r).sort((a,b)=>a.num-b.num)})).filter(x=>x.ps.length);
