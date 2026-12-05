@@ -1893,3 +1893,6 @@ button.st-row{background:none;border:0;border-bottom:1px solid color-mix(in srgb
 #evOpen .evo-act{justify-content:center}
 #evOpen .evo-act .btn{flex:1 1 0;min-width:0;max-width:240px;justify-content:center}
 #evOpen .evo-act .btn svg{flex:none}
+/* anteprima delle convocazioni pubblicate anche per i mister, dentro la riga Convocati */
+.cv-drow > div{flex:1;min-width:0}
+.cv-drow .cv-pub.inl{margin-top:10px}

@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796465481";
+const APP_V="1796465583";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -978,7 +978,7 @@ function bindConv(root,e,after){root.querySelectorAll("[data-cv]").forEach(b=>b.
   const n=root.querySelector("#cvN");if(n)n.innerHTML=convCount(convSplit(e));if(navigator.vibrate)navigator.vibrate(8);after&&after()})}
 function convRow(e){if(FAM)return e.cv&&e.cv.p?cvPubHTML(e,true):`<div class="drow cv-drow"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg></span><div><small>Convocazioni</small><div>Non ancora pubblicate</div></div></div>`;
   const c=convSplit(e);if(!c.all.length)return "";
-  return `<div class="drow cv-drow"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg></span><div><small>Convocati</small><div>${c.no.length?`${c.yes.length} su ${c.all.length}`:`Tutti (${c.all.length})`}</div>${c.no.length?`<p class="cv-out"><em>Non convocati</em>${c.no.map(p=>nameHTML(p.name)).join(", ")}</p>`:""}</div></div>`}
+  return `<div class="drow cv-drow"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg></span><div><small>Convocati</small><div>${c.no.length?`${c.yes.length} su ${c.all.length}`:`Tutti (${c.all.length})`}</div>${c.no.length?`<p class="cv-out"><em>Non convocati</em>${c.no.map(p=>nameHTML(p.name)).join(", ")}</p>`:""}${e.cv&&e.cv.p?cvPubHTML(e,true):""}</div></div>`}
 function openConv(id,fromEl){
   const e=S.events.find(x=>x.id===id);if(!e)return;
   let edit=false;const red=reducedM()||!document.body.animate,E="cubic-bezier(.22,1,.36,1)";
@@ -1000,7 +1000,7 @@ function openConv(id,fromEl){
   /* chiusura: l'elenco scende, l'intestazione si rimpicciolisce dentro il tasto da cui era uscita */
   const close=()=>{if(!ov.id)return;ov.id="";autosave();
     /* niente lavoro pesante prima di animare: sotto si aggiorna solo la riga "Convocati", il resto a fine animazione */
-    const under=$("#evOpen"),rowEl=under&&under.querySelector(".cv-drow");if(rowEl)rowEl.outerHTML=convRow(e);
+    const under=$("#evOpen"),rowEl=under&&under.querySelector(".cv-drow");if(rowEl){rowEl.outerHTML=convRow(e);bindCvPub(under)}
     if(!under)lockScroll(false);
     const done=()=>{ov.remove();const y=window.scrollY;anim="";render();window.scrollTo(0,y)};
     if(red){done();return}
