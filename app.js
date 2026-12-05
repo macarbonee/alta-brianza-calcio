@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796495256";
+const APP_V="1796495417";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1733,8 +1733,8 @@ async function skCanvases(p){
           yy+=rowH})});
       y=yy+M(8)});
     if(ev.length>1){txt("Var. = differenza tra la prima e l'ultima valutazione.",M(14),y-M(3),F(500,6.3),MUTE);y+=M(4)}
-    /* ogni valutazione nella sua scheda completa, dalla più recente */
-    ev.slice().reverse().forEach((e,ri)=>{const n=ev.length-ri;need(M(80));
+    /* ogni valutazione nella sua scheda completa, dalla meno recente alla più recente */
+    ev.forEach((e,ri)=>{const n=ri+1;need(M(80));
       title(`${n}ª valutazione${n===ev.length?" · attuale":""}`,`al ${skDate(e.date)}`);const t2=y;
       SK_CATS.forEach(([t,items],k)=>{const x=M(14+k*61.5),w=M(58),a=avg(e,items);rr(x,t2,w,M(60),M(4));g.strokeStyle=n===ev.length?"rgba(42,75,208,.45)":LINE;g.lineWidth=M(.4);g.stroke();
         txt(t.toUpperCase(),x+M(4),t2+M(7.5),F(800,7.5),INK,{ls:M(.3)});txt(a==null?"—":a.toFixed(1).replace(".",","),x+w-M(4),t2+M(7.8),F(800,9),ACOL[k],{al:"right"});
