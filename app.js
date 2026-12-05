@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796494326";
+const APP_V="1796494957";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1690,15 +1690,15 @@ async function skCanvases(p){
     const all=SK_CATS.flatMap(([,it])=>it),cx=M(58),cy=top+M(40),R=M(30),N=all.length,ang=i=>-Math.PI/2+i*2*Math.PI/N;
     g.strokeStyle=LINE;g.lineWidth=M(.3);for(let l=1;l<=5;l++){g.beginPath();all.forEach((_,i)=>{const a=ang(i),rr2=R*l/5;g[i?"lineTo":"moveTo"](cx+Math.cos(a)*rr2,cy+Math.sin(a)*rr2)});g.closePath();g.stroke()}
     all.forEach((_,i)=>{const a=ang(i);g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);g.stroke()});
-    const poly=(e,fill,stroke,dash)=>{g.beginPath();all.forEach(([k],i)=>{const a=ang(i),v=(+(e.v||{})[k]||0)/5*R;g[i?"lineTo":"moveTo"](cx+Math.cos(a)*v,cy+Math.sin(a)*v)});g.closePath();g.fillStyle=fill;g.fill();g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=M(.7);g.stroke();g.setLineDash([])};
-    if(e1)poly(e0,"rgba(140,150,175,.18)","#9aa3bd",[M(1.2),M(1)]);poly(cur,"rgba(42,75,208,.22)",BLUE);
+    const poly=(e,fill,stroke,dash)=>{g.beginPath();all.forEach(([k],i)=>{const a=ang(i),v=(+(e.v||{})[k]||0)/5*R;g[i?"lineTo":"moveTo"](cx+Math.cos(a)*v,cy+Math.sin(a)*v)});g.closePath();g.fillStyle=fill;g.fill();g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=M(.9);g.lineJoin="round";g.stroke();g.setLineDash([])};
+    if(e1)poly(e0,"rgba(240,138,36,.16)","#f08a24",[M(1.4),M(1)]);poly(cur,"rgba(42,75,208,.24)",BLUE);
     all.forEach(([,l],i)=>{const a=ang(i),lx=cx+Math.cos(a)*(R+M(4)),ly=cy+Math.sin(a)*(R+M(4));txt(l,lx,ly,F(500,5.6),MUTE,{al:Math.abs(Math.cos(a))<.2?"center":Math.cos(a)>0?"left":"right",bl:"middle"})});
     /* medie per area */
     SK_CATS.forEach(([t,items],k)=>{const x=M(112),yy=top+M(6)+k*M(25),a1=avg(cur,items),a0=e1?avg(e0,items):null;rr(x,yy,M(84),M(21),M(4));g.fillStyle=SOFT;g.fill();
       txt(t.toUpperCase(),x+M(5),yy+M(7.5),F(700,7),MUTE,{ls:M(.35)});txt(a1==null?"—":a1.toFixed(1).replace(".",","),x+M(5),yy+M(17),F(800,15),INK);
       g.fillStyle=LINE;rr(x+M(26),yy+M(13),M(52),M(2.6),M(1.3));g.fill();if(a1!=null){g.fillStyle=BLUE;rr(x+M(26),yy+M(13),M(52)*a1/5,M(2.6),M(1.3));g.fill()}
       if(a0!=null&&a1!=null){const d=a1-a0;const s2=d>0.05?"▲ +"+d.toFixed(1).replace(".",","):d<-0.05?"▼ "+d.toFixed(1).replace(".",","):"= stabile";txt(s2,x+M(79),yy+M(8),F(700,7),d>0.05?"#2f9e5a":d<-0.05?"#d0412f":MUTE,{al:"right"})}});
-    if(e1){const ly=top+M(82);g.fillStyle=BLUE;g.fillRect(M(30),ly-M(2),M(5),M(2));txt(`Attuale (${skDate(e1.date)})`,M(37),ly,F(500,6.5),MUTE);g.strokeStyle="#9aa3bd";g.setLineDash([M(1.2),M(1)]);g.lineWidth=M(.7);g.beginPath();g.moveTo(M(76),ly-M(1));g.lineTo(M(81),ly-M(1));g.stroke();g.setLineDash([]);txt(`Prima (${skDate(e0.date)})`,M(83),ly,F(500,6.5),MUTE)}
+    if(e1){const ly=top+M(82);g.fillStyle=BLUE;g.fillRect(M(30),ly-M(2),M(5),M(2));txt(`Attuale (${skDate(e1.date)})`,M(37),ly,F(500,6.5),MUTE);g.strokeStyle="#f08a24";g.setLineDash([M(1.4),M(1)]);g.lineWidth=M(.9);g.beginPath();g.moveTo(M(76),ly-M(1));g.lineTo(M(81),ly-M(1));g.stroke();g.setLineDash([]);txt(`Prima (${skDate(e0.date)})`,M(83),ly,F(500,6.5),MUTE)}
     y=top+M(90);
     /* dettaglio voce per voce */
     title("Dettaglio per voce","1 = da sviluppare · 5 = eccellente");
