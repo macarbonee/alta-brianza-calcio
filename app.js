@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796492145";
+const APP_V="1796492516";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1603,7 +1603,10 @@ async function skCanvases(p){
   const F=(w,pt,fam)=>`${w} ${pt*0.3528*s}px ${fam==="d"?"Antonio, 'Arial Narrow', sans-serif":"Sora, system-ui, sans-serif"}`;
   const NAVY="#0f1d5c",BLUE="#2a4bd0",GOLD="#c9a46a",INK="#131a33",MUTE="#6b7491",LINE="#e3e6ef",SOFT="#f3f5fa";
   const f=skFacts(p),sk=f.sk,ev=sk.evals||[],e0=ev[0],e1=ev.length>1?ev[ev.length-1]:null,cur=e1||e0;
-  const [logo,photo]=await Promise.all([loadImg((S.logos||{})[S.team]||LOGO),p.photo?storeImg("foto",p.photo).then(loadImg).catch(()=>null):Promise.resolve(null)]);
+  try{await document.fonts.load("800 20px Outfit")}catch(_){}
+  const jsvg=jersey(p).replace(/<text[\s\S]*?<\/text>/,"").replace('<svg class="jersey"','<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"');
+  const jurl=URL.createObjectURL(new Blob([jsvg],{type:"image/svg+xml"}));
+  const [logo,photo,jsy]=await Promise.all([loadImg((S.logos||{})[S.team]||LOGO),p.photo?storeImg("foto",p.photo).then(loadImg).catch(()=>null):Promise.resolve(null),loadImg(jurl)]);URL.revokeObjectURL(jurl);
   const pages=[];let g,y;
   const txt=(t,x,yy,font,col,o={})=>{g.font=font;g.fillStyle=col;g.textAlign=o.al||"left";g.textBaseline=o.bl||"alphabetic";
     if("letterSpacing" in g)g.letterSpacing=o.ls?(o.ls+"px"):"0px";g.fillText(t,x,yy);if("letterSpacing" in g)g.letterSpacing="0px"};
@@ -1619,14 +1622,16 @@ async function skCanvases(p){
       txt(`${(S.team||"").toUpperCase()} · ${(S.categoria||"").toUpperCase()}`,M(14)+M(19)*(logo?logo.width/logo.height:0)+M(5),M(20),F(700,8.5),"#f1d39c",{ls:M(.6)});
       txt("SCHEDA GIOCATORE",M(14)+M(19)*(logo?logo.width/logo.height:0)+M(5),M(29.5),F(700,22,"d"),"#fff",{ls:M(.3)});
       txt("STAGIONE",M(196),M(17),F(700,7.5),"#f1d39c",{al:"right",ls:M(.6)});txt(S.stagione||"",M(196),M(27),F(700,19,"d"),"#fff",{al:"right"});
-      /* foto o numero */
-      const cx=M(36),cy=M(63),r=M(17);g.save();g.beginPath();g.arc(cx,cy,r+M(1.2),0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();
-      if(photo){const k=Math.max(2*r/photo.width,2*r/photo.height);g.drawImage(photo,cx-photo.width*k/2,cy-photo.height*k/2,photo.width*k,photo.height*k)}
-      else{const gg=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r);gg.addColorStop(0,"#3a5ce0");gg.addColorStop(1,"#1b2f86");g.fillStyle=gg;g.fillRect(cx-r,cy-r,2*r,2*r);txt(String(p.num||""),cx,cy+M(1),F(700,30,"d"),"#fff",{al:"center",bl:"middle"})}
-      g.restore();
+      /* maglietta come nella Rosa (rossa per i portieri), con il numero */
+      if(jsy){const js=M(40),jx=M(16),jy=M(43);{const hx=jx+js/2,hy=jy+js/2,hg=g.createRadialGradient(hx,hy,0,hx,hy,js*.62);hg.addColorStop(0,"rgba(255,255,255,.95)");hg.addColorStop(.62,"rgba(255,255,255,.85)");hg.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=hg;g.beginPath();g.arc(hx,hy,js*.62,0,7);g.fill()}g.save();g.shadowColor="rgba(0,0,0,.35)";g.shadowBlur=M(4);g.shadowOffsetY=M(2);g.drawImage(jsy,jx,jy,js,js);g.restore();
+        const gk=p.role==="Portiere",n=String(p.num||"");g.font=`800 ${js*(n.length>1?.36:.42)}px Outfit, system-ui, sans-serif`;g.textAlign="center";g.textBaseline="middle";
+        g.lineJoin="round";g.lineWidth=js*.032;g.strokeStyle=gk?"#5c0d09":"#0b1650";g.strokeText(n,jx+js*.5,jy+js*.565);g.fillStyle="#fff";g.fillText(n,jx+js*.5,jy+js*.565)}
+      /* foto del ragazzo, se c'è, in un cerchio a destra */
+      if(photo){const cx=M(170),cy=M(62),r=M(15);g.save();g.beginPath();g.arc(cx,cy,r+M(1),0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();
+        const k=Math.max(2*r/photo.width,2*r/photo.height);g.drawImage(photo,cx-photo.width*k/2,cy-photo.height*k/2,photo.width*k,photo.height*k);g.restore()}
       txt(f.first,M(60),M(58),F(400,20),"#fff");txt(f.last.toUpperCase(),M(60),M(70),F(800,24),"#fff");
       g.font=F(700,9);const pill=`#${p.num} · ${f.main}`,pw=g.measureText(pill).width+M(8);rr(M(60),M(75),pw,M(7.5),M(3.75));g.fillStyle="rgba(255,255,255,.16)";g.fill();txt(pill,M(64),M(80.3),F(700,9),"#fff");
-      txt(String(p.num||""),M(198),M(86),F(700,70,"d"),"rgba(255,255,255,.10)",{al:"right"});
+      if(!photo)txt(String(p.num||""),M(198),M(86),F(700,70,"d"),"rgba(255,255,255,.10)",{al:"right"});
       y=M(104)}
     else{g.fillStyle=NAVY;g.fillRect(0,0,W,M(14));g.fillStyle=GOLD;g.fillRect(0,M(14),W,M(.8));
       txt(`SCHEDA GIOCATORE · ${p.name.toUpperCase()}`,M(14),M(9.2),F(700,8.5),"#fff",{ls:M(.5)});txt(S.stagione||"",M(196),M(9.2),F(700,8.5),"#f1d39c",{al:"right"});y=M(26)}};
