@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796581688";
+const APP_V="1796582858";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -785,6 +785,11 @@ function ptView(e){const raw=e.pt||ptBase(e);
   return raw.map(t=>t.map(pid=>pid&&S.players.some(p=>p.id===pid)&&attRec(e,pid).in?pid:null))}
 /* numero dell'allenamento nella stagione: quelli fatti prima dell'app più quelli in calendario fino a questo */
 function trNum(e){const k=x=>x.date+" "+(x.time||"");return (+(S.allenBase??20)||0)+S.events.filter(x=>x.type!=="partita"&&k(x)<=k(e)).length}
+function drParseTime(str){const t=String(str||"").trim().toLowerCase().replace(/’/g,"'").replace(",",".");if(!t)return 0;let m;
+  if((m=t.match(/^(\d+)\s*(?:[:']|m(?:in)?|\.(?=\d\d))\s*(\d{1,2})?\s*(?:"|''|s|sec)?$/)))return +m[1]*60+(+m[2]||0);
+  if((m=t.match(/^(\d+)\s*(?:"|''|s|sec|secondi)$/)))return +m[1];
+  if((m=t.match(/^(\d+(?:\.\d+)?)\s*(?:min|minuti)?$/)))return Math.round(+m[1]*60);return null}
+function durTxt(m){m=Math.round(+m||0);const h=Math.floor(m/60),r=m%60;return h?`${h} or${h===1?"a":"e"}${r?` e ${r} minut${r===1?"o":"i"}`:""}`:`${r} minut${r===1?"o":"i"}`}
 function grpSizes(g){if(!g)return [];if(g.sizes)return g.sizes;return g.n?Array(g.n).fill(g.k||1):[]}
 function drTime(t){t=+t||0;const m=Math.floor(t/60),s2=t%60;return m?`${m}'${s2?String(s2).padStart(2,"0")+'"':""}`:`${s2}"`}
 function serTxt(L){if(!L||!L.length)return "";const tot=L.reduce((a,x,i)=>a+x.t+(i<L.length-1?(x.r||0):0),0),same=L.every(x=>x.t===L[0].t),rs=L.slice(0,-1).map(x=>x.r||0),sameR=rs.every(r=>r===rs[0]);
@@ -795,7 +800,8 @@ function grpTxtOld(g){return g&&g.n?`${g.n} grupp${g.n===1?"o":"i"}${g.k?` da ${
 function repSub(e){const n=(e.plan||[]).length+(e.rep||[]).filter(x=>x&&(x.t||x.d)).length;return n?`${n} eserciz${n===1?"io":"i"}${drMins(e.plan||[])?" · "+drMins(e.plan)+" min":""} · partitella`:"Esercizi e partitella"}
 /* scheda allenamento in PDF: le voci non compilate non compaiono */
 function trainPdfOpts(e){const d2=pd(e.date),info=[["Allenamento","n. "+trNum(e)],["Data",`${DR_GG[d2.getDay()]} ${d2.getDate()} ${MESI[d2.getMonth()]} ${d2.getFullYear()}`]];
-  if(e.time)info.push(["Orario",e.time+(e.end?"–"+e.end:"")]);const mins=drMins(e.plan||[]);if(mins)info.push(["Tempo totale",mins+" minuti"]);
+  if(e.time)info.push(["Orario",e.time+(e.end?"–"+e.end:"")]);/* tempo totale: dagli orari dell'impegno (inizio e fine); se manca la fine, dalla somma degli esercizi */
+  const hm=t=>{const [h,m]=String(t||"").split(":").map(Number);return h*60+(m||0)},evM=e.time&&e.end?hm(e.end)-hm(e.time):0,mins=evM>0?evM:drMins(e.plan||[]);
   if(e.tth)info.push(["Tema",e.tth]);
   let att=null;if((e.att&&Object.keys(e.att).length)||trDone(e)){const pres=S.players.filter(p=>attRec(e,p.id).in).sort(bySur),abs=S.players.filter(p=>!attRec(e,p.id).in).sort(bySur);att={pres:pres.map(p=>p.name),abs:abs.map(p=>p.name),tot:S.players.length}}
   /* partitella: sempre in fondo, con le formazioni e il tema se c'è */
@@ -1842,9 +1848,7 @@ function openDrill(ref){
       <div class="card sk-sec dr-grp"><h3 class="sk-h">Serie</h3><div id="dr_ser"></div></div>
       <div class="card sk-sec"><label class="sk-r"><span>Durata (minuti)</span><input type="number" min="0" inputmode="numeric" id="dr_dur" value="${esc(d.dur||"")}" placeholder="—"></label></div>
       ${[["desc","Descrizione","Come si svolge l'esercizio: spazi, regole, numero di giocatori"],["obj","Obiettivi primari","Cosa si allena soprattutto"],["obj2","Obiettivi secondari","Cosa si allena in più"],["vars","Varianti","Come renderlo più facile o più difficile"]].map(([k,t,ph])=>`<div class="card sk-sec"><h3 class="sk-h">${t}</h3><textarea data-drn="${k}" rows="3" placeholder="${ph}">${esc(d[k]||"")}</textarea></div>`).join("")}
-      <div class="evo-act dr-bottom">
-        ${ref.kind==="plan"?`<button class="btn" id="dr_arch">${d.src&&(S.drills||[]).some(x=>x.id===d.src)?"Aggiorna nell'archivio":"Salva nell'archivio"}</button>`:""}
-        <button class="btn primary cv-pdf" id="dr_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Crea PDF</span></button></div>
+      ${ref.kind==="plan"?`<div class="evo-act dr-bottom"><button class="btn" id="dr_arch">${d.src&&(S.drills||[]).some(x=>x.id===d.src)?"Aggiorna nell'archivio":"Salva nell'archivio"}</button></div>`:""}
       <button type="button" class="sk-delev dr-delete" id="dr_del">${ref.kind==="arch"?"Elimina dall'archivio":"Togli dall'allenamento"}</button>
     </div>`;
     toolsUI();bind()};
@@ -1880,14 +1884,20 @@ function openDrill(ref){
       w.querySelectorAll("[data-gk]").forEach(b=>b.onclick=()=>{const i=+b.dataset.gk,dl=+b.getAttribute("data-x").slice(1),v=sz.slice();v[i]=Math.max(1,Math.min(30,v[i]+dl));save(v)})};grpUI();
     /* serie: durata di ciascuna e recupero prima della successiva */
     const serUI=()=>{const w=ov.querySelector("#dr_ser"),L=D().ser||[];
-      w.innerHTML=(L.length?L.map((x,i)=>`<div class="dr-ser"><b class="dr-sn">${i+1}</b><div class="dr-row"><span>Durata</span>${stp(`data-st="${i}" data-x`,drTime(x.t),"Tempo",x.t<=15)}</div>
-        ${i<L.length-1?`<div class="dr-row dr-rec"><span>Recupero</span>${stp(`data-sr="${i}" data-x`,x.r?drTime(x.r):"nessuno","Recupero",!x.r)}</div>`:""}<button type="button" class="dr-sdel" data-sd="${i}" aria-label="Togli la serie ${i+1}">×</button></div>`).join(""):'<p class="sk-hint">Nessuna serie.</p>')
+      const tin=(i,k,v)=>`<input class="dr-tin" data-ti="${i}" data-tk="${k}" value="${esc(v)}" inputmode="text" enterkeyhint="done" aria-label="${k==="t"?"Durata":"Recupero"} della serie ${i+1}" placeholder="${k==="t"?"3'":"0"}">`;
+      w.innerHTML=(L.length?L.map((x,i)=>`<div class="dr-ser"><b class="dr-sn">${i+1}</b><div class="dr-row"><span>Durata</span>${stp(`data-st="${i}" data-x`,tin(i,"t",drTime(x.t)),"Tempo",x.t<=15)}</div>
+        ${i<L.length-1?`<div class="dr-row dr-rec"><span>Recupero</span>${stp(`data-sr="${i}" data-x`,tin(i,"r",x.r?drTime(x.r):""),"Recupero",!x.r)}</div>`:""}<button type="button" class="dr-sdel" data-sd="${i}" aria-label="Togli la serie ${i+1}">×</button></div>`).join(""):'<p class="sk-hint">Nessuna serie.</p>')
+        +(L.length?`<p class="sk-hint">Tocca un tempo per scriverlo a mano: 3 = 3 minuti, 2:30 = 2 minuti e 30, 45" = 45 secondi.</p>`:"")
         +`<div class="dr-sfoot"><button type="button" class="btn" id="dr_sadd">+ Aggiungi serie</button>${L.length?`<small>${serTxt(L)}</small>`:""}</div>`;
       const save=v=>{if(v.length)D().ser=v;else delete D().ser;serUI();commit()};
       const step=(t,dl)=>{const st=t<120?15:t<300?30:60,dn=t<=120?15:t<=300?30:60;return Math.max(dl<0?(t<=15?15:0):0,Math.min(3600,dl>0?t+st:t-dn))};
       w.querySelector("#dr_sadd").onclick=()=>{const v=L.map(x=>({...x})),last=v[v.length-1];if(last&&!last.r)last.r=60;v.push({t:last?last.t:180});save(v)};
       w.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x})),i=+b.dataset.st;v[i].t=Math.max(15,step(v[i].t,+b.getAttribute("data-x").slice(1)));save(v)});
       w.querySelectorAll("[data-sr]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x})),i=+b.dataset.sr;v[i].r=step(v[i].r||0,+b.getAttribute("data-x").slice(1));if(!v[i].r)delete v[i].r;save(v)});
+      /* durata scritta a mano: 3 = 3 minuti, 3:30 o 3'30 = 3 minuti e 30, 45" o 45s = 45 secondi */
+      w.querySelectorAll(".dr-tin").forEach(inp=>{const apply=()=>{const v=L.map(x=>({...x})),i=+inp.dataset.ti,k=inp.dataset.tk,sec=drParseTime(inp.value);
+          if(sec==null){inp.value=k==="t"?drTime(v[i].t):(v[i].r?drTime(v[i].r):"");return}if(k==="t")v[i].t=Math.max(5,Math.min(3600,sec));else{if(sec>0)v[i].r=Math.min(3600,sec);else delete v[i].r}save(v)};
+        inp.onchange=apply;inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();inp.blur()}};inp.onfocus=()=>inp.select()});
       w.querySelectorAll("[data-sd]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x}));v.splice(+b.dataset.sd,1);if(v.length)delete v[v.length-1].r;save(v)})};serUI();
     ov.querySelector(".dr-selbar").onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,its=D().draw.items;
       if(a.startsWith("cinT:")){drCin=a.slice(5);toolsUI();items();return}
@@ -1947,7 +1957,6 @@ function openDrill(ref){
       if(m==="move"&&!drag.moved)undo.pop();else commit();
       drag=null;items()};
     isv.onpointerup=up;isv.onpointercancel=()=>{if(drag&&drag.mode==="move"&&drag.moved){up();return}if(drag&&drag.mode==="move"){undo.pop()}drag=null;preview=null;items()};
-    ov.querySelector("#dr_pdf").onclick=ev=>{commit(true);openDrillPdf({title:d.title||"Esercizio",sub:ref.kind==="arch"?"Archivio esercizi":"",list:[d]},ev.currentTarget)};
     const ab=ov.querySelector("#dr_arch");if(ab)ab.onclick=()=>{S.drills=S.drills||[];const copy=JSON.parse(JSON.stringify(d));delete copy.src;
       const ex=d.src&&S.drills.find(x=>x.id===d.src);if(ex){Object.assign(ex,copy,{id:ex.id});toast("Esercizio aggiornato nell'archivio")}else{copy.id=drId();S.drills.push(copy);d.src=copy.id;toast("Esercizio salvato nell'archivio")}
       ab.textContent="Aggiorna nell'archivio";commit(true)};
@@ -2057,7 +2066,7 @@ async function drillCanvases(o){
   /* tema: nastro colorato subito sotto l'intestazione */
   /* tema e tempo totale con lo stesso stile delle altre sezioni */
   if(o.tema){title("Tema");wrap(o.tema,F(500,10.5),M(180)).forEach(l=>{txt(l,M(14),y+M(1.2),F(500,10.5),INK);y+=M(5.4)});y+=M(5)}
-  if(o.mins){title("Tempo totale");txt(o.mins+" minuti",M(14),y+M(1.2),F(500,10.5),INK);y+=M(10.4)}
+  if(o.mins){title("Tempo totale");txt(durTxt(o.mins),M(14),y+M(1.2),F(500,10.5),INK);y+=M(10.4)}
   /* programma: barra colorata con la durata di ogni esercizio, poi l'elenco su due colonne */
   if(o.plan&&o.list.length){title("Programma",`${o.list.length} eserciz${o.list.length===1?"io":"i"}`);
     y+=M(2.5);

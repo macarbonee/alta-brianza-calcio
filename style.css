@@ -2147,3 +2147,6 @@ button.skd{touch-action:manipulation}
 .dr-tags i{font:700 11px var(--f-ui);font-style:normal;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent);line-height:1.25}
 .dr-cins em{font-style:normal;font:700 12px var(--f-ui);color:var(--muted);margin:0 2px 0 6px}
 .dr-cins i{opacity:1}
+.dr-tin{width:92px;border:0;background:transparent;text-align:center;font:800 14px var(--f-ui);color:var(--ink);padding:0;outline:none;-webkit-appearance:none}
+.dr-tin:focus{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px}
+.dr-row .rp-n b:has(.dr-tin){min-width:0}
