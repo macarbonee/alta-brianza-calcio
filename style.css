@@ -2074,3 +2074,7 @@ button.skd{touch-action:manipulation}
 @keyframes toolOn{from{transform:scale(.6)}}
 .skd{transition:background-color .18s,border-color .18s}
 @media (prefers-reduced-motion: reduce){.dr-tool.on svg{animation:none}.dr-tool,.dr-fld,.dr-item,.dr-archbtn{transition:none}}
+.dr-seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.dr-seg button{border:0;background:var(--surface);color:var(--ink);font:700 13px var(--f-ui);padding:7px 12px;cursor:pointer;transition:background-color .2s,color .2s}
+.dr-seg button.on{background:var(--accent);color:#fff}
+.dr-tools{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
