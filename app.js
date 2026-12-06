@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796569989";
+const APP_V="1796570245";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1514,6 +1514,17 @@ function nameHTML(n){n=String(n||"").trim();const i=n.indexOf(" ");return i<0?es
 function rolesHTML(p){const r1=p.role||"Centrocampista",r2=p.role2&&p.role2!==r1?p.role2:"";
   return `<div class="pl-roles"><span class="rpill" style="--c:${RCOL[r1]}">${esc(r1)}</span>${r2?`<span class="rpill alt" style="--c:${RCOL[r2]}">${esc(r2)}</span>`:""}</div>`}
 function roleTxt(p){return p.role2&&p.role2!==p.role?`${p.role} · ${p.role2}`:p.role}
+/* animazioni comuni delle finestre (scheda giocatore, esercizi, scheda allenamento, archivio) */
+const OV_E="cubic-bezier(.22,1,.36,1)";
+function ovIn(ov){if(reducedM()||!document.body.animate)return;
+  const kids=[...ov.querySelectorAll(".evo-in > *")];
+  kids.forEach((el,i)=>el.animate([{opacity:0,transform:"translateY(34px) scale(.97)"},{opacity:1,transform:"none"}],{duration:520,delay:40+Math.min(i,8)*55,easing:OV_E,fill:"backwards"}));
+  ov.querySelectorAll(".dr-item,.sk-eval").forEach((el,i)=>el.animate([{opacity:0,transform:"translateX(-18px)"},{opacity:1,transform:"none"}],{duration:420,delay:200+Math.min(i,10)*45,easing:OV_E,fill:"backwards"}))}
+function popEl(el,from){if(!el||reducedM()||!el.animate)return;el.animate([{opacity:0,transform:`scale(${from==null?.2:from})`},{opacity:1,transform:"scale(1.12)",offset:.6},{opacity:1,transform:"none"}],{duration:380,easing:"cubic-bezier(.3,.7,.4,1)"})}
+function ovOut(ov,done){if(reducedM()||!document.body.animate){done();return}ov.style.pointerEvents="none";
+  const kids=[...ov.querySelectorAll(".evo-in > *, .evo-back, .evo-edit")];
+  kids.forEach((el,i)=>el.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(40px) scale(.96)"}],{duration:280,delay:Math.min(i,6)*18,easing:"cubic-bezier(.4,0,.8,.4)",fill:"forwards"}));
+  const a=ov.animate([{opacity:1},{opacity:0}],{duration:300,delay:120,easing:"ease",fill:"forwards"});a.onfinish=done;setTimeout(()=>{if(ov.isConnected)done()},700)}
 /* ---------- ESERCIZI E SCHEDA ALLENAMENTO (solo mister): disegni sul campo, archivio, PDF ---------- */
 const DR_TEAMS={a:["#2a4fd0","#fff"],b:["#e0453a","#fff"],gk:["#f5c518","#2a2100"],j:["#1f9d6b","#fff"]};
 const DR_GG=["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
@@ -1564,7 +1575,7 @@ function openDrill(ref){
   let tool="move",sel=null,undo=[],sT=null,drag=null,preview=null,nums={};
   const commit=now=>{clearTimeout(sT);const run=()=>{dirty=true;autosave();ref.changed&&ref.changed()};if(now)run();else sT=setTimeout(run,450)};
   const snap=()=>{undo.push(JSON.stringify(D().draw));if(undo.length>40)undo.shift()};
-  const close=()=>{if(!ov.id)return;commit(true);ov.id="";ov.classList.add("out");setTimeout(()=>{ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()},reducedM()?0:240)};
+  const close=()=>{if(!ov.id)return;commit(true);ov.id="";let once=false;ovOut(ov,()=>{if(once)return;once=true;ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()})};
   const board=()=>{const b=ov.querySelector(".dr-board");if(b)b.innerHTML=drillSVG(D().draw,{sel,preview,uid:"ed"});const sb=ov.querySelector(".dr-selbar");if(sb)sb.innerHTML=selBar()};
   const selBar=()=>{const it=sel!=null&&D().draw.items[sel];
     return `${it&&it.t==="goal"?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it&&it.t==="p"?'<button type="button" class="btn dr-act" data-dra="num">Numero</button>':""}${it?'<button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
@@ -1612,7 +1623,7 @@ function openDrill(ref){
         if(g2){const i=+g2.dataset.i,it=d.draw.items[i];sel=i;snap();drag={mode:"move",i,sx:P.x,sy:P.y,o:JSON.parse(JSON.stringify(it)),moved:false}}else sel=null;board();return}
       /* posa un elemento */
       snap();const it=tool.startsWith("p:")?{t:"p",team:tool.slice(2),x:P.x,y:P.y}:tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:0}:{t:tool,x:P.x,y:P.y};
-      d.draw.items.push(it);sel=d.draw.items.length-1;board();commit()};
+      d.draw.items.push(it);sel=d.draw.items.length-1;board();popEl(ov.querySelector(`.dr-board [data-i="${sel}"]`));commit()};
     bd.onpointermove=ev=>{if(!drag)return;const P=pt(ev);
       if(drag.mode==="arrow"){preview.x2=P.x;preview.y2=P.y;board();return}
       const it=d.draw.items[drag.i];if(!it)return;
@@ -1621,7 +1632,7 @@ function openDrill(ref){
       if(it.t==="a"){it.x1=+(drag.o.x1+dx).toFixed(1);it.y1=+(drag.o.y1+dy).toFixed(1);it.x2=+(drag.o.x2+dx).toFixed(1);it.y2=+(drag.o.y2+dy).toFixed(1)}else{it.x=Math.min(99,Math.max(1,+(drag.o.x+dx).toFixed(1)));it.y=Math.min(63,Math.max(1,+(drag.o.y+dy).toFixed(1)))}
       board()};
     const up=()=>{if(!drag)return;const m=drag.mode;
-      if(m==="arrow"){if(Math.hypot(preview.x2-preview.x1,preview.y2-preview.y1)>2.5){snap();d.draw.items.push(preview);sel=d.draw.items.length-1;commit()}preview=null}
+      if(m==="arrow"){if(Math.hypot(preview.x2-preview.x1,preview.y2-preview.y1)>2.5){snap();d.draw.items.push(preview);sel=d.draw.items.length-1;commit();preview=null;drag=null;board();const g3=ov.querySelector(`.dr-board [data-i="${sel}"] path`);if(g3&&g3.animate&&!reducedM()){const L=g3.getTotalLength?g3.getTotalLength():60;g3.animate([{strokeDasharray:`${L} ${L}`,strokeDashoffset:L},{strokeDasharray:`${L} ${L}`,strokeDashoffset:0}],{duration:320,easing:"ease-out"})}return}preview=null}
       else if(m==="move"&&!drag.moved)undo.pop();else commit();
       drag=null;board()};
     bd.onpointerup=up;bd.onpointercancel=up;
@@ -1630,7 +1641,7 @@ function openDrill(ref){
       const ex=d.src&&S.drills.find(x=>x.id===d.src);if(ex){Object.assign(ex,copy,{id:ex.id});toast("Esercizio aggiornato nell'archivio")}else{copy.id=drId();S.drills.push(copy);d.src=copy.id;toast("Esercizio salvato nell'archivio")}
       ab.textContent="Aggiorna nell'archivio";commit(true)};
     const db=ov.querySelector("#dr_del");db.onclick=()=>{if(!db.dataset.c){db.dataset.c=1;db.textContent="Tocca di nuovo per confermare";return}ref.remove();commit(true);ov.id="";ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()}};
-  draw();requestAnimationFrame(()=>ov.classList.add("in"));
+  draw();ovIn(ov);
   const key=ev=>{if(ev.key==="Escape"&&ov.isConnected&&!document.getElementById("sheetbg")){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
 function drCardHTML(d,i,extra){return `<div class="dr-item" data-dri="${i}"><div class="dr-thumb">${drillSVG(d.draw,{uid:"t"+i})}</div><div class="dr-it"><b>${esc(d.title||"Esercizio senza nome")}</b><small>${d.dur?esc(d.dur)+" min":"durata da inserire"}${d.desc?" · "+esc(String(d.desc).slice(0,60))+(String(d.desc).length>60?"…":""):""}</small></div>${extra||""}</div>`}
 /* scheda di un allenamento: elenco degli esercizi */
@@ -1638,7 +1649,7 @@ function openPlan(eid){
   const E=()=>S.events.find(x=>x.id===eid);if(!E()||!canEdit||FAM)return;
   const old=$("#plOpen");if(old)old.remove();
   const ov=document.createElement("div");ov.className="evo plo";ov.id="plOpen";document.body.appendChild(ov);lockScroll(true);
-  const close=()=>{if(!ov.id)return;ov.id="";ov.classList.add("out");setTimeout(()=>{ov.remove();if(!document.querySelector(".evo"))lockScroll(false);const t=$("#trOpen");if(t){lockScroll(true);const tt=t.querySelector(".tr-tiles");const cur=E();if(tt&&cur){tt.innerHTML=trainTiles(cur);t.dispatchEvent(new Event("tiles"))}}},reducedM()?0:240)};
+  const close=()=>{if(!ov.id)return;ov.id="";let once=false;ovOut(ov,()=>{if(once)return;once=true;ov.remove();if(!document.querySelector(".evo"))lockScroll(false);const t=$("#trOpen");if(t){lockScroll(true);const tt=t.querySelector(".tr-tiles");const cur=E();if(tt&&cur){tt.innerHTML=trainTiles(cur);t.dispatchEvent(new Event("tiles"))}}})};
   const draw=()=>{const e=E();if(!e){close();return}const pl=e.plan||[],d=pd(e.date);
     ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="evo-in drx-in" role="dialog" aria-modal="true" aria-label="Scheda allenamento">
@@ -1654,13 +1665,13 @@ function openPlan(eid){
     ov.querySelector("#pl_new").onclick=()=>{const e2=E();e2.plan=e2.plan||[];e2.plan.push(drNew());dirty=true;autosave();draw();edit(e2.plan.length-1)};
     ov.querySelector("#pl_arch").onclick=()=>openDrills(eid,()=>{if(ov.isConnected)draw()});
     const pb=ov.querySelector("#pl_pdf");if(pb)pb.onclick=()=>{const e2=E(),d2=pd(e2.date);openDrillPdf({title:"Scheda allenamento",sub:`${DR_GG[d2.getDay()]} ${d2.getDate()} ${MESI[d2.getMonth()]} ${d2.getFullYear()}${e2.time?" · ore "+e2.time+(e2.end?"–"+e2.end:""):""}${e2.place?" · "+e2.place:""}`,list:e2.plan||[],plan:true},pb)}};
-  draw();requestAnimationFrame(()=>ov.classList.add("in"));
+  draw();ovIn(ov);
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()})}
 /* archivio degli esercizi: si apre da Allenamenti, o dalla scheda per sceglierne uno */
 function openDrills(pickFor,after){
   if(!canEdit||FAM)return;const old=$("#daOpen");if(old)old.remove();
   const ov=document.createElement("div");ov.className="evo dao";ov.id="daOpen";document.body.appendChild(ov);lockScroll(true);
-  const close=()=>{if(!ov.id)return;ov.id="";ov.classList.add("out");setTimeout(()=>{ov.remove();if(!document.querySelector(".evo"))lockScroll(false);else lockScroll(true);after&&after()},reducedM()?0:240)};
+  const close=()=>{if(!ov.id)return;ov.id="";let once=false;ovOut(ov,()=>{if(once)return;once=true;ov.remove();if(!document.querySelector(".evo"))lockScroll(false);else lockScroll(true);after&&after()})};
   const draw=()=>{const ar=S.drills||[];
     ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="evo-in drx-in" role="dialog" aria-modal="true" aria-label="Archivio esercizi">
@@ -1674,7 +1685,7 @@ function openDrills(pickFor,after){
       if(pickFor){const e=S.events.find(x=>x.id===pickFor);if(!e)return;const cp=JSON.parse(JSON.stringify(src));cp.src=src.id;cp.id=drId();e.plan=e.plan||[];e.plan.push(cp);dirty=true;autosave();toast("Esercizio aggiunto all'allenamento");close()}
       else edit(src.id)});
     const nb=ov.querySelector("#da_new");if(nb)nb.onclick=()=>{S.drills=S.drills||[];const d=drNew();S.drills.push(d);dirty=true;autosave();draw();edit(d.id)}};
-  draw();requestAnimationFrame(()=>ov.classList.add("in"));
+  draw();ovIn(ov);
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()})}
 /* PDF degli esercizi (una scheda allenamento o un singolo esercizio) */
 async function drillCanvases(o){
@@ -1771,7 +1782,7 @@ function openScheda(pid){
       if(Object.keys(sk).length)p.sk=sk;else delete p.sk;dirty=true;autosave()};if(now)run();else sT=setTimeout(run,500)};
   const W=()=>{const p=P();if(!p.sk)p.sk={};return p.sk};
   const close=()=>{if(!ov.id)return;commit(true);ov.id="";ov.classList.add("out");
-    setTimeout(()=>{ov.remove();if(!document.querySelector(".evo"))lockScroll(false)},reducedM()?0:240)};
+    setTimeout(()=>{ov.remove();if(!document.querySelector(".evo"))lockScroll(false)})};
   const draw=()=>{const p=P();if(!p){close();return}
     const f=skFacts(p),sk=f.sk,ev=sk.evals||[];
     const auto=(l,v)=>`<div class="sk-r auto"><span>${l}</span><b>${v}</b></div>`;
@@ -1816,14 +1827,14 @@ function openScheda(pid){
       /* un tocco = pieno fino a quel pallino; due tocchi rapidi = fino a quel pallino, ma l'ultimo a metà */
       const i=+n,now=Date.now(),dbl=skTap&&skTap.k===ei+":"+k&&skTap.i===i&&now-skTap.t<450;skTap={k:ei+":"+k,i,t:now};
       const nv=dbl?i-.5:i;if(nv>0)e.v[k]=nv;else delete e.v[k];
-      const box=btn.parentElement;if(box)box.outerHTML=skDots(e.v[k],k,ei);commit();
+      const box=btn.parentElement;if(box)box.outerHTML=skDots(e.v[k],k,ei);commit();popEl(ov.querySelector(`[data-skv="${ei}:${k}:${i}"]`),.75);
       ov.querySelectorAll(`[data-skv^="${ei}:${k}:"]`).forEach(x=>x.onclick=dotTap)};
     ov.querySelectorAll("[data-skv]").forEach(x=>x.onclick=dotTap);
     ov.querySelector("#sk_addev").onclick=()=>{const w=W();w.evals=w.evals||[];const last=w.evals[w.evals.length-1];w.evals.push({date:todayISO,v:last?{...last.v}:{}});commit();red();
       const evs=ov.querySelectorAll(".sk-eval");const l=evs[evs.length-1];if(l)l.scrollIntoView({block:"start",behavior:reducedM()?"auto":"smooth"})};
     ov.querySelectorAll("[data-skdel]").forEach(x=>x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent="Tocca di nuovo per eliminare";return}W().evals.splice(+x.dataset.skdel,1);commit();red()});
     const pb=ov.querySelector("#sk_pdf");pb.onclick=()=>{commit(true);openSkPdf(P(),pb)}};
-  draw();requestAnimationFrame(()=>ov.classList.add("in"));
+  draw();ovIn(ov);
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
   const key=ev=>{if(ev.key==="Escape"&&ov.isConnected&&!document.getElementById("sheetbg")){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
 /* PDF a più pagine (una immagine JPEG per pagina) */

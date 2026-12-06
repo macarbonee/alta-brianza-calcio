@@ -2066,3 +2066,11 @@ button.skd{touch-action:manipulation}
 .dr-add .btn{flex:1;justify-content:center}
 @media (max-width:420px){.dr-thumb{width:96px}.dr-tools{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .dr-selbar .dr-act{width:auto;flex:0 0 auto;display:inline-flex;margin:0}
+/* animazioni degli strumenti di disegno e della scheda */
+.dr-board [data-i]{transform-box:fill-box;transform-origin:center}
+.dr-tool,.dr-fld,.dr-item,.dr-ord button,.dr-archbtn{transition:background-color .2s,border-color .2s,box-shadow .2s,color .2s,transform .18s cubic-bezier(.3,.7,.4,1.4)}
+.dr-tool:active,.dr-fld:active,.dr-item:active,.dr-archbtn:active,.dr-ord button:active{transform:scale(.94)}
+.dr-tool.on svg{animation:toolOn .35s cubic-bezier(.3,.7,.4,1.4)}
+@keyframes toolOn{from{transform:scale(.6)}}
+.skd{transition:background-color .18s,border-color .18s}
+@media (prefers-reduced-motion: reduce){.dr-tool.on svg{animation:none}.dr-tool,.dr-fld,.dr-item,.dr-archbtn{transition:none}}
