@@ -2078,3 +2078,15 @@ button.skd{touch-action:manipulation}
 .dr-seg button{border:0;background:var(--surface);color:var(--ink);font:700 13px var(--f-ui);padding:7px 12px;cursor:pointer;transition:background-color .2s,color .2s}
 .dr-seg button.on{background:var(--accent);color:#fff}
 .dr-tools{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+/* esercizi nel resoconto: targhette trascinabili */
+.dsw{position:relative}
+.dsw-acts{position:absolute;top:0;right:0;bottom:0;display:flex;gap:6px;opacity:0;transition:opacity .2s}
+.dsw.swiped .dsw-acts,.dsw:has(.dragging) .dsw-acts{opacity:1}
+.dsw .pl-act{height:auto}
+.dsw .dr-item{position:relative;z-index:1;touch-action:pan-y;transition:transform .38s cubic-bezier(.22,1,.36,1);user-select:none;-webkit-user-select:none}
+.dsw .dr-item.dragging{transition:none}
+.rp-plan .dr-list{margin-top:6px}
+.rp-plan .dr-add{margin-top:10px}
+.rp-pdf{width:100%;justify-content:center;margin-top:10px}
+.rp-min{margin-left:8px;font:700 12px var(--f-ui);color:var(--muted);text-transform:none;letter-spacing:0}
+.dro,.dao{z-index:56}
