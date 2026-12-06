@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796572469";
+const APP_V="1796574571";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1536,25 +1536,37 @@ function ovOut(ov,done){if(reducedM()||!document.body.animate){done();return}ov.
   kids.forEach((el,i)=>el.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(40px) scale(.96)"}],{duration:280,delay:Math.min(i,6)*18,easing:"cubic-bezier(.4,0,.8,.4)",fill:"forwards"}));
   const a=ov.animate([{opacity:1},{opacity:0}],{duration:300,delay:120,easing:"ease",fill:"forwards"});a.onfinish=done;setTimeout(()=>{if(ov.isConnected)done()},700)}
 /* ---------- ESERCIZI E SCHEDA ALLENAMENTO (solo mister): disegni sul campo, archivio, PDF ---------- */
-const DR_TEAMS={a:["#2a4fd0","#fff"],b:["#e0453a","#fff"],gk:["#f5c518","#2a2100"],j:["#1f9d6b","#fff"]};
 const DR_GG=["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
 const DR_FIELDS=[["full","Campo intero"],["half","Metà campo"],["free","Spazio libero"]];
+const DR_DEF_TEAMS=[{id:"a",name:"Squadra A",c:"#2a4fd0"},{id:"b",name:"Squadra B",c:"#e0453a"},{id:"gk",name:"Portieri",c:"#f5c518"},{id:"j",name:"Jolly",c:"#1f9d6b"}];
+const DR_MORE_COL=["#8e44d6","#ff8c1a","#14a3b8","#e84393","#5d6d7e","#8bc34a","#795548"];
+const DR_ACOL={pass:"#46c8ff",run:"#ff8a3d",drib:"#ffe14d"};
+const DR_OBJ=[["ball","Palla"],["cone","Cono"],["cin","Cinesino"],["pal","Paletto"],["pia","Piattino"],["goal","Porta"],["line","Linea"],["rect","Riquadro"],["a:pass","Passaggio"],["a:run","Corsa"],["a:drib","Conduzione"]];
+const DR_NAMES={ball:"Palla",cone:"Cono",cin:"Cinesino",pal:"Paletto",pia:"Piattino",goal:"Porta",l:"Linea",r:"Riquadro",pass:"Passaggio",run:"Corsa",drib:"Conduzione"};
+const DR_ROT=new Set(["p","goal"]);
 let drUid=0;const drId=()=>"d"+Date.now().toString(36)+(drUid++).toString(36);
 function drNew(){return {id:drId(),title:"",dur:"",desc:"",obj:"",vars:"",draw:{field:"full",items:[]}}}
-const DR_TOOLS=[["p:a","Squadra A"],["p:b","Squadra B"],["p:gk","Portiere"],["p:j","Jolly"],["ball","Palla"],["cone","Cono"],["cin","Cinesino"],["pal","Paletto"],["pia","Piattino"],["goal","Porta"],["a:pass","Passaggio"],["a:run","Corsa"],["a:drib","Conduzione"]];
-const DR_NAMES={a:"Giocatore squadra A",b:"Giocatore squadra B",gk:"Portiere",j:"Jolly",ball:"Palla",cone:"Cono",cin:"Cinesino",pal:"Paletto",pia:"Piattino",goal:"Porta",pass:"Passaggio",run:"Corsa",drib:"Conduzione"};
-const DR_SHORTS={a:"#0e1d68",b:"#6d1610",gk:"#24262e",j:"#0d5a3c"};
-const DR_ROT=new Set(["p","goal","cone","cin","pal","pia","ball"]);
-function drName(it){return it.t==="p"?DR_NAMES[it.team]||"Giocatore":it.t==="a"?DR_NAMES[it.kind]:DR_NAMES[it.t]||""}
+function drMins(list){return list.reduce((a,d)=>a+(+d.dur||0),0)}
+function drTeams(dw){return (dw&&dw.teams)||DR_DEF_TEAMS}
+function drTeam(dw,id){return drTeams(dw).find(t=>t.id===id)||DR_DEF_TEAMS.find(t=>t.id===id)||{id,name:"Squadra",c:"#2a4fd0"}}
+function drShade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return "#"+[f(n>>16),f((n>>8)&255),f(n&255)].map(v=>v.toString(16).padStart(2,"0")).join("")}
+function drLight(hex){const n=parseInt(hex.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>165}
+function drName(it,dw){if(it.label)return it.label;if(it.t==="p")return it.team==="gk"?"Portiere":it.team==="j"?"Jolly":"Giocatore "+drTeam(dw,it.team).name.replace(/^Squadra /,"squadra ");return it.t==="a"?DR_NAMES[it.kind]:DR_NAMES[it.t]||""}
 function drWave(x1,y1,x2,y2){const L=Math.hypot(x2-x1,y2-y1);if(L<3)return `M${x1} ${y1}L${x2} ${y2}`;const ux=(x2-x1)/L,uy=(y2-y1)/L,nx=-uy,ny=ux,end=Math.max(0,L-2.6);
   let d=`M${x1.toFixed(2)} ${y1.toFixed(2)}`;for(let s=0.6;s<=end;s+=0.6){const a=Math.sin(s/2.4*Math.PI*2)*0.9;d+=`L${(x1+ux*s+nx*a).toFixed(2)} ${(y1+uy*s+ny*a).toFixed(2)}`}return d+`L${x2.toFixed(2)} ${y2.toFixed(2)}`}
-/* campo realistico: erba tagliata a strisce, ombre ai bordi, righe con leggera trasparenza */
+/* campo realistico (si ridisegna solo quando cambi tipo di campo) */
 function drFieldSVG(f,uid){const L='fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".42"';
   let s=`<defs><linearGradient id="gr${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9b48"/><stop offset="1" stop-color="#2f8139"/></linearGradient>
     <radialGradient id="vg${uid}" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient>
     <filter id="nz${uid}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0.1  0 0 0 0 0  0 0 0 .55 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-    <linearGradient id="st${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient></defs>
-    <rect width="100" height="64" fill="url(#gr${uid})"/>`;
+    <linearGradient id="st${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient></defs>`;
+  if(f==="free"){/* rettangolo di campo in prospettiva su sfondo scuro */
+    const T=[[16,7],[84,7]],B=[[2,61],[98,61]],lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+    s+=`<rect width="100" height="64" fill="#1b3d22"/><path d="M${T[0]}L${T[1]}L${B[1]}L${B[0]}Z" fill="url(#gr${uid})"/>`;
+    for(let i=0;i<10;i+=2){const a=lerp(T[0],T[1],i/10),b=lerp(T[0],T[1],(i+1)/10),c=lerp(B[0],B[1],(i+1)/10),d=lerp(B[0],B[1],i/10);s+=`<path d="M${a}L${b}L${c}L${d}Z" fill="url(#st${uid})"/>`}
+    s+=`<path d="M${T[0]}L${T[1]}L${B[1]}L${B[0]}Z" fill="#1d5a24" filter="url(#nz${uid})" opacity=".5"/><path d="M${T[0]}L${T[1]}L${B[1]}L${B[0]}Z" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".35"/>
+      <path d="M0 0H100V64H0Z" fill="url(#vg${uid})" pointer-events="none"/>`;return s}
+  s+=`<rect width="100" height="64" fill="url(#gr${uid})"/>`;
   for(let i=0;i<12;i++)if(i%2)s+=`<rect x="${i*100/12}" width="${100/12}" height="64" fill="url(#st${uid})"/>`;
   s+=`<rect width="100" height="64" fill="#1d5a24" filter="url(#nz${uid})" opacity=".55"/>`;
   const net=(x,dir)=>`<g opacity=".95"><rect x="${dir<0?x-2.2:x}" y="28.3" width="2.2" height="7.4" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width=".3"/>${[29.8,31.3,32.8,34.3].map(yy=>`<line x1="${dir<0?x-2.2:x}" y1="${yy}" x2="${dir<0?x:x+2.2}" y2="${yy}" stroke="rgba(255,255,255,.5)" stroke-width=".12"/>`).join("")}<line x1="${x}" y1="28.3" x2="${x}" y2="35.7" stroke="#fff" stroke-width=".55"/></g>`;
@@ -1562,90 +1574,123 @@ function drFieldSVG(f,uid){const L='fill="none" stroke="rgba(255,255,255,.9)" st
     <rect x="3" y="15.5" width="13.5" height="33" ${L}/><rect x="3" y="25" width="4.5" height="14" ${L}/><rect x="83.5" y="15.5" width="13.5" height="33" ${L}/><rect x="92.5" y="25" width="4.5" height="14" ${L}/>
     <circle cx="12" cy="32" r=".45" fill="#fff"/><circle cx="88" cy="32" r=".45" fill="#fff"/><path d="M16.5 26.6A7.5 7.5 0 0 1 16.5 37.4M83.5 26.6A7.5 7.5 0 0 0 83.5 37.4" ${L}/>
     <path d="M3 4.2A1.2 1.2 0 0 0 4.2 3M95.8 3A1.2 1.2 0 0 0 97 4.2M3 59.8A1.2 1.2 0 0 1 4.2 61M95.8 61A1.2 1.2 0 0 1 97 59.8" ${L}/>${net(3,-1)}${net(97,1)}`;
-  else if(f==="half")s+=`<rect x="3" y="3" width="94" height="58" ${L}/><path d="M3 22.5A13 9.5 0 0 1 3 41.5" ${L}/><rect x="72.7" y="10" width="24.3" height="44" ${L}/><rect x="88.9" y="22.7" width="8.1" height="18.6" ${L}/>
+  else s+=`<rect x="3" y="3" width="94" height="58" ${L}/><path d="M3 22.5A13 9.5 0 0 1 3 41.5" ${L}/><rect x="72.7" y="10" width="24.3" height="44" ${L}/><rect x="88.9" y="22.7" width="8.1" height="18.6" ${L}/>
     <circle cx="77.4" cy="32" r=".5" fill="#fff"/><path d="M72.7 25A13 9.5 0 0 0 72.7 39" ${L}/>${net(97,1)}`;
-  else s+=`<rect x="3" y="3" width="94" height="58" rx="1" fill="none" stroke="rgba(255,255,255,.55)" stroke-width=".35" stroke-dasharray="1.4 1"/>`;
   return s+`<rect width="100" height="64" fill="url(#vg${uid})" pointer-events="none"/>`}
-/* giocatore disegnato come persona, visto dall'alto in leggera prospettiva: fermo o in corsa, girato in qualsiasi direzione */
-function drPerson(it){const a=((it.rot??90)%360+360)%360,run=it.pose==="run",[shirt,fg]=DR_TEAMS[it.team]||DR_TEAMS.a,sh=DR_SHORTS[it.team]||"#0e1d68",skin="#f0c39c",hair="#3a2618";
-  const view=a>=45&&a<135?"front":a>=225&&a<315?"back":"side",flip=view==="side"&&a>90&&a<270;
-  const num=it.n?`<text x="0" y="${view==="back"?-4.75:-4.6}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="${view==="back"?1.5:1.05}" fill="${fg}">${it.n}</text>`:"";
-  let body="";
-  if(view!=="side"){const lg=(x,r)=>`<g transform="rotate(${r} ${x} -3.1)"><rect x="${x-.37}" y="-3.2" width=".74" height="3" rx=".33" fill="${skin}"/><rect x="${x-.39}" y="-1.35" width=".78" height="1.1" rx=".25" fill="#fff"/><ellipse cx="${x}" cy="-.18" rx=".5" ry=".26" fill="#15151a"/></g>`;
-    const arm=(x,r)=>`<g transform="rotate(${r} ${x} -6.2)"><rect x="${x-.3}" y="-6.35" width=".62" height="1.5" rx=".3" fill="${shirt}"/><rect x="${x-.26}" y="-5.1" width=".52" height="1.5" rx=".26" fill="${skin}"/></g>`;
-    body=(run?lg(-.55,14)+lg(.55,-22):lg(-.55,0)+lg(.55,0))+`<rect x="-1.15" y="-3.95" width="2.3" height="1.35" rx=".4" fill="${sh}"/>`
-      +arm(-1.5,run?-28:6)+arm(1.5,run?30:-6)
-      +`<path d="M-1.3 -6.55Q0 -7 1.3 -6.55L1.18 -3.7L-1.18 -3.7Z" fill="${shirt}"/><path d="M-1.3 -6.55Q0 -7 1.3 -6.55L1.25 -6Q0 -6.35 -1.25 -6Z" fill="#000" opacity=".12"/>${num}
-      <circle cx="0" cy="-7.55" r=".95" fill="${skin}"/>`+(view==="front"?`<path d="M-.95 -7.6A.95 .95 0 0 1 .95 -7.6Q.5 -8.05 0 -8.1Q-.5 -8.05 -.95 -7.6Z" fill="${hair}"/><circle cx="-.32" cy="-7.45" r=".11" fill="#2a1d14"/><circle cx=".32" cy="-7.45" r=".11" fill="#2a1d14"/>`
-        :`<path d="M-.95 -7.45A.95 .95 0 0 1 .95 -7.45Q.9 -7 .55 -6.8Q0 -6.65 -.55 -6.8Q-.9 -7 -.95 -7.45Z" fill="${hair}"/>`)}
-  else{const lg=r=>`<g transform="rotate(${r} 0 -3.2)"><rect x="-.38" y="-3.25" width=".76" height="3.05" rx=".34" fill="${skin}"/><rect x="-.4" y="-1.35" width=".8" height="1.1" rx=".25" fill="#fff"/><ellipse cx=".22" cy="-.18" rx=".62" ry=".26" fill="#15151a"/></g>`;
-    const arm=r=>`<g transform="rotate(${r} 0 -6.2)"><rect x="-.3" y="-6.4" width=".62" height="1.5" rx=".3" fill="${shirt}"/><rect x="-.26" y="-5.1" width=".52" height="1.55" rx=".26" fill="${skin}"/></g>`;
-    body=`<g transform="rotate(${run?9:0} 0 0)">`+(run?lg(32)+arm(-38):lg(4))+(run?"":"")+`<rect x="-.78" y="-3.95" width="1.56" height="1.35" rx=".4" fill="${sh}"/>`+(run?lg(-34):lg(-4))
-      +`<path d="M-.82 -6.55L.82 -6.55L.78 -3.7L-.78 -3.7Z" fill="${shirt}"/>`+arm(run?40:4)
-      +`<circle cx=".12" cy="-7.55" r=".95" fill="${skin}"/><path d="M.15 -8.5A.95 .95 0 0 0 -.8 -7.2Q-.55 -6.85 -.25 -6.9Q-.35 -7.6 .25 -7.9Q.7 -8.05 1 -7.85A.95 .95 0 0 0 .15 -8.5Z" fill="${hair}"/><circle cx=".55" cy="-7.6" r=".1" fill="#2a1d14"/></g>`}
-  return `<g transform="translate(${it.x} ${it.y}) scale(.8)"><ellipse cx="0" cy="0" rx="2" ry=".75" fill="#000" opacity=".28"/>${flip?`<g transform="scale(-1 1)">${body}</g>`:body}</g>`}
-/* indicatore a terra della direzione in cui guarda (si legge anche dall'alto) */
-function drFacing(it){const a=(it.rot??90)*Math.PI/180,cx=it.x,cy=it.y,tx=cx+Math.cos(a)*2.5,ty=cy+Math.sin(a)*1.05,bx=Math.cos(a+Math.PI/2)*.55,by=Math.sin(a+Math.PI/2)*.25,mx=cx+Math.cos(a)*1.6,my=cy+Math.sin(a)*.68;
+/* giocatore come persona: 8 direzioni (fronte, 3/4, profilo, spalle), fermo o in corsa */
+function drPerson(it,dw){const T=drTeam(dw,it.team),shirt=T.c,dark=drShade(shirt,.72),sh=it.team==="gk"?"#24262e":drShade(shirt,.42),fg=drLight(shirt)?"#2a2100":"#fff",skin="#efc29a",skinD="#d9a47a",hair="#3a2618",boot="#141418";
+  const a=((it.rot??90)%360+360)%360,k=Math.round(a/45)%8,run=it.pose==="run";
+  /* k: 0 destra, 1 3/4 fronte destra, 2 fronte, 3 3/4 fronte sinistra, 4 sinistra, 5 3/4 spalle sinistra, 6 spalle, 7 3/4 spalle destra */
+  const mir=k>=3&&k<=5,kk=mir?({3:1,4:0,5:7})[k]:k,front=kk===1||kk===2,back=kk===6||kk===7,side=kk===0,tq=kk===1||kk===7;
+  const w=side?.62:tq?.84:1,hx=side?.18:tq?.12:0;
+  const leg=(x,ang,lift)=>`<g transform="translate(${x} -3.2) rotate(${ang})"><rect x="-.36" y="0" width=".72" height="${1.6-lift*.5}" rx=".32" fill="${skin}"/><rect x="-.37" y="${1.5-lift*.5}" width=".74" height="${1.55-lift*.6}" rx=".3" fill="#fff"/><rect x="-.37" y="${1.5-lift*.5}" width=".74" height=".28" fill="${shirt}"/><ellipse cx="${side?.24:0}" cy="${3.05-lift*1.1}" rx="${side?.62:.46}" ry=".27" fill="${boot}"/></g>`;
+  const arm=(x,ang,bend,fl=1.45)=>`<g transform="translate(${x} -6.3) rotate(${ang})"><rect x="-.3" y="0" width=".6" height="1.35" rx=".28" fill="${shirt}"/><g transform="translate(0 1.25) rotate(${bend})"><rect x="-.25" y="-.05" width=".5" height="${fl}" rx=".24" fill="${skin}"/></g></g>`;
+  let legs,arms,armsF="";
+  if(side){legs=run?leg(0,34,0)+leg(0,-38,.35):leg(-.05,4,0)+leg(.05,-4,0);if(run){arms=arm(0,40,-70);armsF=arm(0,-48,-80)}else{arms="";armsF=arm(0,4,-8)}}
+  else if(!run){legs=leg(-.52*w,0,0)+leg(.52*w,0,0);arms=arm(-1.5*w,7,0)+arm(1.5*w,-7,0)}
+  else if(tq){legs=leg(-.45*w,24,0)+leg(.45*w,-26,.5);arms=arm(-1.35*w,-28,-75,1.2)+arm(1.35*w,30,-55,1.3)}
+  else{/* corsa vista di fronte o di spalle: un ginocchio alto, un braccio piegato in su e l'altro accorciato verso chi guarda */legs=leg(-.5,6,0)+leg(.5,-4,1);arms=arm(-1.5,12,-172,1.05)+arm(1.5,-8,4,.75)}
+  const torso=`<path d="M${-1.32*w} -6.55Q0 ${-7.05} ${1.32*w} -6.55L${1.2*w} -3.75L${-1.2*w} -3.75Z" fill="${shirt}"/><path d="M${.25*w} -6.75Q${1.32*w} -6.6 ${1.32*w} -6.55L${1.2*w} -3.75L${.35*w} -3.75Z" fill="#000" opacity=".14"/>
+    ${front&&!side?`<path d="M${-.42+hx} -6.85Q${hx} -6.35 ${.42+hx} -6.85" fill="none" stroke="${dark}" stroke-width=".28"/>`:""}<rect x="${-1.18*w}" y="-4.05" width="${2.36*w}" height="1.4" rx=".38" fill="${sh}"/><rect x="${1.05*w}" y="-4.05" width=".16" height="1.3" fill="#fff" opacity=".7"/>
+`;
+  const neck=`<rect x="${hx-.24}" y="-7.05" width=".48" height=".6" fill="${skinD}"/>`;
+  const head=`<ellipse cx="${hx}" cy="-7.75" rx="${side?.92:.9}" ry=".98" fill="${skin}"/>`+(back?`<path d="M${hx-.92} -7.6A.92 .98 0 0 1 ${hx+.92} -7.6Q${hx+.85} -7.05 ${hx+.5} -6.9Q${hx} -6.78 ${hx-.5} -6.9Q${hx-.85} -7.05 ${hx-.92} -7.6Z" fill="${hair}"/>`
+    :side?`<path d="M${hx+.2} -8.72A.92 .98 0 0 0 ${hx-.86} -7.35Q${hx-.6} -6.95 ${hx-.3} -7Q${hx-.38} -7.7 ${hx+.25} -8.05Q${hx+.7} -8.2 ${hx+.95} -7.95A.92 .98 0 0 0 ${hx+.2} -8.72Z" fill="${hair}"/><circle cx="${hx+.52}" cy="-7.8" r=".1" fill="#2a1d14"/><path d="M${hx+.88} -7.6l.18 .22-.2 .05" fill="${skinD}"/>`
+    :`<path d="M${hx-.9} -7.85A.9 .98 0 0 1 ${hx+.9} -7.85Q${hx+.55} -8.3 ${hx} -8.35Q${hx-.55} -8.3 ${hx-.9} -7.85Z" fill="${hair}"/><circle cx="${hx-.3+(tq?.12:0)}" cy="-7.68" r=".1" fill="#2a1d14"/><circle cx="${hx+.3+(tq?.12:0)}" cy="-7.68" r=".1" fill="#2a1d14"/><path d="M${hx-.2} -7.25Q${hx} -7.12 ${hx+.2} -7.25" fill="none" stroke="#a86b4e" stroke-width=".08"/>`);
+  const gk=it.team==="gk"?"":"";
+  /* ordine di disegno: da dietro le braccia vanno sopra il busto, di fronte il braccio lontano va dietro */
+  /* il numero sta fuori dallo specchio, così non si legge al contrario */
+  const num=it.n&&!side?`<text x="${mir?-hx:hx}" y="${back?-5:-5.15}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="${back?1.5:.95}" fill="${fg}">${it.n}</text>`:"";
+  const bt=back&&!tq;/* di spalle in 3/4 le braccia stanno dietro al busto, così il numero resta leggibile */
+  const body=back?legs+(tq?arms:"")+torso+neck+head:side?legs+arms+torso+neck+armsF+head:legs+arms+torso+neck+head;
+  const lean=run?(side?9:tq?6:0):0,bob=run&&!side&&!tq?-.25:0;
+  return `<g transform="translate(${it.x} ${it.y}) scale(${.8*(it.s||1)})"><ellipse cx="0" cy="0" rx="${run?2.3:2}" ry=".75" fill="#000" opacity=".28"/><g transform="rotate(${mir?-lean:lean}) translate(0 ${bob})"><g transform="${mir?"scale(-1 1)":""}">${body}</g>${num}${bt?`<g transform="${mir?"scale(-1 1)":""}">${arms}</g>`:""}</g>${gk}</g>`}
+function drFacing(it){const a=(it.rot??90)*Math.PI/180,sc=it.s||1,cx=it.x,cy=it.y,tx=cx+Math.cos(a)*2.5*sc,ty=cy+Math.sin(a)*1.05*sc,bx=Math.cos(a+Math.PI/2)*.55*sc,by=Math.sin(a+Math.PI/2)*.25*sc,mx=cx+Math.cos(a)*1.6*sc,my=cy+Math.sin(a)*.68*sc;
   return `<path d="M${tx.toFixed(2)} ${ty.toFixed(2)}L${(mx+bx).toFixed(2)} ${(my+by).toFixed(2)}L${(mx-bx).toFixed(2)} ${(my-by).toFixed(2)}Z" fill="#fff" opacity=".85"/>`}
-function drGoal(it){const a=((it.rot??90)%360)*Math.PI/180,fx=Math.cos(a),fy=Math.sin(a),tx=-fy,ty=fx,W=3,Dp=1.8,Hh=2.4;
+function drGoal(it){const sc=it.s||1,a=((it.rot??90)%360)*Math.PI/180,fx=Math.cos(a),fy=Math.sin(a),tx=-fy,ty=fx,W=3*sc,Dp=1.8*sc,Hh=2.4*sc;
   const P1=[it.x+tx*W,it.y+ty*W],P2=[it.x-tx*W,it.y-ty*W],B1=[P1[0]-fx*Dp,P1[1]-fy*Dp],B2=[P2[0]-fx*Dp,P2[1]-fy*Dp],T1=[P1[0],P1[1]-Hh],T2=[P2[0],P2[1]-Hh],U1=[B1[0],B1[1]-Hh*.55],U2=[B2[0],B2[1]-Hh*.55],p=q=>q.map(v=>v.toFixed(2)).join(" ");
   return `<path d="M${p(P1)}L${p(P2)}L${p(B2)}L${p(B1)}Z" fill="#000" opacity=".18"/><path d="M${p(T1)}L${p(T2)}L${p(U2)}L${p(U1)}Z" fill="rgba(255,255,255,.25)" stroke="rgba(255,255,255,.7)" stroke-width=".15"/>
     <path d="M${p(U1)}L${p(B1)}M${p(U2)}L${p(B2)}M${p(B1)}L${p(B2)}M${p(T1)}L${p(U1)}M${p(T2)}L${p(U2)}" stroke="rgba(255,255,255,.75)" stroke-width=".15" fill="none"/>
     <path d="M${p(P1)}L${p(T1)}L${p(T2)}L${p(P2)}" stroke="#fff" stroke-width=".45" fill="none" stroke-linejoin="round"/>`}
-function drShape(it){const x=it.x,y=it.y,sh=(rx,ry)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#000" opacity=".25"/>`;
-  if(it.t==="ball")return sh(1.1,.4)+`<circle cx="${x}" cy="${y-1}" r="1" fill="#fff" stroke="#9aa0ad" stroke-width=".12"/><path d="M${x-.25} ${y-1.35}l.5 0l.17 .45l-.42 .3l-.42 -.3z" fill="#1c1c22"/><path d="M${x-.85} ${y-1.25}l.3 .15M${x+.85} ${y-1.25}l-.3 .15M${x-.5} ${y-.25}l.2 -.3M${x+.5} ${y-.25}l-.2 -.3" stroke="#1c1c22" stroke-width=".2"/><circle cx="${x-.35}" cy="${y-1.4}" r=".35" fill="#fff" opacity=".6"/>`;
-  if(it.t==="cone")return sh(1.5,.5)+`<path d="M${x} ${y-3.4}L${x+1.25} ${y-.05}Q${x} ${y+.45} ${x-1.25} ${y-.05}Z" fill="#ff7a12"/><path d="M${x-.62} ${y-1.7}Q${x} ${y-1.45} ${x+.62} ${y-1.7}L${x+.8} ${y-1.2}Q${x} ${y-.9} ${x-.8} ${y-1.2}Z" fill="#fff"/><path d="M${x} ${y-3.4}L${x+1.25} ${y-.05}Q${x+.6} ${y+.25} ${x+.3} ${y+.25}Z" fill="#000" opacity=".15"/>`;
-  if(it.t==="cin")return sh(1.45,.48)+`<path d="M${x-1.3} ${y}Q${x-1.15} ${y-1.15} ${x} ${y-1.25}Q${x+1.15} ${y-1.15} ${x+1.3} ${y}Q${x} ${y+.45} ${x-1.3} ${y}Z" fill="#ffd21a"/><ellipse cx="${x}" cy="${y-1.15}" rx=".38" ry=".13" fill="#8a6b00"/><path d="M${x+.2} ${y-1.2}Q${x+1.1} ${y-1.05} ${x+1.3} ${y}Q${x+.9} ${y+.25} ${x+.5} ${y+.3}Z" fill="#000" opacity=".12"/>`;
-  if(it.t==="pal")return sh(1,.38)+`<ellipse cx="${x}" cy="${y}" rx=".85" ry=".3" fill="#2a2a30"/>`+[0,1,2,3,4,5].map(k=>`<rect x="${x-.2}" y="${y-6.2+k*1.02}" width=".4" height="1.04" fill="${k%2?"#ffd21a":"#e0362b"}"/>`).join("")+`<ellipse cx="${x}" cy="${y-6.2}" rx=".2" ry=".08" fill="#fff" opacity=".6"/>`;
-  if(it.t==="pia")return `<ellipse cx="${x}" cy="${y+.08}" rx="1.4" ry=".55" fill="#000" opacity=".2"/><ellipse cx="${x}" cy="${y}" rx="1.35" ry=".52" fill="#e2382c"/><ellipse cx="${x}" cy="${y-.05}" rx=".9" ry=".33" fill="#f26a5f"/>`;
+function drShape(it){const sc=it.s||1,x=it.x,y=it.y,sh=(rx,ry)=>`<ellipse cx="${x}" cy="${y}" rx="${rx*sc}" ry="${ry*sc}" fill="#000" opacity=".25"/>`,g=inner=>`<g transform="translate(${x} ${y}) scale(${sc})">${inner}</g>`;
+  if(it.t==="ball")return sh(1.1,.4)+g(`<circle cx="0" cy="-1" r="1" fill="#fff" stroke="#9aa0ad" stroke-width=".12"/><path d="M-.25 -1.35l.5 0l.17 .45l-.42 .3l-.42 -.3z" fill="#1c1c22"/><path d="M-.85 -1.25l.3 .15M.85 -1.25l-.3 .15M-.5 -.25l.2 -.3M.5 -.25l-.2 -.3" stroke="#1c1c22" stroke-width=".2"/><circle cx="-.35" cy="-1.4" r=".35" fill="#fff" opacity=".6"/>`);
+  if(it.t==="cone")return sh(1.5,.5)+g(`<path d="M0 -3.4L1.25 -.05Q0 .45 -1.25 -.05Z" fill="#ff7a12"/><path d="M-.62 -1.7Q0 -1.45 .62 -1.7L.8 -1.2Q0 -.9 -.8 -1.2Z" fill="#fff"/><path d="M0 -3.4L1.25 -.05Q.6 .25 .3 .25Z" fill="#000" opacity=".15"/>`);
+  if(it.t==="cin")/* cinesino: conetto basso e largo, con il buco in cima */return sh(1.45,.5)+g(`<path d="M-1.35 -.05L-.42 -1.75Q0 -1.88 .42 -1.75L1.35 -.05Q0 .48 -1.35 -.05Z" fill="#ffcf1a"/><path d="M.15 -1.8L.42 -1.75L1.35 -.05Q.95 .2 .55 .28Z" fill="#000" opacity=".14"/><ellipse cx="0" cy="-1.76" rx=".42" ry=".13" fill="#8a6b00"/><path d="M-1.35 -.05Q0 .48 1.35 -.05" fill="none" stroke="#e0a800" stroke-width=".15"/>`);
+  if(it.t==="pal")return sh(1,.38)+g(`<ellipse cx="0" cy="0" rx=".85" ry=".3" fill="#2a2a30"/>${[0,1,2,3,4,5].map(k=>`<rect x="-.2" y="${-6.2+k*1.02}" width=".4" height="1.04" fill="${k%2?"#ffd21a":"#e0362b"}"/>`).join("")}<ellipse cx="0" cy="-6.2" rx=".2" ry=".08" fill="#fff" opacity=".6"/>`);
+  if(it.t==="pia")return `<ellipse cx="${x}" cy="${y+.08}" rx="${1.4*sc}" ry="${.55*sc}" fill="#000" opacity=".2"/>`+g(`<ellipse cx="0" cy="0" rx="1.35" ry=".52" fill="#e2382c"/><ellipse cx="0" cy="-.05" rx=".9" ry=".33" fill="#f26a5f"/>`);
   if(it.t==="goal")return drGoal(it);
   return ""}
-const drHeight=it=>it.t==="p"?7:it.t==="pal"?6.6:it.t==="cone"?3.6:it.t==="goal"?3:it.t==="ball"?2.2:it.t==="cin"?1.6:1;
-function drItemSVG(it,i,sel,uid){const S2=sel===i;
-  if(it.t==="a"){const col=it.kind==="drib"?"#ffe066":"#fff",d=it.kind==="drib"?drWave(it.x1,it.y1,it.x2,it.y2):`M${it.x1} ${it.y1}L${it.x2} ${it.y2}`;
-    return `<g data-i="${i}"><path d="${d}" fill="none" stroke="${col}" stroke-width="${S2?.75:.55}" ${it.kind==="run"?'stroke-dasharray="1.3 .9"':""} stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah${it.kind==="drib"?"y":"w"}${uid})"/><path d="M${it.x1} ${it.y1}L${it.x2} ${it.y2}" stroke="transparent" stroke-width="3.2"/>
+const drHeight=it=>(it.s||1)*(it.t==="p"?6.4:it.t==="pal"?6.6:it.t==="cone"?3.6:it.t==="goal"?3:it.t==="ball"?2.2:it.t==="cin"?2:1);
+function drLabelSVG(it){if(!it.label||it.t==="a"||it.t==="l"||it.t==="r")return "";const w=it.label.length*.9+1.6;return `<g pointer-events="none"><rect x="${it.x-w/2}" y="${it.y+.9}" width="${w}" height="2.2" rx="1.1" fill="rgba(10,16,40,.7)"/><text x="${it.x}" y="${it.y+2.02}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="1.4" fill="#fff">${esc(it.label)}</text></g>`}
+function drItemSVG(it,i,sel,uid,dw){const S2=sel===i;
+  if(it.t==="a"){const col=DR_ACOL[it.kind]||"#fff",d=it.kind==="drib"?drWave(it.x1,it.y1,it.x2,it.y2):`M${it.x1} ${it.y1}L${it.x2} ${it.y2}`;
+    return `<g data-i="${i}"><path d="${d}" fill="none" stroke="${col}" stroke-width="${S2?.8:.6}" ${it.kind==="run"?'stroke-dasharray="1.3 .9"':""} stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah${it.kind}${uid})"/><path d="M${it.x1} ${it.y1}L${it.x2} ${it.y2}" stroke="transparent" stroke-width="3.2"/>
       ${S2?`<circle data-h="${i}:1" cx="${it.x1}" cy="${it.y1}" r="1.5" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/><circle data-h="${i}:2" cx="${it.x2}" cy="${it.y2}" r="1.5" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/>`:""}</g>`}
-  const h=drHeight(it),ring=S2?`<ellipse cx="${it.x}" cy="${it.y}" rx="3.2" ry="1.3" fill="none" stroke="#ffe066" stroke-width=".35" stroke-dasharray=".9 .6"/>`:"";
-  return `<g data-i="${i}">${ring}${it.t==="p"?drFacing(it)+drPerson(it):drShape(it)}<rect x="${it.x-2}" y="${it.y-h-.8}" width="4" height="${h+1.8}" fill="transparent"/></g>`}
-/* nome sopra l'oggetto selezionato e maniglia per ruotarlo */
-function drSelUI(it,i){if(!it)return "";
-  if(it.t==="a"){const mx=(it.x1+it.x2)/2,my=Math.min(it.y1,it.y2)-2.2,nm=drName(it),w=nm.length*1.05+2.4;return `<g pointer-events="none"><rect x="${mx-w/2}" y="${my-2.1}" width="${w}" height="2.9" rx="1.45" fill="#101736" opacity=".88"/><text x="${mx}" y="${my-.62}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="1.7" fill="#fff">${nm}</text></g>`}
-  const h=drHeight(it)*(it.t==="p"?.8:1),nm=drName(it),w=nm.length*1.05+2.4,ly=Math.max(2.6,it.y-h-2.2);
-  let s=`<g pointer-events="none"><rect x="${it.x-w/2}" y="${ly-2.1}" width="${w}" height="2.9" rx="1.45" fill="#101736" opacity=".88"/><text x="${it.x}" y="${ly-.62}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="1.7" fill="#fff">${nm}</text></g>`;
-  if(DR_ROT.has(it.t)){const a=(it.rot??90)*Math.PI/180,hx=it.x+Math.cos(a)*4.6,hy=it.y+Math.sin(a)*1.9;
-    s+=`<ellipse cx="${it.x}" cy="${it.y}" rx="4.6" ry="1.9" fill="none" stroke="rgba(255,224,102,.55)" stroke-width=".2" pointer-events="none"/><g data-rot="${i}"><circle cx="${hx}" cy="${hy}" r="1.35" fill="#ffe066" stroke="#2a2100" stroke-width=".22"/><path d="M${hx-.55} ${hy+.1}a.6 .6 0 1 1 .3 .5" fill="none" stroke="#2a2100" stroke-width=".22"/><circle cx="${hx}" cy="${hy}" r="2.6" fill="transparent"/></g>`}
+  if(it.t==="l")return `<g data-i="${i}"><path d="M${it.x1} ${it.y1}L${it.x2} ${it.y2}" stroke="#fff" stroke-width="${S2?.35:.25}" stroke-dasharray=".9 .7" stroke-linecap="round"/><path d="M${it.x1} ${it.y1}L${it.x2} ${it.y2}" stroke="transparent" stroke-width="2.6"/>
+      ${S2?`<circle data-h="${i}:1" cx="${it.x1}" cy="${it.y1}" r="1.3" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/><circle data-h="${i}:2" cx="${it.x2}" cy="${it.y2}" r="1.3" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/>`:""}</g>`;
+  if(it.t==="r"){const x=Math.min(it.x1,it.x2),y=Math.min(it.y1,it.y2),w=Math.abs(it.x2-it.x1),h=Math.abs(it.y2-it.y1);
+    return `<g data-i="${i}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgba(255,255,255,.04)" stroke="#fff" stroke-width="${S2?.35:.25}" stroke-dasharray=".9 .7"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="transparent" stroke-width="2.6"/>
+      ${S2?`<circle data-h="${i}:1" cx="${it.x1}" cy="${it.y1}" r="1.3" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/><circle data-h="${i}:2" cx="${it.x2}" cy="${it.y2}" r="1.3" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/>`:""}</g>`}
+  const h=drHeight(it),sc=it.s||1,ring=S2?`<ellipse cx="${it.x}" cy="${it.y}" rx="${3.2*sc}" ry="${1.3*sc}" fill="none" stroke="#ffe066" stroke-width=".35" stroke-dasharray=".9 .6"/>`:"";
+  return `<g data-i="${i}">${ring}${it.t==="p"?drFacing(it)+drPerson(it,dw):drShape(it)}${drLabelSVG(it)}<rect x="${it.x-2*sc}" y="${it.y-h-.8}" width="${4*sc}" height="${h+1.8}" fill="transparent"/></g>`}
+/* nome (toccalo per rinominare) e maniglia gialla per ruotare */
+function drSelUI(it,i,dw){if(!it)return "";const nm=esc(drName(it,dw)),w=Math.max(8,drName(it,dw).length*1.05+5.6);
+  const lab=(cx,cy)=>`<g data-lab="${i}"><rect x="${cx-w/2}" y="${cy-2.1}" width="${w}" height="2.9" rx="1.45" fill="#101736" opacity=".9"/><text x="${cx-1.2}" y="${cy-.62}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="1.7" fill="#fff">${nm}</text><path d="M${cx+w/2-2.6} ${cy-.1}l.9 -.15 1.1-1.1-.75-.75-1.1 1.1z" fill="#ffe066"/></g>`;
+  if(it.x1!=null){const mx=(it.x1+it.x2)/2,my=Math.max(2.8,Math.min(it.y1,it.y2)-2);return lab(mx,my)}
+  const h=drHeight(it)*(it.t==="p"?.8:1),ly=Math.max(2.8,it.y-h-2.2);let s=lab(it.x,ly);
+  if(DR_ROT.has(it.t)){const sc=it.s||1,a=(it.rot??90)*Math.PI/180,hx=it.x+Math.cos(a)*4.6*sc,hy=it.y+Math.sin(a)*1.9*sc;
+    s+=`<ellipse cx="${it.x}" cy="${it.y}" rx="${4.6*sc}" ry="${1.9*sc}" fill="none" stroke="rgba(255,224,102,.55)" stroke-width=".2" pointer-events="none"/><g data-rot="${i}"><circle cx="${hx}" cy="${hy}" r="1.35" fill="#ffe066" stroke="#2a2100" stroke-width=".22"/><path d="M${hx-.55} ${hy+.1}a.6 .6 0 1 1 .3 .5" fill="none" stroke="#2a2100" stroke-width=".22"/><circle cx="${hx}" cy="${hy}" r="2.6" fill="transparent"/></g>`}
   return s}
-function drillSVG(dw,o={}){const uid=o.uid||drId(),f=(dw&&dw.field)||"full",items=(dw&&dw.items)||[];
-  const order=items.map((it,i)=>i).filter(i=>items[i].t!=="a").sort((p,q)=>items[p].y-items[q].y);
-  return `<svg ${o.xmlns?'xmlns="http://www.w3.org/2000/svg" ':""}${o.w?`width="${o.w}" height="${o.w*.64}" `:""}class="${o.cls||"drsvg"}" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid meet">
-    <defs><marker id="ahw${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker><marker id="ahy${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffe066"/></marker></defs>
-    ${drFieldSVG(f,uid)}${items.map((it,i)=>it.t==="a"?drItemSVG(it,i,o.sel,uid):"").join("")}${order.map(i=>drItemSVG(items[i],i,o.sel,uid)).join("")}
-    ${o.preview?drItemSVG(o.preview,-1,null,uid):""}${o.sel!=null&&items[o.sel]?drSelUI(items[o.sel],o.sel):""}</svg>`}
-function drMins(list){return list.reduce((a,d)=>a+(+d.dur||0),0)}
-function drToolIcon(t){const [k,v]=t.split(":");
-  if(k==="p"){const [c]=DR_TEAMS[v];return `<svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="12" cy="21.5" rx="5" ry="1.4" fill="#000" opacity=".2"/><rect x="9.6" y="14" width="1.9" height="7" rx=".9" fill="#f0c39c"/><rect x="12.5" y="14" width="1.9" height="7" rx=".9" fill="#f0c39c"/><rect x="8.8" y="12.6" width="6.4" height="3.2" rx="1" fill="${DR_SHORTS[v]}"/><path d="M8.2 6.6Q12 5.4 15.8 6.6L15.4 13.2H8.6Z" fill="${c}"/><rect x="6.6" y="6.6" width="1.6" height="5.6" rx=".8" fill="${c}"/><rect x="15.8" y="6.6" width="1.6" height="5.6" rx=".8" fill="${c}"/><circle cx="12" cy="3.6" r="2.4" fill="#f0c39c"/><path d="M9.6 3.4A2.4 2.4 0 0 1 14.4 3.4Q12 2.3 9.6 3.4Z" fill="#3a2618"/></svg>`}
+function drDefs(uid){return `<defs>${Object.entries(DR_ACOL).map(([k,c])=>`<marker id="ah${k}${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join("")}</defs>`}
+function drItemsInner(dw,o){const uid=o.uid,items=(dw&&dw.items)||[],flat=it=>it.t==="a"||it.t==="l"||it.t==="r";
+  const order=items.map((it,i)=>i).filter(i=>!flat(items[i])).sort((p,q)=>items[p].y-items[q].y);
+  return drDefs(uid)+items.map((it,i)=>it.t==="r"||it.t==="l"?drItemSVG(it,i,o.sel,uid,dw):"").join("")+items.map((it,i)=>it.t==="a"?drItemSVG(it,i,o.sel,uid,dw):"").join("")
+    +order.map(i=>drItemSVG(items[i],i,o.sel,uid,dw)).join("")+(o.preview?drItemSVG(o.preview,-1,null,uid,dw):"")+(o.sel!=null&&items[o.sel]?drSelUI(items[o.sel],o.sel,dw):"")}
+function drillSVG(dw,o={}){const uid=o.uid||drId(),f=(dw&&dw.field)||"full";
+  return `<svg ${o.xmlns?'xmlns="http://www.w3.org/2000/svg" ':""}${o.w?`width="${o.w}" height="${o.w*.64}" `:""}class="${o.cls||"drsvg"}" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid meet">${drFieldSVG(f,uid)}${drItemsInner(dw,{...o,uid})}</svg>`}
+function drToolIcon(t,col){const [k,v]=t.split(":");
+  if(k==="p"){const c=col||"#2a4fd0";return `<svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="12" cy="21.5" rx="5" ry="1.4" fill="#000" opacity=".2"/><rect x="9.6" y="14" width="1.9" height="7" rx=".9" fill="#efc29a"/><rect x="12.5" y="14" width="1.9" height="7" rx=".9" fill="#efc29a"/><rect x="8.8" y="12.6" width="6.4" height="3.2" rx="1" fill="${drShade(c,.42)}"/><path d="M8.2 6.6Q12 5.4 15.8 6.6L15.4 13.2H8.6Z" fill="${c}"/><rect x="6.6" y="6.6" width="1.6" height="5.6" rx=".8" fill="${c}"/><rect x="15.8" y="6.6" width="1.6" height="5.6" rx=".8" fill="${c}"/><circle cx="12" cy="3.6" r="2.4" fill="#efc29a"/><path d="M9.6 3.4A2.4 2.4 0 0 1 14.4 3.4Q12 2.3 9.6 3.4Z" fill="#3a2618"/></svg>`}
+  if(k==="move")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5v-1a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L4.6 15.6a1.6 1.6 0 0 1 2.6-1.8L8 15"/></svg>`;
   if(k==="ball")return `<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="7.5" fill="#fff" stroke="#111" stroke-width="1.4"/><path d="M10.2 9.2h3.6l1.1 3.1-2.9 2.1-2.9-2.1z" fill="#111"/></svg>`;
   if(k==="cone")return `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l6 17H6z" fill="#ff7a12"/><path d="M9.2 11h5.6l1 3H8.2z" fill="#fff"/></svg>`;
-  if(k==="cin")return `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 17Q4.8 10.5 12 10Q19.2 10.5 20 17Q12 19.6 4 17Z" fill="#ffd21a"/><ellipse cx="12" cy="10.6" rx="2.2" ry=".8" fill="#8a6b00"/></svg>`;
+  if(k==="cin")return `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3.5 18L9.5 9.5Q12 8.8 14.5 9.5L20.5 18Q12 20.6 3.5 18Z" fill="#ffcf1a"/><ellipse cx="12" cy="9.6" rx="2.4" ry=".8" fill="#8a6b00"/></svg>`;
   if(k==="pal")return `<svg viewBox="0 0 24 24" width="22" height="22"><rect x="11" y="2" width="2.2" height="4.4" fill="#e0362b"/><rect x="11" y="6.4" width="2.2" height="4.4" fill="#ffd21a"/><rect x="11" y="10.8" width="2.2" height="4.4" fill="#e0362b"/><rect x="11" y="15.2" width="2.2" height="4.4" fill="#ffd21a"/><ellipse cx="12.1" cy="20.4" rx="4" ry="1.4" fill="#2a2a30"/></svg>`;
   if(k==="pia")return `<svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="12" cy="13" rx="8.5" ry="3.6" fill="#e2382c"/><ellipse cx="12" cy="12.6" rx="5.4" ry="2.2" fill="#f26a5f"/></svg>`;
   if(k==="goal")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 18V7h18v11"/><path d="M3 7l3 4h12l3-4M6 11v7M18 11v7M9 11v7M12 11v7M15 11v7" stroke-width=".9"/></svg>`;
-  const dsh=v==="run"?'stroke-dasharray="3 2.4"':"",col=v==="drib"?"#e6b800":"currentColor",pth=v==="drib"?"M3 15c2-4 3 4 5 0s3 4 5 0 3 4 4 1":"M3 17L17 7";
-  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${pth}" ${dsh}/><path d="M13 6.5l5 .2-.6 4.9"/></svg>`}
-/* editor di un esercizio: disegno + testi; ogni modifica si salva da sola */
+  if(k==="line")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.2 2" stroke-linecap="round"><path d="M3 19L21 5"/></svg>`;
+  if(k==="rect")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.2 2"><rect x="3.5" y="5.5" width="17" height="13" rx="1"/></svg>`;
+  const c=DR_ACOL[v]||"currentColor",dsh=v==="run"?'stroke-dasharray="3 2.4"':"",pth=v==="drib"?"M3 15c2-4 3 4 5 0s3 4 5 0 3 4 4 1":"M3 17L17 7";
+  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${pth}" ${dsh}/><path d="M13 6.5l5 .2-.6 4.9"/></svg>`}
+/* editor di un esercizio: il campo è disegnato una volta sola, gli oggetti si aggiornano a parte (meno scatti) */
 function openDrill(ref){
   const D=()=>ref.get();if(!D()||!canEdit||FAM)return;
   const old=$("#drOpen");if(old)old.remove();
   const ov=document.createElement("div");ov.className="evo dro";ov.id="drOpen";document.body.appendChild(ov);lockScroll(true);
-  let tool=null,sel=null,undo=[],sT=null,drag=null,preview=null,nums={};
+  let tool="move",sel=null,undo=[],sT=null,drag=null,preview=null,raf=0;
   const commit=now=>{clearTimeout(sT);const run=()=>{dirty=true;autosave();ref.changed&&ref.changed()};if(now)run();else sT=setTimeout(run,450)};
   const snap=()=>{undo.push(JSON.stringify(D().draw));if(undo.length>40)undo.shift()};
-  const close=()=>{if(!ov.id)return;commit(true);ov.id="";let once=false;ovOut(ov,()=>{if(once)return;once=true;ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()})};
-  const board=()=>{const b=ov.querySelector(".dr-board");if(b)b.innerHTML=drillSVG(D().draw,{sel,preview,uid:"ed"});const sb=ov.querySelector(".dr-selbar");if(sb)sb.innerHTML=selBar()};
+  const onDocDown=ev=>{if(!ov.isConnected){document.removeEventListener("pointerdown",onDocDown,true);return}
+    if(ev.target.closest(".dr-board,.dr-tools,.dr-selbar,.dr-teams,#sheetbg"))return;if(tool!=="move"||sel!=null){tool="move";sel=null;toolsUI();items()}};
+  document.addEventListener("pointerdown",onDocDown,true);
+  const close=()=>{if(!ov.id)return;commit(true);ov.id="";document.removeEventListener("pointerdown",onDocDown,true);let once=false;ovOut(ov,()=>{if(once)return;once=true;ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()})};
+  const isDraw=()=>tool&&(tool.startsWith("a:")||tool==="line"||tool==="rect");
+  const items=()=>{const g2=ov.querySelector(".dr-items");if(g2)g2.innerHTML=drItemsInner(D().draw,{sel,preview,uid:"ed"});const sb=ov.querySelector(".dr-selbar");if(sb)sb.innerHTML=selBar();const bd=ov.querySelector(".dr-board");if(bd)bd.classList.toggle("drawing",!!(isDraw()||(tool&&tool!=="move")))};
+  const field=()=>{const f=ov.querySelector(".dr-field");if(f)f.innerHTML=drFieldSVG(D().draw.field,"edf")};
+  const schedule=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;items()})};
+  const teamsUI=()=>{const dw=D().draw;return `<div class="dr-teams"><span class="dr-tl">Squadre</span>${drTeams(dw).map(t=>`<span class="dr-tchip" style="--tc:${t.c}"><i></i>${esc(t.name)}${drTeams(dw).length>1?`<button type="button" data-tdel="${t.id}" aria-label="Elimina ${esc(t.name)}">×</button>`:""}</span>`).join("")}<button type="button" class="dr-tadd" id="dr_tadd">+ Squadra</button></div>`};
+  const toolList=()=>[["move","Sposta"],...drTeams(D().draw).map(t=>["p:"+t.id,t.name,t.c]),...DR_OBJ];
+  const toolsUI=()=>{const w=ov.querySelector(".dr-tools");if(!w)return;w.innerHTML=toolList().map(([k,l,c])=>`<button type="button" class="dr-tool ${tool===k?"on":""}" data-drt="${k}" title="${esc(l)}">${drToolIcon(k,c)}<span>${esc(l)}</span></button>`).join("");
+    w.querySelectorAll("[data-drt]").forEach(b=>b.onclick=()=>{const k=b.dataset.drt;tool=tool===k&&k!=="move"?"move":k;if(tool!=="move")sel=null;toolsUI();items()})};
   const selBar=()=>{const it=sel!=null&&D().draw.items[sel];
     return `${it&&it.t==="p"?`<span class="dr-seg"><button type="button" class="${it.pose!=="run"?"on":""}" data-dra="stand">Fermo</button><button type="button" class="${it.pose==="run"?"on":""}" data-dra="run">In corsa</button></span>`:""}
-      ${it&&DR_ROT.has(it.t)?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it&&it.t==="p"?`<button type="button" class="btn dr-act" data-dra="num">${it.n?"Numero "+it.n:"Numero"}</button>`:""}${it?'<button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
+      ${it&&it.x!=null?`<span class="dr-seg dr-size"><button type="button" data-dra="smaller" aria-label="Rimpicciolisci">−</button><b>${Math.round((it.s||1)*100)}%</b><button type="button" data-dra="bigger" aria-label="Ingrandisci">+</button></span>`:""}
+      ${it&&DR_ROT.has(it.t)?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it&&it.t==="p"?`<button type="button" class="btn dr-act" data-dra="num">${it.n?"Numero "+it.n:"Numero"}</button>`:""}${it?'<button type="button" class="btn dr-act" data-dra="ren">Rinomina</button><button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
       <button type="button" class="btn dr-act" data-dra="undo" ${undo.length?"":"disabled"}>Annulla</button>${D().draw.items.length?'<button type="button" class="btn dr-act" data-dra="clear">Svuota</button>':""}`};
+  const rename=i=>{const it=D().draw.items[i];if(!it)return;sheet(`<h3>Rinomina</h3><div class="field"><label>Nome sul campo</label><input id="dr_lab" value="${esc(it.label||"")}" placeholder="${esc(drName({...it,label:""},D().draw))}" maxlength="24" enterkeyhint="done"></div>
+      <div class="sheet-actions"><button class="btn" id="dr_lab0">Nome predefinito</button><div><button class="btn" id="dr_labx">Annulla</button><button class="btn primary" id="dr_labok">Salva</button></div></div>`,bg=>{bg.style.zIndex=70;const inp=bg.querySelector("#dr_lab");setTimeout(()=>inp.focus(),60);
+      const save=v=>{snap();const t=String(v||"").trim();if(t)it.label=t;else delete it.label;closeSheet();items();commit()};
+      bg.querySelector("#dr_labok").onclick=()=>save(inp.value);bg.querySelector("#dr_lab0").onclick=()=>save("");bg.querySelector("#dr_labx").onclick=closeSheet;
+      inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();save(inp.value)}}})};
   const draw=()=>{const d=D();if(!d){close();return}if(!d.draw)d.draw={field:"full",items:[]};
     ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="evo-in drx-in" role="dialog" aria-modal="true" aria-label="Esercizio">
@@ -1653,10 +1698,11 @@ function openDrill(ref){
         <input class="dr-title" id="dr_title" value="${esc(d.title||"")}" placeholder="Nome dell'esercizio" enterkeyhint="done"></div>
       <div class="card dr-card">
         <div class="dr-fields">${DR_FIELDS.map(([k,l])=>`<button type="button" class="dr-fld ${d.draw.field===k?"on":""}" data-drf="${k}">${l}</button>`).join("")}</div>
-        <div class="dr-board">${drillSVG(d.draw,{sel,uid:"ed"})}</div>
-        <div class="dr-tools">${DR_TOOLS.map(([k,l])=>`<button type="button" class="dr-tool ${tool===k?"on":""}" data-drt="${k}" title="${l}">${drToolIcon(k)}<span>${l}</span></button>`).join("")}</div>
+        <div class="dr-board"><svg class="dr-field" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${drFieldSVG(d.draw.field,"edf")}</svg><svg class="dr-items" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid meet">${drItemsInner(d.draw,{sel,uid:"ed"})}</svg></div>
         <div class="dr-selbar">${selBar()}</div>
-        <p class="sk-hint">Scegli un elemento e tocca il campo per metterlo (tocca di nuovo l'elemento per smettere). Per le frecce trascina dal punto di partenza a quello di arrivo. Tocca qualsiasi oggetto per selezionarlo e trascinarlo; con la maniglia gialla lo giri nella direzione che vuoi.</p>
+        <div class="dr-tools"></div>
+        ${teamsUI()}
+        <p class="sk-hint">Con <b>Sposta</b> tocchi un oggetto per selezionarlo e trascinarlo, e scorri la pagina col dito sul campo. Scegli un elemento e tocca il campo per metterlo; per frecce, linee e riquadri trascina. Tocca il nome sopra l'oggetto per rinominarlo; con la maniglia gialla lo giri.</p>
       </div>
       <div class="card sk-sec"><label class="sk-r"><span>Durata (minuti)</span><input type="number" min="0" inputmode="numeric" id="dr_dur" value="${esc(d.dur||"")}" placeholder="—"></label></div>
       ${[["desc","Descrizione","Come si svolge l'esercizio: spazi, regole, numero di giocatori"],["obj","Obiettivi","Cosa si allena"],["vars","Varianti","Come renderlo più facile o più difficile"]].map(([k,t,ph])=>`<div class="card sk-sec"><h3 class="sk-h">${t}</h3><textarea data-drn="${k}" rows="3" placeholder="${ph}">${esc(d[k]||"")}</textarea></div>`).join("")}
@@ -1665,59 +1711,85 @@ function openDrill(ref){
         <button class="btn primary cv-pdf" id="dr_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Crea PDF</span></button></div>
       <button type="button" class="sk-delev dr-delete" id="dr_del">${ref.kind==="arch"?"Elimina dall'archivio":"Togli dall'allenamento"}</button>
     </div>`;
-    bind()};
-  const pt=ev=>{const svg=ov.querySelector(".dr-board svg");const m=svg.getScreenCTM();if(!m)return {x:0,y:0};const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(m.inverse());
+    toolsUI();bind()};
+  const pt=ev=>{const svg=ov.querySelector(".dr-items");const m=svg.getScreenCTM();if(!m)return {x:0,y:0};const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(m.inverse());
     return {x:Math.round(Math.min(99,Math.max(1,q.x))*10)/10,y:Math.round(Math.min(63,Math.max(1,q.y))*10)/10}};
   const nextNum=team=>{const used=D().draw.items.filter(x=>x.t==="p"&&x.team===team).map(x=>+x.n||0);let n=1;while(used.includes(n))n++;return n};
+  const bindTeams=()=>{const wrap=ov.querySelector(".dr-teams");if(!wrap)return;
+    wrap.querySelectorAll("[data-tdel]").forEach(b=>b.onclick=()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent="Elimina?";b.classList.add("c");return}
+      const dw=D().draw,id=b.dataset.tdel;snap();dw.teams=drTeams(dw).filter(t=>t.id!==id).map(t=>({...t}));dw.items=dw.items.filter(it=>!(it.t==="p"&&it.team===id));
+      Object.values(dw.saved||{}).forEach(arr=>{for(let k=arr.length-1;k>=0;k--)if(arr[k].t==="p"&&arr[k].team===id)arr.splice(k,1)});
+      if(tool==="p:"+id)tool="move";sel=null;wrap.outerHTML=teamsUI();bindTeams();toolsUI();items();commit()});
+    ov.querySelector("#dr_tadd").onclick=()=>{const dw=D().draw,T=drTeams(dw).map(t=>({...t}));const used=new Set(T.map(t=>t.c));const c=DR_MORE_COL.find(x=>!used.has(x))||DR_MORE_COL[T.length%DR_MORE_COL.length];
+      const letters="ABCDEFGHIJKLMNOP";const names=new Set(T.map(t=>t.name));let n=0;while(names.has("Squadra "+letters[n]))n++;const nt={id:drId(),name:"Squadra "+letters[n],c};
+      dw.teams=[...T,nt];tool="p:"+nt.id;sel=null;const wrap2=ov.querySelector(".dr-teams");wrap2.outerHTML=teamsUI();bindTeams();toolsUI();items();commit()}};
   const bind=()=>{const d=D();
     ov.querySelector(".evo-back").onclick=close;
     const ti=ov.querySelector("#dr_title");ti.oninput=()=>{d.title=ti.value;commit()};ti.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();ti.blur()}};
     const du=ov.querySelector("#dr_dur");du.oninput=()=>{const v=du.value.trim();if(v)d.dur=Math.max(0,Math.round(+v)||0);else delete d.dur;commit()};du.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();du.blur()}};
     ov.querySelectorAll("[data-drn]").forEach(t=>{t.oninput=()=>{d[t.dataset.drn]=t.value;commit()};const fit=()=>{t.style.height="auto";t.style.height=Math.max(t.scrollHeight,72)+"px"};fit();t.addEventListener("input",fit)});
-    ov.querySelectorAll("[data-drf]").forEach(b=>b.onclick=()=>{snap();d.draw.field=b.dataset.drf;ov.querySelectorAll("[data-drf]").forEach(x=>x.classList.toggle("on",x===b));board();commit()});
-    ov.querySelectorAll("[data-drt]").forEach(b=>b.onclick=()=>{tool=tool===b.dataset.drt?null:b.dataset.drt;ov.querySelectorAll("[data-drt]").forEach(x=>x.classList.toggle("on",x.dataset.drt===tool));board()});
-    ov.querySelector(".dr-selbar").onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,items=d.draw.items;
-      if(a==="undo"){if(!undo.length)return;d.draw=JSON.parse(undo.pop());sel=null}
-      else if(a==="clear"){if(!b.dataset.c){b.dataset.c=1;b.textContent="Tocca di nuovo per svuotare";return}snap();d.draw.items=[];sel=null}
-      else if(sel!=null&&items[sel]){const it=items[sel];snap();
-        if(a==="del"){items.splice(sel,1);sel=null}
+    /* ogni tipo di campo tiene il suo disegno: cambiando campo si parte vuoti, tornando indietro ritrovi il lavoro */
+    ov.querySelectorAll("[data-drf]").forEach(b=>b.onclick=()=>{const dw=D().draw,nf=b.dataset.drf;if(nf===dw.field)return;dw.saved=dw.saved||{};
+      if(dw.items.length)dw.saved[dw.field]=dw.items;else delete dw.saved[dw.field];dw.field=nf;dw.items=dw.saved[nf]||[];delete dw.saved[nf];if(!Object.keys(dw.saved).length)delete dw.saved;
+      undo=[];sel=null;ov.querySelectorAll("[data-drf]").forEach(x=>x.classList.toggle("on",x===b));field();items();commit()});
+    bindTeams();
+    ov.querySelector(".dr-selbar").onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,its=D().draw.items;
+      if(a==="undo"){if(!undo.length)return;D().draw=JSON.parse(undo.pop());sel=null;field();ov.querySelector(".dr-teams").outerHTML=teamsUI();bindTeams();toolsUI()}
+      else if(a==="clear"){if(!b.dataset.c){b.dataset.c=1;b.textContent="Tocca di nuovo per svuotare";return}snap();D().draw.items=[];sel=null}
+      else if(sel!=null&&its[sel]){const it=its[sel];
+        if(a==="ren"){rename(sel);return}
+        snap();
+        if(a==="del"){its.splice(sel,1);sel=null}
         else if(a==="rot")it.rot=(((it.rot??90)+45)%360);
         else if(a==="stand")delete it.pose;else if(a==="run")it.pose="run";
-        else if(a==="num"){const n=+it.n||0;if(n>=11)delete it.n;else it.n=n?n+1:nextNum(it.team)}}
-      board();commit()};
-    const bd=ov.querySelector(".dr-board");
-    bd.onpointerdown=ev=>{const P=pt(ev),h=ev.target.closest("[data-h]"),r=ev.target.closest("[data-rot]"),g2=ev.target.closest("[data-i]");try{bd.setPointerCapture(ev.pointerId)}catch(_){}
-      if(h){const [i,e]=h.dataset.h.split(":").map(Number);snap();drag={mode:"end",i,e};return}
-      if(r){snap();drag={mode:"rot",i:+r.dataset.rot};return}
-      const isArrow=tool&&tool.startsWith("a:");
-      if(g2){const i=+g2.dataset.i,it=d.draw.items[i];
-        if(isArrow){drag={mode:"maybe",i,sx:P.x,sy:P.y};return}
-        sel=i;snap();drag={mode:"move",i,sx:P.x,sy:P.y,o:JSON.parse(JSON.stringify(it)),moved:false};board();return}
-      if(isArrow){preview={t:"a",kind:tool.slice(2),x1:P.x,y1:P.y,x2:P.x,y2:P.y};drag={mode:"arrow"};return}
-      if(!tool){if(sel!=null){sel=null;board()}return}
-      /* posa un elemento: i giocatori nascono girati verso chi guarda, fermi */
+        else if(a==="bigger")it.s=Math.min(2,Math.round(((it.s||1)+.15)*100)/100);
+        else if(a==="smaller")it.s=Math.max(.5,Math.round(((it.s||1)-.15)*100)/100);
+        else if(a==="num"){const n=+it.n||0;if(n>=11)delete it.n;else it.n=n?n+1:nextNum(it.team)}
+        if(it.s===1)delete it.s}
+      items();commit()};
+    const bd=ov.querySelector(".dr-board"),isv=ov.querySelector(".dr-items");
+    /* sul campo vuoto il dito scorre la pagina; su un oggetto, o mentre disegni, no */
+    isv.addEventListener("touchstart",ev=>{if(isDraw()||(tool&&tool!=="move")||ev.target.closest("[data-i],[data-rot],[data-h],[data-lab]"))ev.preventDefault()},{passive:false});void bd;
+    isv.onpointerdown=ev=>{const P=pt(ev),lb=ev.target.closest("[data-lab]"),h=ev.target.closest("[data-h]"),r=ev.target.closest("[data-rot]"),g2=ev.target.closest("[data-i]");
+      if(lb){ev.preventDefault();rename(+lb.dataset.lab);return}
+      const capture=()=>{try{isv.setPointerCapture(ev.pointerId)}catch(_){}};
+      if(h){const [i,e]=h.dataset.h.split(":").map(Number);snap();drag={mode:"end",i,e};capture();return}
+      if(r){snap();drag={mode:"rot",i:+r.dataset.rot};capture();return}
+      const dt=isDraw();
+      if(g2&&+g2.dataset.i>=0){const i=+g2.dataset.i,it=D().draw.items[i];
+        if(dt){drag={mode:"maybe",i,sx:P.x,sy:P.y};capture();return}
+        if(tool!=="move"){tool="move";toolsUI()}
+        sel=i;snap();drag={mode:"move",i,sx:P.x,sy:P.y,o:JSON.parse(JSON.stringify(it)),moved:false,el:null};capture();items();drag.el=ov.querySelector(`.dr-items [data-i="${i}"]`);return}
+      if(dt){const k=tool.startsWith("a:")?{t:"a",kind:tool.slice(2)}:{t:tool==="line"?"l":"r"};preview={...k,x1:P.x,y1:P.y,x2:P.x,y2:P.y};drag={mode:"draw"};capture();return}
+      if(tool==="move"){if(sel!=null){sel=null;items()}return}
+      /* posa un elemento */
       snap();const it=tool.startsWith("p:")?{t:"p",team:tool.slice(2),x:P.x,y:P.y,rot:90}:tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:90}:{t:tool,x:P.x,y:P.y};
-      d.draw.items.push(it);sel=d.draw.items.length-1;board();popEl(ov.querySelector(`.dr-board [data-i="${sel}"]`));commit()};
-    bd.onpointermove=ev=>{if(!drag)return;const P=pt(ev);
-      if(drag.mode==="maybe"){if(Math.hypot(P.x-drag.sx,P.y-drag.sy)>1.6){preview={t:"a",kind:tool.slice(2),x1:drag.sx,y1:drag.sy,x2:P.x,y2:P.y};drag={mode:"arrow"};board()}return}
-      if(drag.mode==="arrow"){preview.x2=P.x;preview.y2=P.y;board();return}
-      const it=d.draw.items[drag.i];if(!it)return;
-      if(drag.mode==="rot"){let a=Math.atan2((P.y-it.y)/1.9,(P.x-it.x)/4.6)*180/Math.PI;a=(Math.round(((a%360)+360)%360/15)*15)%360;it.rot=a;board();return}
-      if(drag.mode==="end"){if(drag.e===1){it.x1=P.x;it.y1=P.y}else{it.x2=P.x;it.y2=P.y}board();return}
+      D().draw.items.push(it);sel=D().draw.items.length-1;items();popEl(ov.querySelector(`.dr-items [data-i="${sel}"]`));commit()};
+    isv.onpointermove=ev=>{if(!drag)return;const P=pt(ev),its=D().draw.items;
+      if(drag.mode==="maybe"){if(Math.hypot(P.x-drag.sx,P.y-drag.sy)>1.6){const k=tool.startsWith("a:")?{t:"a",kind:tool.slice(2)}:{t:tool==="line"?"l":"r"};preview={...k,x1:drag.sx,y1:drag.sy,x2:P.x,y2:P.y};drag={mode:"draw"};schedule()}return}
+      if(drag.mode==="draw"){preview.x2=P.x;preview.y2=P.y;schedule();return}
+      const it=its[drag.i];if(!it)return;
+      if(drag.mode==="rot"){let a=Math.atan2((P.y-it.y)/1.9,(P.x-it.x)/4.6)*180/Math.PI;a=(Math.round(((a%360)+360)%360/15)*15)%360;if(a!==it.rot){it.rot=a;schedule()}return}
+      if(drag.mode==="end"){if(drag.e===1){it.x1=P.x;it.y1=P.y}else{it.x2=P.x;it.y2=P.y}schedule();return}
       const dx=P.x-drag.sx,dy=P.y-drag.sy;if(Math.abs(dx)+Math.abs(dy)>.4)drag.moved=true;
-      if(it.t==="a"){it.x1=+(drag.o.x1+dx).toFixed(1);it.y1=+(drag.o.y1+dy).toFixed(1);it.x2=+(drag.o.x2+dx).toFixed(1);it.y2=+(drag.o.y2+dy).toFixed(1)}else{it.x=Math.min(99,Math.max(1,+(drag.o.x+dx).toFixed(1)));it.y=Math.min(63,Math.max(1,+(drag.o.y+dy).toFixed(1)))}
-      board()};
+      if(it.x1!=null){it.x1=+(drag.o.x1+dx).toFixed(1);it.y1=+(drag.o.y1+dy).toFixed(1);it.x2=+(drag.o.x2+dx).toFixed(1);it.y2=+(drag.o.y2+dy).toFixed(1)}else{it.x=Math.min(99,Math.max(1,+(drag.o.x+dx).toFixed(1)));it.y=Math.min(63,Math.max(1,+(drag.o.y+dy).toFixed(1)))}
+      /* durante il trascinamento si sposta solo l'oggetto: niente ridisegno completo */
+      const ox=it.x1!=null?it.x1-drag.o.x1:it.x-drag.o.x,oy=it.x1!=null?it.y1-drag.o.y1:it.y-drag.o.y;
+      if(drag.el){drag.el.setAttribute("transform",`translate(${ox} ${oy})`);const ui=ov.querySelectorAll(".dr-items [data-lab],.dr-items [data-rot]");ui.forEach(u=>u.style.display="none")}else schedule()};
     const up=()=>{if(!drag)return;const m=drag.mode;
-      if(m==="maybe"){sel=drag.i;drag=null;board();return}
-      if(m==="arrow"){if(Math.hypot(preview.x2-preview.x1,preview.y2-preview.y1)>2.5){snap();d.draw.items.push(preview);sel=d.draw.items.length-1;commit();preview=null;drag=null;board();const g3=ov.querySelector(`.dr-board [data-i="${sel}"] path`);if(g3&&g3.animate&&!reducedM()){const L=g3.getTotalLength?g3.getTotalLength():60;g3.animate([{strokeDasharray:`${L} ${L}`,strokeDashoffset:L},{strokeDasharray:`${L} ${L}`,strokeDashoffset:0}],{duration:320,easing:"ease-out"})}return}preview=null}
-      else if(m==="move"&&!drag.moved)undo.pop();else commit();
-      drag=null;board()};
-    bd.onpointerup=up;bd.onpointercancel=up;
+      if(m==="maybe"){sel=drag.i;drag=null;items();return}
+      if(m==="draw"){const pv=preview;preview=null;drag=null;
+        if(Math.hypot(pv.x2-pv.x1,pv.y2-pv.y1)>2.5){snap();D().draw.items.push(pv);sel=D().draw.items.length-1;commit();items();
+          const g3=ov.querySelector(`.dr-items [data-i="${sel}"] path`);if(g3&&g3.animate&&!reducedM()&&pv.t==="a"){const L=g3.getTotalLength?g3.getTotalLength():60;g3.animate([{strokeDasharray:`${L} ${L}`,strokeDashoffset:L},{strokeDasharray:`${L} ${L}`,strokeDashoffset:0}],{duration:320,easing:"ease-out"})}}
+        else items();return}
+      if(m==="move"&&!drag.moved)undo.pop();else commit();
+      drag=null;items()};
+    isv.onpointerup=up;isv.onpointercancel=()=>{if(drag&&drag.mode==="move"&&drag.moved){up();return}if(drag&&drag.mode==="move"){undo.pop()}drag=null;preview=null;items()};
     ov.querySelector("#dr_pdf").onclick=ev=>{commit(true);openDrillPdf({title:d.title||"Esercizio",sub:ref.kind==="arch"?"Archivio esercizi":"",list:[d]},ev.currentTarget)};
     const ab=ov.querySelector("#dr_arch");if(ab)ab.onclick=()=>{S.drills=S.drills||[];const copy=JSON.parse(JSON.stringify(d));delete copy.src;
       const ex=d.src&&S.drills.find(x=>x.id===d.src);if(ex){Object.assign(ex,copy,{id:ex.id});toast("Esercizio aggiornato nell'archivio")}else{copy.id=drId();S.drills.push(copy);d.src=copy.id;toast("Esercizio salvato nell'archivio")}
       ab.textContent="Aggiorna nell'archivio";commit(true)};
-    const db=ov.querySelector("#dr_del");db.onclick=()=>{if(!db.dataset.c){db.dataset.c=1;db.textContent="Tocca di nuovo per confermare";return}ref.remove();commit(true);ov.id="";ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()}};
+    const db=ov.querySelector("#dr_del");db.onclick=()=>{if(!db.dataset.c){db.dataset.c=1;db.textContent="Tocca di nuovo per confermare";return}ref.remove();commit(true);ov.id="";document.removeEventListener("pointerdown",onDocDown,true);ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()}};
   draw();ovIn(ov);
   const key=ev=>{if(ev.key==="Escape"&&ov.isConnected&&!document.getElementById("sheetbg")){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
 const DR_BIN='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',DR_PEN='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
@@ -1804,10 +1876,14 @@ async function drillCanvases(o){
     else{g.fillStyle=NAVY;g.fillRect(0,0,W,M(14));g.fillStyle=GOLD;g.fillRect(0,M(14),W,M(.8));txt(`${o.title.toUpperCase()}${o.sub?" · "+o.sub.toUpperCase():""}`,M(14),M(9.2),F(700,8),"#fff",{ls:M(.4)});txt(S.stagione||"",M(196),M(9.2),F(700,8.5),"#f1d39c",{al:"right"});y=M(26)}};
   const need=h=>{if(y+h>H-M(18))newPage(false)};
   const title=(t,sub)=>{need(M(16));g.fillStyle=BLUE;rr(M(14),y-M(5),M(1.6),M(7),M(.8));g.fill();txt(t.toUpperCase(),M(18.5),y+M(1),F(800,11.5),INK,{ls:M(.25)});if(sub)txt(sub,M(196),y+M(1),F(600,8),MUTE,{al:"right"});y+=M(9)};
-  const LEG=[["p:a","Squadra A"],["p:b","Squadra B"],["p:gk","Portiere"],["p:j","Jolly"],["ball","Palla"],["cone","Cono"],["cin","Cinesino"],["pal","Paletto"],["pia","Piattino"],["goal","Porta"],["a:pass","Passaggio"],["a:run","Corsa"],["a:drib","Conduzione"]];
-  const legImgs=await Promise.all(LEG.map(([k])=>{const u=URL.createObjectURL(new Blob([drToolIcon(k).replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g,"#131a33")],{type:"image/svg+xml"}));return loadImg(u).catch(()=>null).finally(()=>URL.revokeObjectURL(u))}));
-  const legend=()=>{need(M(24));let x=M(14),yy=y;const used=new Set();o.list.forEach(d=>((d.draw||{}).items||[]).forEach(it=>used.add(it.t==="p"?"p:"+it.team:it.t==="a"?"a:"+it.kind:it.t)));
-    LEG.forEach(([k,l],i)=>{if(used.size&&!used.has(k))return;g.font=F(500,7);const w=M(6)+g.measureText(l).width+M(4);if(x+w>M(196)){x=M(14);yy+=M(7)}
+  /* legenda: squadre usate negli esercizi (con i loro colori e nomi) poi materiale e frecce */
+  const LEG=[],seen=new Set(),used=new Set();
+  o.list.forEach(d=>{const dw=d.draw||{};const all=[...(dw.items||[]),...Object.values(dw.saved||{}).flat()];(dw.items||[]).forEach(it=>used.add(it.t==="p"?"p:"+it.team:it.t==="a"?"a:"+it.kind:it.t==="l"?"line":it.t==="r"?"rect":it.t));
+    drTeams(dw).forEach(t=>{const k="p:"+t.id;if(!seen.has(k)&&(dw.items||[]).some(it=>it.t==="p"&&it.team===t.id)){seen.add(k);LEG.push([k,t.name,t.c])}});void all});
+  DR_OBJ.forEach(([k,l])=>LEG.push([k,l]));
+  const legImgs=await Promise.all(LEG.map(([k,,c])=>{const u=URL.createObjectURL(new Blob([drToolIcon(k,c).replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g,"#131a33")],{type:"image/svg+xml"}));return loadImg(u).catch(()=>null).finally(()=>URL.revokeObjectURL(u))}));
+  const legend=()=>{if(!used.size)return;need(M(24));let x=M(14),yy=y;
+    LEG.forEach(([k,l],i)=>{if(!used.has(k))return;g.font=F(500,7);const w=M(6)+g.measureText(l).width+M(4);if(x+w>M(196)){x=M(14);yy+=M(7)}
       if(legImgs[i])g.drawImage(legImgs[i],x,yy-M(4.2),M(5),M(5));txt(l,x+M(5.6),yy,F(500,7),MUTE);x+=w});y=yy+M(12)};
   newPage(true);
   if(o.plan&&o.list.length>1){title("Programma",`${o.list.length} esercizi${drMins(o.list)?" · "+drMins(o.list)+" minuti":""}`);

@@ -2090,3 +2090,19 @@ button.skd{touch-action:manipulation}
 .rp-pdf{width:100%;justify-content:center;margin-top:10px}
 .rp-min{margin-left:8px;font:700 12px var(--f-ui);color:var(--muted);text-transform:none;letter-spacing:0}
 .dro,.dao{z-index:56}
+/* editor esercizi v3: campo e oggetti su due livelli, scorrimento col dito, squadre, dimensione */
+.dr-board{position:relative;touch-action:pan-y}
+.dr-board .dr-items{position:absolute;inset:0;width:100%;height:100%}
+.dr-board.drawing{touch-action:none}
+.dr-board [data-i],.dr-board [data-rot],.dr-board [data-h],.dr-board [data-lab]{touch-action:none;cursor:grab}
+.dr-board [data-lab]{cursor:pointer}
+.dr-size b{font:700 12px var(--f-ui);padding:0 6px;align-self:center;min-width:42px;text-align:center;color:var(--ink)}
+.dr-size button{min-width:34px;font-size:16px}
+.dr-teams{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.dr-tl{font:700 11px var(--f-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.dr-tchip{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:700 12px var(--f-ui);color:var(--ink)}
+.dr-tchip i{width:12px;height:12px;border-radius:50%;background:var(--tc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.dr-tchip button{border:0;background:var(--chip);color:var(--muted);border-radius:999px;min-width:22px;height:22px;padding:0 6px;font:700 13px var(--f-ui);cursor:pointer;transition:background-color .2s,color .2s}
+.dr-tchip button.c{background:#e0453a;color:#fff;font-size:11px}
+.dr-tadd{border:1px dashed var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:6px 11px;font:700 12px var(--f-ui);cursor:pointer}
+.dr-tadd:active,.dr-tchip button:active{transform:scale(.94)}
