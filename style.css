@@ -2020,3 +2020,49 @@ button.skd{touch-action:manipulation}
 .kconv.no{background:color-mix(in srgb,#e0453a 14%,transparent);color:#d93a30;border:1px solid color-mix(in srgb,#e0453a 42%,transparent)}
 :root[data-theme="dark"] .kconv.no,.dark .kconv.no{color:#ff6b61}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kconv.no{color:#ff6b61}}
+/* ---------- esercizi e scheda allenamento ---------- */
+.tr-tile.wide{grid-column:1/-1}
+.dr-archbtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:14px 16px;border-radius:18px;border:1px solid var(--card-border);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 22px rgba(8,16,60,.16)}
+.dr-archbtn svg{color:var(--accent);flex:none}
+.dr-archbtn span{flex:1;min-width:0;display:flex;flex-direction:column}
+.dr-archbtn b{font:800 15px var(--f-ui)}
+.dr-archbtn small{font-size:12.5px;color:var(--muted)}
+.dr-archbtn i{font-style:normal;font-size:24px;color:var(--muted)}
+.dro .evo-in.drx-in,.plo .evo-in.drx-in,.dao .evo-in.drx-in{max-width:min(760px,100%);gap:12px}
+.dr-top{padding:4px 4px 2px;display:flex;flex-direction:column;gap:2px}
+.dr-top small{font:800 11px var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.dr-top h2{margin:0;font:800 24px var(--f-ui);color:var(--ink)}
+.dr-top span{font:600 13.5px var(--f-ui);color:var(--muted)}
+.dr-title{font:800 22px var(--f-ui);color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--line);border-radius:0;padding:6px 0;width:100%;min-width:0;outline:none}
+.dr-title:focus{border-bottom-color:var(--accent)}
+.dr-card{padding:12px}
+.dr-fields{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.dr-fld{flex:1;min-width:0;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:7px 10px;font:700 12.5px var(--f-ui);cursor:pointer;white-space:nowrap}
+.dr-fld.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dr-board{border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;line-height:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.dr-board svg{width:100%;height:auto;display:block}
+.dr-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:10px}
+.dr-tool{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font:700 10.5px var(--f-ui);touch-action:manipulation;min-width:0}
+.dr-tool span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dr-tool.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface));box-shadow:inset 0 0 0 1.5px var(--accent)}
+.dr-selbar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:36px}
+.dr-act{padding:7px 12px;font-size:13px}
+.dr-act[disabled]{opacity:.45}
+.dr-del{color:#d93a30}
+.dr-bottom{flex-wrap:wrap}
+.dr-bottom .btn{flex:1 1 0;min-width:0;justify-content:center}
+.dr-delete{align-self:center}
+.dr-list{display:flex;flex-direction:column;gap:10px}
+.dr-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:18px;background:var(--surface);border:1px solid var(--card-border);cursor:pointer;box-shadow:0 6px 18px rgba(8,16,60,.12);min-width:0}
+.dr-thumb{width:118px;flex:none;border-radius:10px;overflow:hidden;line-height:0}
+.dr-thumb svg{width:100%;height:auto;display:block}
+.dr-it{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dr-it b{font:800 15px var(--f-ui);color:var(--ink);overflow-wrap:anywhere}
+.dr-it small{font-size:12.5px;color:var(--muted)}
+.dr-ord{display:flex;flex-direction:column;gap:4px;flex:none}
+.dr-ord button{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;width:30px;height:26px;font-size:11px;cursor:pointer}
+.dr-pick{flex:none;font:800 12.5px var(--f-ui);color:var(--accent)}
+.dr-add{display:flex;gap:8px}
+.dr-add .btn{flex:1;justify-content:center}
+@media (max-width:420px){.dr-thumb{width:96px}.dr-tools{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dr-selbar .dr-act{width:auto;flex:0 0 auto;display:inline-flex;margin:0}

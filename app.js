@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796496368";
+const APP_V="1796569989";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -366,7 +366,7 @@ function vAllen(){
     <div class="a-hero">
       <div class="a-big"><b>${fatti}</b><span>Allenamenti fatti</span></div>
       <div class="a-big" style="--c:${RPEC(avgR==null?null:Math.round(avgR))}"><b class="rpe">${avgR==null?"–":avgR.toFixed(1)}</b><span>RPE medio stagione</span>${avgR!=null?`<i class="a-bar"><i style="width:${avgR*10}%"></i></i>`:""}</div>
-    </div></section>
+    </div>${canEdit&&!FAM?`<button type="button" class="dr-archbtn" id="drArch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/></svg><span><b>Archivio esercizi</b><small>${(S.drills||[]).length?`${S.drills.length} ${S.drills.length>1?"esercizi salvati":"esercizio salvato"}`:"Crea e salva i tuoi esercizi"}</small></span><i>›</i></button>`:""}</section>
   ${presSection()}
   ${next.length?`<section><h2>Prossimi</h2><div class="mlist">${next.map(allRow).join("")}</div></section>`:""}
   <section><h2>Svolti</h2><div class="mlist">${past.length?months(past):'<div class="card empty">Gli allenamenti svolti compariranno qui: toccali per segnare presenze e RPE.</div>'}</div></section>`;
@@ -704,7 +704,8 @@ function openEvent(id,fromEl){
 function trainTiles(e){const st=attStats(e),has=e.att&&Object.keys(e.att).length;
   const sub=has||st.done?`${st.pres}/${st.tot} presenti${st.rpe!=null?" · RPE "+st.rpe.toFixed(1):""}`:"Da inserire";
   return `<button class="tr-tile" id="trRep"><span class="tr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><b>Resoconto</b><small>${repSub(e)}</small></button>
-    <button class="tr-tile pri" id="trAtt"><span class="tr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l2 2 3.5-4M4 16l2 2 3.5-4M13 7h7M13 17h7"/></svg></span><b>Presenze e RPE</b><small>${sub}</small></button>`}
+    <button class="tr-tile pri" id="trAtt"><span class="tr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l2 2 3.5-4M4 16l2 2 3.5-4M13 7h7M13 17h7"/></svg></span><b>Presenze e RPE</b><small>${sub}</small></button>
+    ${canEdit&&!FAM?`<button class="tr-tile wide" id="trPlan"><span class="tr-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5l2 2M8.5 9.5l-2 2M15 15.5l3-3m0 0h-2.4m2.4 0v2.4"/></svg></span><b>Scheda allenamento</b><small>${(e.plan||[]).length?`${e.plan.length} ${e.plan.length>1?"esercizi":"esercizio"}${drMins(e.plan)?" · "+drMins(e.plan)+" min":""}`:"Crea gli esercizi con i disegni sul campo"}</small></button>`:""}`}
 function openTrain(id,fromEl){
   const e=S.events.find(x=>x.id===id);if(!e)return;
   const red=reducedM()||!document.body.animate,E="cubic-bezier(.22,1,.36,1)";
@@ -733,7 +734,9 @@ function openTrain(id,fromEl){
     q("#trAtt").onclick=()=>openAtt(id,()=>{if(!ov.id)return;lockScroll(true);const cur=S.events.find(x=>x.id===id);if(!cur){close();return}
       q(".tr-tiles").innerHTML=trainTiles(cur);bindTiles()});
     q("#trRep").onclick=()=>openRep(id,q("#trRep"),()=>{if(!ov.id)return;const cur=S.events.find(x=>x.id===id);if(!cur){close();return}
-      q(".tr-tiles").innerHTML=trainTiles(cur);bindTiles()})};
+      q(".tr-tiles").innerHTML=trainTiles(cur);bindTiles()});
+    const tp=q("#trPlan");if(tp)tp.onclick=()=>openPlan(id)};
+  ov.addEventListener("tiles",()=>bindTiles());
   bindTiles();
   q(".evo-back").onclick=close;ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
   const eb=q("#trEdit");if(eb)eb.onclick=()=>{ov.id="";ov.remove();lockScroll(false);editEvent(id)};
@@ -1511,6 +1514,227 @@ function nameHTML(n){n=String(n||"").trim();const i=n.indexOf(" ");return i<0?es
 function rolesHTML(p){const r1=p.role||"Centrocampista",r2=p.role2&&p.role2!==r1?p.role2:"";
   return `<div class="pl-roles"><span class="rpill" style="--c:${RCOL[r1]}">${esc(r1)}</span>${r2?`<span class="rpill alt" style="--c:${RCOL[r2]}">${esc(r2)}</span>`:""}</div>`}
 function roleTxt(p){return p.role2&&p.role2!==p.role?`${p.role} · ${p.role2}`:p.role}
+/* ---------- ESERCIZI E SCHEDA ALLENAMENTO (solo mister): disegni sul campo, archivio, PDF ---------- */
+const DR_TEAMS={a:["#2a4fd0","#fff"],b:["#e0453a","#fff"],gk:["#f5c518","#2a2100"],j:["#1f9d6b","#fff"]};
+const DR_GG=["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
+const DR_FIELDS=[["full","Campo intero"],["half","Metà campo"],["free","Spazio libero"]];
+const DR_TOOLS=[["move","Sposta"],["p:a","Squadra A"],["p:b","Squadra B"],["p:gk","Portiere"],["p:j","Jolly"],["ball","Palla"],["cone","Cono"],["goal","Porta"],["a:pass","Passaggio"],["a:run","Corsa"],["a:drib","Conduzione"]];
+let drUid=0;const drId=()=>"d"+Date.now().toString(36)+(drUid++).toString(36);
+function drNew(){return {id:drId(),title:"",dur:"",desc:"",obj:"",vars:"",draw:{field:"full",items:[]}}}
+function drWave(x1,y1,x2,y2){const L=Math.hypot(x2-x1,y2-y1);if(L<3)return `M${x1} ${y1}L${x2} ${y2}`;const ux=(x2-x1)/L,uy=(y2-y1)/L,nx=-uy,ny=ux,end=Math.max(0,L-2.6);
+  let d=`M${x1.toFixed(2)} ${y1.toFixed(2)}`;for(let s=0.6;s<=end;s+=0.6){const a=Math.sin(s/2.4*Math.PI*2)*0.9;d+=`L${(x1+ux*s+nx*a).toFixed(2)} ${(y1+uy*s+ny*a).toFixed(2)}`}return d+`L${x2.toFixed(2)} ${y2.toFixed(2)}`}
+function drFieldSVG(f,uid){const L='fill="none" stroke="rgba(255,255,255,.85)" stroke-width=".4"';let s=`<rect width="100" height="64" fill="#2f8f4e"/>`;
+  for(let i=0;i<10;i++)if(i%2)s+=`<rect x="${i*10}" width="10" height="64" fill="#2a8547"/>`;
+  if(f==="full")s+=`<rect x="3" y="3" width="94" height="58" ${L}/><line x1="50" y1="3" x2="50" y2="61" ${L}/><circle cx="50" cy="32" r="7.5" ${L}/><circle cx="50" cy="32" r=".5" fill="#fff"/>
+    <rect x="3" y="15.5" width="13.5" height="33" ${L}/><rect x="3" y="25" width="4.5" height="14" ${L}/><rect x="83.5" y="15.5" width="13.5" height="33" ${L}/><rect x="92.5" y="25" width="4.5" height="14" ${L}/>
+    <circle cx="12" cy="32" r=".45" fill="#fff"/><circle cx="88" cy="32" r=".45" fill="#fff"/><path d="M16.5 26.6A7.5 7.5 0 0 1 16.5 37.4M83.5 26.6A7.5 7.5 0 0 0 83.5 37.4" ${L}/>
+    <rect x="1" y="28.4" width="2" height="7.2" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width=".35"/><rect x="97" y="28.4" width="2" height="7.2" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width=".35"/>`;
+  else if(f==="half")s+=`<rect x="3" y="3" width="94" height="58" ${L}/><path d="M3 22.5A13 9.5 0 0 1 3 41.5" ${L}/><rect x="72.7" y="10" width="24.3" height="44" ${L}/><rect x="88.9" y="22.7" width="8.1" height="18.6" ${L}/>
+    <circle cx="77.4" cy="32" r=".5" fill="#fff"/><path d="M72.7 25A13 9.5 0 0 0 72.7 39" ${L}/><rect x="97" y="27.2" width="2.4" height="9.6" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width=".35"/>`;
+  else s+=`<rect x="3" y="3" width="94" height="58" rx="1" fill="none" stroke="rgba(255,255,255,.55)" stroke-width=".35" stroke-dasharray="1.4 1"/>`;
+  return s}
+function drItemSVG(it,i,sel,uid){const S2=sel===i,ring=S2?`<circle cx="${it.x}" cy="${it.y}" r="4" fill="none" stroke="#ffe066" stroke-width=".45" stroke-dasharray="1 .7"/>`:"";
+  if(it.t==="p"){const [bg,fg]=DR_TEAMS[it.team]||DR_TEAMS.a;return `<g data-i="${i}">${ring}<circle cx="${it.x}" cy="${it.y}" r="2.3" fill="${bg}" stroke="#fff" stroke-width=".5"/>${it.n?`<text x="${it.x}" y="${it.y+.05}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="2.3" fill="${fg}">${it.n}</text>`:""}<circle cx="${it.x}" cy="${it.y}" r="3.4" fill="transparent"/></g>`}
+  if(it.t==="ball")return `<g data-i="${i}">${ring}<circle cx="${it.x}" cy="${it.y}" r="1.15" fill="#fff" stroke="#111" stroke-width=".3"/><circle cx="${it.x}" cy="${it.y}" r=".42" fill="#111"/><circle cx="${it.x}" cy="${it.y}" r="3" fill="transparent"/></g>`;
+  if(it.t==="cone")return `<g data-i="${i}">${ring}<path d="M${it.x} ${it.y-1.6}L${it.x+1.4} ${it.y+1.1}L${it.x-1.4} ${it.y+1.1}Z" fill="#ff8a1f" stroke="#fff" stroke-width=".25"/><circle cx="${it.x}" cy="${it.y}" r="3" fill="transparent"/></g>`;
+  if(it.t==="goal"){const r=it.rot||0;return `<g data-i="${i}">${ring}<g transform="rotate(${r} ${it.x} ${it.y})"><rect x="${it.x-.9}" y="${it.y-3.2}" width="1.8" height="6.4" fill="rgba(255,255,255,.28)" stroke="#fff" stroke-width=".4"/><path d="M${it.x-.9} ${it.y-1.6}h1.8M${it.x-.9} ${it.y}h1.8M${it.x-.9} ${it.y+1.6}h1.8" stroke="#fff" stroke-width=".18"/></g><circle cx="${it.x}" cy="${it.y}" r="3.6" fill="transparent"/></g>`}
+  if(it.t==="a"){const col=it.kind==="drib"?"#ffe066":"#fff",d=it.kind==="drib"?drWave(it.x1,it.y1,it.x2,it.y2):`M${it.x1} ${it.y1}L${it.x2} ${it.y2}`;
+    return `<g data-i="${i}"><path d="${d}" fill="none" stroke="${col}" stroke-width="${S2?.75:.55}" ${it.kind==="run"?'stroke-dasharray="1.3 .9"':""} stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah${it.kind==="drib"?"y":"w"}${uid})"/><path d="M${it.x1} ${it.y1}L${it.x2} ${it.y2}" stroke="transparent" stroke-width="3.2"/>
+      ${S2?`<circle data-h="${i}:1" cx="${it.x1}" cy="${it.y1}" r="1.5" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/><circle data-h="${i}:2" cx="${it.x2}" cy="${it.y2}" r="1.5" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/>`:""}</g>`}
+  return ""}
+function drillSVG(dw,o={}){const uid=o.uid||drId(),f=(dw&&dw.field)||"full",items=(dw&&dw.items)||[];
+  return `<svg ${o.xmlns?'xmlns="http://www.w3.org/2000/svg" ':""}${o.w?`width="${o.w}" height="${o.w*.64}" `:""}class="${o.cls||"drsvg"}" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid meet">
+    <defs><marker id="ahw${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker><marker id="ahy${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffe066"/></marker></defs>
+    ${drFieldSVG(f,uid)}${items.map((it,i)=>it.t==="a"?drItemSVG(it,i,o.sel,uid):"").join("")}${items.map((it,i)=>it.t!=="a"?drItemSVG(it,i,o.sel,uid):"").join("")}
+    ${o.preview?drItemSVG(o.preview,-1,null,uid):""}</svg>`}
+function drMins(list){return list.reduce((a,d)=>a+(+d.dur||0),0)}
+function drToolIcon(t){const [k,v]=t.split(":");
+  if(k==="move")return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>`;
+  if(k==="p")return `<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="${DR_TEAMS[v][0]}" stroke="#fff" stroke-width="1.6"/></svg>`;
+  if(k==="ball")return `<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="7.5" fill="#fff" stroke="#111" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="#111"/></svg>`;
+  if(k==="cone")return `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 4l7 15H5z" fill="#ff8a1f"/></svg>`;
+  if(k==="goal")return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="10" rx="1"/><path d="M8 7v10M12 7v10M16 7v10M4 12h16" stroke-width="1"/></svg>`;
+  const dsh=v==="run"?'stroke-dasharray="3 2.4"':"",col=v==="drib"?"#e6b800":"currentColor",pth=v==="drib"?"M3 15c2-4 3 4 5 0s3 4 5 0 3 4 4 1":"M3 17L17 7";
+  return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${pth}" ${dsh}/><path d="M13 6.5l5 .2-.6 4.9"/></svg>`}
+/* editor di un esercizio: disegno + testi; ogni modifica si salva da sola */
+function openDrill(ref){
+  const D=()=>ref.get();if(!D()||!canEdit||FAM)return;
+  const old=$("#drOpen");if(old)old.remove();
+  const ov=document.createElement("div");ov.className="evo dro";ov.id="drOpen";document.body.appendChild(ov);lockScroll(true);
+  let tool="move",sel=null,undo=[],sT=null,drag=null,preview=null,nums={};
+  const commit=now=>{clearTimeout(sT);const run=()=>{dirty=true;autosave();ref.changed&&ref.changed()};if(now)run();else sT=setTimeout(run,450)};
+  const snap=()=>{undo.push(JSON.stringify(D().draw));if(undo.length>40)undo.shift()};
+  const close=()=>{if(!ov.id)return;commit(true);ov.id="";ov.classList.add("out");setTimeout(()=>{ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()},reducedM()?0:240)};
+  const board=()=>{const b=ov.querySelector(".dr-board");if(b)b.innerHTML=drillSVG(D().draw,{sel,preview,uid:"ed"});const sb=ov.querySelector(".dr-selbar");if(sb)sb.innerHTML=selBar()};
+  const selBar=()=>{const it=sel!=null&&D().draw.items[sel];
+    return `${it&&it.t==="goal"?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it&&it.t==="p"?'<button type="button" class="btn dr-act" data-dra="num">Numero</button>':""}${it?'<button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
+      <button type="button" class="btn dr-act" data-dra="undo" ${undo.length?"":"disabled"}>Annulla</button>${D().draw.items.length?'<button type="button" class="btn dr-act" data-dra="clear">Svuota</button>':""}`};
+  const draw=()=>{const d=D();if(!d){close();return}if(!d.draw)d.draw={field:"full",items:[]};
+    ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="evo-in drx-in" role="dialog" aria-modal="true" aria-label="Esercizio">
+      <div class="dr-top"><small>${ref.kind==="arch"?"Archivio esercizi":"Esercizio dell'allenamento"}</small>
+        <input class="dr-title" id="dr_title" value="${esc(d.title||"")}" placeholder="Nome dell'esercizio" enterkeyhint="done"></div>
+      <div class="card dr-card">
+        <div class="dr-fields">${DR_FIELDS.map(([k,l])=>`<button type="button" class="dr-fld ${d.draw.field===k?"on":""}" data-drf="${k}">${l}</button>`).join("")}</div>
+        <div class="dr-board">${drillSVG(d.draw,{sel,uid:"ed"})}</div>
+        <div class="dr-tools">${DR_TOOLS.map(([k,l])=>`<button type="button" class="dr-tool ${tool===k?"on":""}" data-drt="${k}" title="${l}">${drToolIcon(k)}<span>${l}</span></button>`).join("")}</div>
+        <div class="dr-selbar">${selBar()}</div>
+        <p class="sk-hint">Scegli un elemento e tocca il campo per metterlo; per le frecce trascina dal punto di partenza a quello di arrivo. Con <b>Sposta</b> trascini gli elementi; toccane uno per eliminarlo, ruotarlo o numerarlo.</p>
+      </div>
+      <div class="card sk-sec"><label class="sk-r"><span>Durata (minuti)</span><input type="number" min="0" inputmode="numeric" id="dr_dur" value="${esc(d.dur||"")}" placeholder="—"></label></div>
+      ${[["desc","Descrizione","Come si svolge l'esercizio: spazi, regole, numero di giocatori"],["obj","Obiettivi","Cosa si allena"],["vars","Varianti","Come renderlo più facile o più difficile"]].map(([k,t,ph])=>`<div class="card sk-sec"><h3 class="sk-h">${t}</h3><textarea data-drn="${k}" rows="3" placeholder="${ph}">${esc(d[k]||"")}</textarea></div>`).join("")}
+      <div class="evo-act dr-bottom">
+        ${ref.kind==="plan"?`<button class="btn" id="dr_arch">${d.src&&(S.drills||[]).some(x=>x.id===d.src)?"Aggiorna nell'archivio":"Salva nell'archivio"}</button>`:""}
+        <button class="btn primary cv-pdf" id="dr_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Crea PDF</span></button></div>
+      <button type="button" class="sk-delev dr-delete" id="dr_del">${ref.kind==="arch"?"Elimina dall'archivio":"Togli dall'allenamento"}</button>
+    </div>`;
+    bind()};
+  const pt=ev=>{const svg=ov.querySelector(".dr-board svg");const m=svg.getScreenCTM();if(!m)return {x:0,y:0};const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(m.inverse());
+    return {x:Math.round(Math.min(99,Math.max(1,q.x))*10)/10,y:Math.round(Math.min(63,Math.max(1,q.y))*10)/10}};
+  const nextNum=team=>{const used=D().draw.items.filter(x=>x.t==="p"&&x.team===team).map(x=>+x.n||0);let n=1;while(used.includes(n))n++;return n};
+  const bind=()=>{const d=D();
+    ov.querySelector(".evo-back").onclick=close;
+    const ti=ov.querySelector("#dr_title");ti.oninput=()=>{d.title=ti.value;commit()};ti.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();ti.blur()}};
+    const du=ov.querySelector("#dr_dur");du.oninput=()=>{const v=du.value.trim();if(v)d.dur=Math.max(0,Math.round(+v)||0);else delete d.dur;commit()};du.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();du.blur()}};
+    ov.querySelectorAll("[data-drn]").forEach(t=>{t.oninput=()=>{d[t.dataset.drn]=t.value;commit()};const fit=()=>{t.style.height="auto";t.style.height=Math.max(t.scrollHeight,72)+"px"};fit();t.addEventListener("input",fit)});
+    ov.querySelectorAll("[data-drf]").forEach(b=>b.onclick=()=>{snap();d.draw.field=b.dataset.drf;ov.querySelectorAll("[data-drf]").forEach(x=>x.classList.toggle("on",x===b));board();commit()});
+    ov.querySelectorAll("[data-drt]").forEach(b=>b.onclick=()=>{tool=b.dataset.drt;sel=null;ov.querySelectorAll("[data-drt]").forEach(x=>x.classList.toggle("on",x===b));board()});
+    ov.querySelector(".dr-selbar").onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,items=d.draw.items;
+      if(a==="undo"){if(!undo.length)return;d.draw=JSON.parse(undo.pop());sel=null}
+      else if(a==="clear"){if(!b.dataset.c){b.dataset.c=1;b.textContent="Tocca di nuovo per svuotare";return}snap();d.draw.items=[];sel=null}
+      else if(sel!=null&&items[sel]){snap();if(a==="del"){items.splice(sel,1);sel=null}else if(a==="rot")items[sel].rot=((items[sel].rot||0)+90)%360;
+        else if(a==="num"){const it=items[sel];it.n=it.n?((+it.n)%11)+1:nextNum(it.team);if(it.n===1&&b.dataset.cyc){delete it.n}b.dataset.cyc=1}}
+      board();commit()};
+    const bd=ov.querySelector(".dr-board");bd.onpointerdown=ev=>{const P=pt(ev),h=ev.target.closest("[data-h]"),g2=ev.target.closest("[data-i]");bd.setPointerCapture&&bd.setPointerCapture(ev.pointerId);
+      if(h){const [i,e]=h.dataset.h.split(":").map(Number);snap();drag={mode:"end",i,e};return}
+      if(tool.startsWith("a:")){preview={t:"a",kind:tool.slice(2),x1:P.x,y1:P.y,x2:P.x,y2:P.y};drag={mode:"arrow"};return}
+      if(tool==="move"||g2&&!tool.startsWith("p")&&tool!=="ball"&&tool!=="cone"&&tool!=="goal"){
+        if(g2){const i=+g2.dataset.i,it=d.draw.items[i];sel=i;snap();drag={mode:"move",i,sx:P.x,sy:P.y,o:JSON.parse(JSON.stringify(it)),moved:false}}else sel=null;board();return}
+      /* posa un elemento */
+      snap();const it=tool.startsWith("p:")?{t:"p",team:tool.slice(2),x:P.x,y:P.y}:tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:0}:{t:tool,x:P.x,y:P.y};
+      d.draw.items.push(it);sel=d.draw.items.length-1;board();commit()};
+    bd.onpointermove=ev=>{if(!drag)return;const P=pt(ev);
+      if(drag.mode==="arrow"){preview.x2=P.x;preview.y2=P.y;board();return}
+      const it=d.draw.items[drag.i];if(!it)return;
+      if(drag.mode==="end"){if(drag.e===1){it.x1=P.x;it.y1=P.y}else{it.x2=P.x;it.y2=P.y}board();return}
+      const dx=P.x-drag.sx,dy=P.y-drag.sy;if(Math.abs(dx)+Math.abs(dy)>.4)drag.moved=true;
+      if(it.t==="a"){it.x1=+(drag.o.x1+dx).toFixed(1);it.y1=+(drag.o.y1+dy).toFixed(1);it.x2=+(drag.o.x2+dx).toFixed(1);it.y2=+(drag.o.y2+dy).toFixed(1)}else{it.x=Math.min(99,Math.max(1,+(drag.o.x+dx).toFixed(1)));it.y=Math.min(63,Math.max(1,+(drag.o.y+dy).toFixed(1)))}
+      board()};
+    const up=()=>{if(!drag)return;const m=drag.mode;
+      if(m==="arrow"){if(Math.hypot(preview.x2-preview.x1,preview.y2-preview.y1)>2.5){snap();d.draw.items.push(preview);sel=d.draw.items.length-1;commit()}preview=null}
+      else if(m==="move"&&!drag.moved)undo.pop();else commit();
+      drag=null;board()};
+    bd.onpointerup=up;bd.onpointercancel=up;
+    ov.querySelector("#dr_pdf").onclick=ev=>{commit(true);openDrillPdf({title:d.title||"Esercizio",sub:ref.kind==="arch"?"Archivio esercizi":"",list:[d]},ev.currentTarget)};
+    const ab=ov.querySelector("#dr_arch");if(ab)ab.onclick=()=>{S.drills=S.drills||[];const copy=JSON.parse(JSON.stringify(d));delete copy.src;
+      const ex=d.src&&S.drills.find(x=>x.id===d.src);if(ex){Object.assign(ex,copy,{id:ex.id});toast("Esercizio aggiornato nell'archivio")}else{copy.id=drId();S.drills.push(copy);d.src=copy.id;toast("Esercizio salvato nell'archivio")}
+      ab.textContent="Aggiorna nell'archivio";commit(true)};
+    const db=ov.querySelector("#dr_del");db.onclick=()=>{if(!db.dataset.c){db.dataset.c=1;db.textContent="Tocca di nuovo per confermare";return}ref.remove();commit(true);ov.id="";ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()}};
+  draw();requestAnimationFrame(()=>ov.classList.add("in"));
+  const key=ev=>{if(ev.key==="Escape"&&ov.isConnected&&!document.getElementById("sheetbg")){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
+function drCardHTML(d,i,extra){return `<div class="dr-item" data-dri="${i}"><div class="dr-thumb">${drillSVG(d.draw,{uid:"t"+i})}</div><div class="dr-it"><b>${esc(d.title||"Esercizio senza nome")}</b><small>${d.dur?esc(d.dur)+" min":"durata da inserire"}${d.desc?" · "+esc(String(d.desc).slice(0,60))+(String(d.desc).length>60?"…":""):""}</small></div>${extra||""}</div>`}
+/* scheda di un allenamento: elenco degli esercizi */
+function openPlan(eid){
+  const E=()=>S.events.find(x=>x.id===eid);if(!E()||!canEdit||FAM)return;
+  const old=$("#plOpen");if(old)old.remove();
+  const ov=document.createElement("div");ov.className="evo plo";ov.id="plOpen";document.body.appendChild(ov);lockScroll(true);
+  const close=()=>{if(!ov.id)return;ov.id="";ov.classList.add("out");setTimeout(()=>{ov.remove();if(!document.querySelector(".evo"))lockScroll(false);const t=$("#trOpen");if(t){lockScroll(true);const tt=t.querySelector(".tr-tiles");const cur=E();if(tt&&cur){tt.innerHTML=trainTiles(cur);t.dispatchEvent(new Event("tiles"))}}},reducedM()?0:240)};
+  const draw=()=>{const e=E();if(!e){close();return}const pl=e.plan||[],d=pd(e.date);
+    ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="evo-in drx-in" role="dialog" aria-modal="true" aria-label="Scheda allenamento">
+      <div class="dr-top"><small>Scheda allenamento</small><h2>${DR_GG[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()]}</h2><span>${esc(e.time||"")}${e.end?"–"+esc(e.end):""}${e.place?" · "+esc(e.place):""}${pl.length?` · ${pl.length} ${pl.length>1?"esercizi":"esercizio"}${drMins(pl)?" · "+drMins(pl)+" min":""}`:""}</span></div>
+      <div class="dr-list">${pl.map((x,i)=>drCardHTML(x,i,`<div class="dr-ord">${i?`<button type="button" data-up="${i}" aria-label="Sposta su">▲</button>`:""}${i<pl.length-1?`<button type="button" data-dn="${i}" aria-label="Sposta giù">▼</button>`:""}</div>`)).join("")||'<div class="card sk-empty">Nessun esercizio. Creane uno nuovo o prendilo dall\'archivio.</div>'}</div>
+      <div class="dr-add"><button class="btn" id="pl_new">+ Nuovo esercizio</button><button class="btn" id="pl_arch">Dall'archivio</button></div>
+      ${pl.length?`<div class="evo-act"><button class="btn primary cv-pdf" id="pl_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Crea PDF</span></button></div>`:""}
+    </div>`;
+    ov.querySelector(".evo-back").onclick=close;
+    const edit=i=>{const e2=E(),idd=(e2.plan[i]||{}).id;openDrill({kind:"plan",get:()=>{const c=E();return c&&(c.plan||[]).find(x=>x.id===idd)},remove:()=>{const c=E();c.plan=(c.plan||[]).filter(x=>x.id!==idd);if(!c.plan.length)delete c.plan},back:()=>{if(ov.isConnected){lockScroll(true);draw()}}})};
+    ov.querySelectorAll("[data-dri]").forEach(c=>c.onclick=ev=>{if(ev.target.closest("[data-up],[data-dn]"))return;edit(+c.dataset.dri)});
+    ov.querySelectorAll("[data-up],[data-dn]").forEach(b=>b.onclick=()=>{const e2=E(),i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;[e2.plan[i],e2.plan[j]]=[e2.plan[j],e2.plan[i]];dirty=true;autosave();draw()});
+    ov.querySelector("#pl_new").onclick=()=>{const e2=E();e2.plan=e2.plan||[];e2.plan.push(drNew());dirty=true;autosave();draw();edit(e2.plan.length-1)};
+    ov.querySelector("#pl_arch").onclick=()=>openDrills(eid,()=>{if(ov.isConnected)draw()});
+    const pb=ov.querySelector("#pl_pdf");if(pb)pb.onclick=()=>{const e2=E(),d2=pd(e2.date);openDrillPdf({title:"Scheda allenamento",sub:`${DR_GG[d2.getDay()]} ${d2.getDate()} ${MESI[d2.getMonth()]} ${d2.getFullYear()}${e2.time?" · ore "+e2.time+(e2.end?"–"+e2.end:""):""}${e2.place?" · "+e2.place:""}`,list:e2.plan||[],plan:true},pb)}};
+  draw();requestAnimationFrame(()=>ov.classList.add("in"));
+  ov.addEventListener("click",ev=>{if(ev.target===ov)close()})}
+/* archivio degli esercizi: si apre da Allenamenti, o dalla scheda per sceglierne uno */
+function openDrills(pickFor,after){
+  if(!canEdit||FAM)return;const old=$("#daOpen");if(old)old.remove();
+  const ov=document.createElement("div");ov.className="evo dao";ov.id="daOpen";document.body.appendChild(ov);lockScroll(true);
+  const close=()=>{if(!ov.id)return;ov.id="";ov.classList.add("out");setTimeout(()=>{ov.remove();if(!document.querySelector(".evo"))lockScroll(false);else lockScroll(true);after&&after()},reducedM()?0:240)};
+  const draw=()=>{const ar=S.drills||[];
+    ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="evo-in drx-in" role="dialog" aria-modal="true" aria-label="Archivio esercizi">
+      <div class="dr-top"><small>${pickFor?"Scegli un esercizio da aggiungere":"Tutti i tuoi esercizi salvati"}</small><h2>Archivio esercizi</h2><span>${ar.length} ${ar.length===1?"esercizio":"esercizi"}</span></div>
+      <div class="dr-list">${ar.map((x,i)=>drCardHTML(x,i,pickFor?'<span class="dr-pick">Aggiungi</span>':"")).join("")||'<div class="card sk-empty">L\'archivio è vuoto. Crea un esercizio qui, oppure salvalo nell\'archivio dalla scheda di un allenamento.</div>'}</div>
+      ${pickFor?"":'<div class="dr-add"><button class="btn primary" id="da_new">+ Nuovo esercizio</button></div>'}
+    </div>`;
+    ov.querySelector(".evo-back").onclick=close;
+    const edit=idd=>openDrill({kind:"arch",get:()=>(S.drills||[]).find(x=>x.id===idd),remove:()=>{S.drills=(S.drills||[]).filter(x=>x.id!==idd);if(!S.drills.length)delete S.drills},back:()=>{if(ov.isConnected){lockScroll(true);draw()}}});
+    ov.querySelectorAll("[data-dri]").forEach(c=>c.onclick=()=>{const src=(S.drills||[])[+c.dataset.dri];if(!src)return;
+      if(pickFor){const e=S.events.find(x=>x.id===pickFor);if(!e)return;const cp=JSON.parse(JSON.stringify(src));cp.src=src.id;cp.id=drId();e.plan=e.plan||[];e.plan.push(cp);dirty=true;autosave();toast("Esercizio aggiunto all'allenamento");close()}
+      else edit(src.id)});
+    const nb=ov.querySelector("#da_new");if(nb)nb.onclick=()=>{S.drills=S.drills||[];const d=drNew();S.drills.push(d);dirty=true;autosave();draw();edit(d.id)}};
+  draw();requestAnimationFrame(()=>ov.classList.add("in"));
+  ov.addEventListener("click",ev=>{if(ev.target===ov)close()})}
+/* PDF degli esercizi (una scheda allenamento o un singolo esercizio) */
+async function drillCanvases(o){
+  try{await Promise.all([...["400","600","700","800"].map(w=>document.fonts.load(`${w} 20px Sora`)),document.fonts.load("700 20px Antonio")])}catch(_){}
+  const s=7.88,W=Math.round(210*s),H=Math.round(297*s),M=v=>v*s;
+  const F=(w,pt,fam)=>`${w} ${pt*0.3528*s}px ${fam==="d"?"Antonio, 'Arial Narrow', sans-serif":"Sora, system-ui, sans-serif"}`;
+  const NAVY="#0f1d5c",BLUE="#2a4bd0",GOLD="#c9a46a",INK="#131a33",MUTE="#6b7491",LINE="#e3e6ef",SOFT="#f3f5fa";
+  const logo=await loadImg((S.logos||{})[S.team]||LOGO);
+  const imgs=await Promise.all(o.list.map((d,i)=>{const u=URL.createObjectURL(new Blob([drillSVG(d.draw,{xmlns:true,w:1400,uid:"p"+i})],{type:"image/svg+xml"}));return loadImg(u).finally(()=>URL.revokeObjectURL(u))}));
+  const pages=[];let g,y;
+  const txt=(t,x,yy,font,col,op={})=>{g.font=font;g.fillStyle=col;g.textAlign=op.al||"left";g.textBaseline=op.bl||"alphabetic";if("letterSpacing" in g)g.letterSpacing=op.ls?(op.ls+"px"):"0px";g.fillText(t,x,yy);if("letterSpacing" in g)g.letterSpacing="0px"};
+  const wrap=(t,font,maxW)=>{g.font=font;const L=[];String(t||"").split(/\n/).forEach(par=>{let cur="";par.split(/\s+/).filter(Boolean).forEach(w=>{const tr=cur?cur+" "+w:w;if(g.measureText(tr).width>maxW&&cur){L.push(cur);cur=w}else cur=tr});L.push(cur)});return L};
+  const rr=(x,yy,w,h,r)=>{g.beginPath();g.roundRect?g.roundRect(x,yy,w,h,r):g.rect(x,yy,w,h)};
+  const newPage=first=>{const cv=document.createElement("canvas");cv.width=W;cv.height=H;g=cv.getContext("2d");pages.push(cv);g.fillStyle="#fff";g.fillRect(0,0,W,H);
+    if(first){const hh=M(52),gr=g.createLinearGradient(0,0,W,hh);gr.addColorStop(0,"#2648c9");gr.addColorStop(.6,"#132a7a");gr.addColorStop(1,NAVY);g.fillStyle=gr;g.fillRect(0,0,W,hh);
+      g.save();g.globalAlpha=.08;g.fillStyle="#fff";for(let i=0;i<7;i++){g.beginPath();g.moveTo(M(120+i*16),0);g.lineTo(M(150+i*16),0);g.lineTo(M(110+i*16),hh);g.lineTo(M(80+i*16),hh);g.closePath();g.fill()}g.restore();
+      g.fillStyle=GOLD;g.fillRect(0,hh,W,M(1.2));const lw=logo?M(22)*logo.width/logo.height:0;if(logo)g.drawImage(logo,M(14),M(13),lw,M(22));
+      txt(`${(S.team||"").toUpperCase()} · ${(S.categoria||"").toUpperCase()}`,M(14)+lw+M(5),M(20),F(700,8.5),"#f1d39c",{ls:M(.6)});
+      txt(o.title.toUpperCase(),M(14)+lw+M(5),M(31),F(700,24,"d"),"#fff",{ls:M(.3)});
+      if(o.sub)txt(o.sub,M(14)+lw+M(5),M(40),F(500,9),"#dfe5ff");
+      txt("STAGIONE",M(196),M(19),F(700,7.5),"#f1d39c",{al:"right",ls:M(.6)});txt(S.stagione||"",M(196),M(29),F(700,18,"d"),"#fff",{al:"right"});y=M(66)}
+    else{g.fillStyle=NAVY;g.fillRect(0,0,W,M(14));g.fillStyle=GOLD;g.fillRect(0,M(14),W,M(.8));txt(`${o.title.toUpperCase()}${o.sub?" · "+o.sub.toUpperCase():""}`,M(14),M(9.2),F(700,8),"#fff",{ls:M(.4)});txt(S.stagione||"",M(196),M(9.2),F(700,8.5),"#f1d39c",{al:"right"});y=M(26)}};
+  const need=h=>{if(y+h>H-M(18))newPage(false)};
+  const title=(t,sub)=>{need(M(16));g.fillStyle=BLUE;rr(M(14),y-M(5),M(1.6),M(7),M(.8));g.fill();txt(t.toUpperCase(),M(18.5),y+M(1),F(800,11.5),INK,{ls:M(.25)});if(sub)txt(sub,M(196),y+M(1),F(600,8),MUTE,{al:"right"});y+=M(9)};
+  const legend=()=>{need(M(16));const items=[["p:a","Squadra A"],["p:b","Squadra B"],["p:gk","Portiere"],["p:j","Jolly"],["ball","Palla"],["cone","Cono"],["a:pass","Passaggio"],["a:run","Corsa"],["a:drib","Conduzione"]];
+    let x=M(14);const yy=y+M(3);items.forEach(([k,l])=>{const [a,b]=k.split(":");g.save();
+      if(a==="p"){g.beginPath();g.arc(x+M(1.8),yy-M(1.2),M(1.6),0,7);g.fillStyle=DR_TEAMS[b][0];g.fill()}
+      else if(a==="ball"){g.beginPath();g.arc(x+M(1.8),yy-M(1.2),M(1.3),0,7);g.fillStyle="#fff";g.fill();g.strokeStyle="#111";g.lineWidth=M(.35);g.stroke()}
+      else if(a==="cone"){g.beginPath();g.moveTo(x+M(1.8),yy-M(3));g.lineTo(x+M(3.4),yy);g.lineTo(x+M(.2),yy);g.closePath();g.fillStyle="#ff8a1f";g.fill()}
+      else{g.strokeStyle=b==="drib"?"#e0b000":INK;g.lineWidth=M(.45);if(b==="run")g.setLineDash([M(1),M(.7)]);g.beginPath();if(b==="drib"){for(let t=0;t<=6;t+=.3){const xx=x+t*M(.6),yy2=yy-M(1.2)+Math.sin(t*1.4)*M(.6);t?g.lineTo(xx,yy2):g.moveTo(xx,yy2)}}else{g.moveTo(x,yy-M(1.2));g.lineTo(x+M(3.6),yy-M(1.2))}g.stroke();g.setLineDash([])}
+      g.restore();txt(l,x+M(4.8),yy,F(500,7),MUTE);g.font=F(500,7);x+=M(4.8)+g.measureText(l).width+M(4)});y+=M(14)};
+  newPage(true);
+  if(o.plan&&o.list.length>1){title("Programma",`${o.list.length} esercizi${drMins(o.list)?" · "+drMins(o.list)+" minuti":""}`);
+    o.list.forEach((d,i)=>{need(M(9));rr(M(14),y-M(1),M(182),M(8),M(2));g.fillStyle=i%2?"#fff":SOFT;g.fill();
+      txt(String(i+1),M(19),y+M(4.6),F(800,10),BLUE,{al:"center"});txt(d.title||"Esercizio senza nome",M(25),y+M(4.6),F(600,9.5),INK);txt(d.dur?d.dur+" min":"",M(192),y+M(4.6),F(700,9),MUTE,{al:"right"});y+=M(9)});y+=M(4)}
+  legend();
+  o.list.forEach((d,i)=>{const im=imgs[i],dh=M(182)*.64;need(M(16)+dh+M(20));
+    title(`${o.list.length>1?(i+1)+". ":""}${d.title||"Esercizio senza nome"}`,d.dur?d.dur+" minuti":"");
+    rr(M(14),y,M(182),dh,M(4));g.save();g.clip();if(im)g.drawImage(im,M(14),y,M(182),dh);g.restore();y+=dh+M(7);
+    [["desc","Descrizione"],["obj","Obiettivi"],["vars","Varianti"]].forEach(([k,t])=>{const tx=String(d[k]||"").trim();if(!tx)return;const L=wrap(tx,F(400,9.5),M(172)),h=M(11)+L.length*M(5.2);
+      need(h+M(4));rr(M(14),y,M(182),h,M(3));g.fillStyle=SOFT;g.fill();txt(t.toUpperCase(),M(19),y+M(6),F(800,7.5),BLUE,{ls:M(.35)});
+      L.forEach((l,j)=>txt(l,M(19),y+M(11.5)+j*M(5.2),F(400,9.5),INK));y+=h+M(4)});y+=M(6)});
+  const staff=(S.staff||[]).join(" · ");
+  pages.forEach((cv,i)=>{g=cv.getContext("2d");g.fillStyle=LINE;g.fillRect(M(14),H-M(13),M(182),M(.3));
+    txt(`${S.team||""}${staff?" · "+(S.staff.length>1?"Allenatori: ":"Allenatore: ")+staff:""}`,M(14),H-M(7.5),F(500,6.5),MUTE);txt(`pagina ${i+1} di ${pages.length}`,M(196),H-M(7.5),F(500,6.5),MUTE,{al:"right"})});
+  return pages}
+function openDrillPdf(o,btn){
+  if(btn){btn.disabled=true;btn.dataset.l=btn.innerHTML;btn.textContent="Creo il PDF…"}
+  (async()=>{const cvs=await drillCanvases(o),pages=[];for(const cv of cvs){const b=await new Promise(r=>cv.toBlob(r,"image/jpeg",.9));pages.push({jpg:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height})}
+    return {cvs,pdf:pdfFromJpegs(pages),name:(o.plan?"Allenamento-":"Esercizio-")+String(o.plan?o.sub.split(" · ")[0]:o.title).replace(/[^\wÀ-ÿ]+/g,"-").replace(/^-|-$/g,"")+".pdf"}})()
+  .then(({cvs,pdf,name})=>{if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}
+    const file=new File([pdf],name,{type:"application/pdf"}),canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+    sheet(`<h3>${esc(o.title)}</h3><p class="ev-sub">${cvs.length} ${cvs.length>1?"pagine":"pagina"} · resta solo sul tuo dispositivo, nessuna notifica.</p>
+      <div class="skp-pages">${cvs.map((c,i)=>`<img class="cvp-img" src="${c.toDataURL("image/jpeg",.7)}" alt="Pagina ${i+1}">`).join("")}</div>
+      <div class="sheet-actions"><span></span><div><button class="btn" id="skp_x">Chiudi</button><button class="btn primary" id="skp_go">${canShare?"Condividi":"Scarica"}</button></div></div>`,bg=>{bg.style.zIndex=60;
+      bg.querySelector("#skp_x").onclick=closeSheet;
+      bg.querySelector("#skp_go").onclick=()=>{if(canShare){navigator.share({files:[file],title:name.replace(/\.pdf$/,"")}).catch(()=>{});return}
+        const a=document.createElement("a"),u=URL.createObjectURL(pdf);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}})})
+  .catch(err=>{console.error(err);if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}toast("Non sono riuscito a creare il PDF")})}
+document.addEventListener("click",ev=>{if(ev.target.closest&&ev.target.closest("#drArch"))openDrills(null,()=>{if(typeof render==="function")render()})});
 /* tastiera: un tocco fuori dai campi la chiude, senza chiudere la finestra aperta */
 (()=>{let blurAt=0;
   document.addEventListener("pointerdown",ev=>{const a=document.activeElement;
