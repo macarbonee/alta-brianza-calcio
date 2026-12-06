@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796588686";
+const APP_V="1796593925";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1851,7 +1851,8 @@ function openDrill(ref){
       </div>`}
       <div class="card sk-sec dr-grp"><h3 class="sk-h">Gruppi</h3><div id="dr_grp"></div></div>
       <div class="card sk-sec dr-grp"><h3 class="sk-h">Serie</h3><div id="dr_ser"></div></div>
-      <div class="card sk-sec"><label class="sk-r"><span>Durata (minuti)</span><input type="number" min="0" inputmode="numeric" id="dr_dur" value="${esc(d.dur||"")}" placeholder="—"></label></div>
+      <div class="card sk-sec"><label class="sk-r"><span>Durata (minuti)</span><input type="number" min="0" inputmode="numeric" id="dr_dur" value="${esc(d.dur||"")}" placeholder="—"></label>
+        <div class="sk-r dr-diff"><span>Difficoltà</span><div class="dr-stars" id="dr_stars" role="radiogroup" aria-label="Difficoltà da 1 a 5"></div></div></div>
       ${[["desc","Descrizione","Come si svolge l'esercizio: spazi, regole, numero di giocatori"],["obj","Obiettivi primari","Cosa si allena soprattutto"],["obj2","Obiettivi secondari","Cosa si allena in più"],["vars","Varianti","Come renderlo più facile o più difficile"]].map(([k,t,ph])=>`<div class="card sk-sec"><h3 class="sk-h">${t}</h3><textarea data-drn="${k}" rows="3" placeholder="${ph}">${esc(d[k]||"")}</textarea></div>`).join("")}
       ${ref.kind==="plan"?`<div class="evo-act dr-bottom"><button class="btn" id="dr_arch">${d.src&&(S.drills||[]).some(x=>x.id===d.src)?"Aggiorna nell'archivio":"Salva nell'archivio"}</button></div>`:""}
       <button type="button" class="sk-delev dr-delete" id="dr_del">${ref.kind==="arch"?"Elimina dall'archivio":"Togli dall'allenamento"}</button>
@@ -1871,6 +1872,9 @@ function openDrill(ref){
   const bind=()=>{const d=D();
     ov.querySelector(".evo-back").onclick=close;
     const ti=ov.querySelector("#dr_title");ti.oninput=()=>{d.title=ti.value;commit()};ti.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();ti.blur()}};
+    /* difficoltà da 1 a 5 stelle; toccare di nuovo la stella scelta la toglie */
+    const starsUI=()=>{const w=ov.querySelector("#dr_stars"),v=+D().diff||0;w.innerHTML=[1,2,3,4,5].map(n=>`<button type="button" class="${n<=v?"on":""}" data-star="${n}" role="radio" aria-checked="${n===v}" aria-label="${n} stell${n===1?"a":"e"}"><svg viewBox="0 0 24 24" width="26" height="26"><path d="${DR_STAR}"/></svg></button>`).join("")+`<small>${v?["","Facile","Semplice","Media","Impegnativa","Difficile"][v]:"non indicata"}</small>`;
+      w.querySelectorAll("[data-star]").forEach(b=>b.onclick=()=>{const n=+b.dataset.star;if((+D().diff||0)===n)delete D().diff;else D().diff=n;starsUI();commit();const sb=w.querySelector(`[data-star="${n}"]`);if(sb&&sb.animate&&!reducedM())sb.animate([{transform:"scale(1.35)"},{transform:"scale(1)"}],{duration:260,easing:"ease-out"})})};starsUI();
     const du=ov.querySelector("#dr_dur");du.oninput=()=>{const v=du.value.trim();if(v)d.dur=Math.max(0,Math.round(+v)||0);else delete d.dur;commit()};du.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();du.blur()}};
     ov.querySelectorAll("[data-drn]").forEach(t=>{t.oninput=()=>{d[t.dataset.drn]=t.value;commit()};const fit=()=>{t.style.height="auto";t.style.height=Math.max(t.scrollHeight,72)+"px"};fit();t.addEventListener("input",fit)});
     /* ogni tipo di campo tiene il suo disegno: cambiando campo si parte vuoti, tornando indietro ritrovi il lavoro */
@@ -1986,7 +1990,9 @@ function bindDrSwipe(root,onTap,onEdit,onDel){const W=176;
       if(s0.mode!=="x")return;const cx=s0.cx??s0.base,opening=s0.base===0;
       if(opening?(cx<-34||s0.v<-.35):(cx<-W+40&&s0.v<.35)){w.classList.add("swiped");card.style.transform=`translateX(${-W}px)`}else{w.classList.remove("swiped");card.style.transform=""}};
     card.onpointerup=up;card.onpointercancel=()=>{if(st&&st.mode==="x")up();else st=null};card.onclick=ev=>ev.stopPropagation()})}
-function drCardHTML(d,i,extra){return `<div class="dr-item" data-dri="${i}"><div class="dr-thumb ${d.nodraw?"nd":""}">${d.nodraw?'<svg viewBox="0 0 48 32" width="44" height="30" aria-hidden="true"><path d="M13 9h22M13 15h22M13 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>':drillSVG(d.draw,{uid:"t"+i})}</div><div class="dr-it"><b>${esc(d.title||"Esercizio senza nome")}</b><small>${d.dur?esc(d.dur)+" min":"durata da inserire"}${d.desc?" · "+esc(String(d.desc).slice(0,60))+(String(d.desc).length>60?"…":""):""}</small>${(d.ser&&d.ser.length)||grpSizes(d.grp).length?`<span class="dr-tags">${d.ser&&d.ser.length?`<i>${esc(serTxt(d.ser))}</i>`:""}${grpSizes(d.grp).length?`<i>${esc(grpTxt(d.grp))}</i>`:""}</span>`:""}</div>${extra||""}</div>`}
+const DR_STAR="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z";
+const drStarsTxt=v=>v?`<span class="dr-st" aria-label="Difficoltà ${v} su 5">${[1,2,3,4,5].map(n=>`<svg viewBox="0 0 24 24" width="12" height="12" class="${n<=v?"on":""}"><path d="${DR_STAR}"/></svg>`).join("")}</span>`:"";
+function drCardHTML(d,i,extra){return `<div class="dr-item" data-dri="${i}"><div class="dr-thumb ${d.nodraw?"nd":""}">${d.nodraw?'<svg viewBox="0 0 48 32" width="44" height="30" aria-hidden="true"><path d="M13 9h22M13 15h22M13 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>':drillSVG(d.draw,{uid:"t"+i})}</div><div class="dr-it"><b>${esc(d.title||"Esercizio senza nome")}</b>${drStarsTxt(+d.diff||0)}<small>${d.dur?esc(d.dur)+" min":"durata da inserire"}${d.desc?" · "+esc(String(d.desc).slice(0,60))+(String(d.desc).length>60?"…":""):""}</small>${(d.ser&&d.ser.length)||grpSizes(d.grp).length?`<span class="dr-tags">${d.ser&&d.ser.length?`<i>${esc(serTxt(d.ser))}</i>`:""}${grpSizes(d.grp).length?`<i>${esc(grpTxt(d.grp))}</i>`:""}</span>`:""}</div>${extra||""}</div>`}
 /* scheda di un allenamento: elenco degli esercizi */
 function openPlan(eid){
   const E=()=>S.events.find(x=>x.id===eid);if(!E()||!canEdit||FAM)return;
@@ -2095,7 +2101,9 @@ async function drillCanvases(o){
     if(!long){rr(M(14),y,M(182),headH+bodyH,M(3.5));g.fillStyle=tint(col,.06);g.fill();g.strokeStyle=tint(col,.25);g.lineWidth=M(.3);g.stroke()}
     g.save();rr(M(14),y,M(182),headH+M(4),M(3.5));g.clip();const hg=g.createLinearGradient(M(14),0,M(196),0);hg.addColorStop(0,col);hg.addColorStop(1,tint(col,.75));g.fillStyle=hg;g.fillRect(M(14),y,M(182),headH);g.restore();
     if(o.plan||o.list.length>1){g.fillStyle="#fff";g.beginPath();g.arc(M(20.5),y+headH/2,M(3.2),0,7);g.fill();txt(String(i+1),M(20.5),y+headH/2+M(1.2),F(800,9),col,{al:"center"})}
-    let t=d.title||"Esercizio senza nome";g.font=F(800,10);while(g.measureText(t).width>M(140)&&t.length>4)t=t.slice(0,-2)+"…";txt(t,M(o.plan||o.list.length>1?26:19),y+headH/2+M(1.3),F(800,10),"#fff");
+    let t=d.title||"Esercizio senza nome";g.font=F(800,10);while(g.measureText(t).width>M(+d.diff?112:140)&&t.length>4)t=t.slice(0,-2)+"…";txt(t,M(o.plan||o.list.length>1?26:19),y+headH/2+M(1.3),F(800,10),"#fff");
+    if(+d.diff){/* difficoltà: stelle bianche nella fascia del titolo, a sinistra della durata */g.font=F(800,8);const dwp=d.dur?g.measureText(d.dur+" min").width+M(6)+M(3):0,sp=M(4.6),x0=M(194)-dwp-sp*5,P=new Path2D(DR_STAR);
+      for(let k=0;k<5;k++){g.save();g.translate(x0+k*sp,y+M(2.7));g.scale(M(4)/24,M(4)/24);g.fillStyle=k<+d.diff?"#fff":"rgba(255,255,255,.3)";g.fill(P);g.restore()}}
     if(d.dur){g.font=F(800,8);const dw2=g.measureText(d.dur+" min").width+M(6);rr(M(194)-dw2,y+M(2.4),dw2,M(5.2),M(2.6));g.fillStyle="rgba(255,255,255,.95)";g.fill();txt(d.dur+" min",M(194)-dw2/2,y+M(6.1),F(800,8),col,{al:"center"})}
     const by=y+headH+M(4);if(!d.nodraw){rr(M(18),by,iw,ih,M(2.5));g.save();g.clip();if(im)g.drawImage(im,M(18),by,iw,ih);g.restore()}
     if(long){y=by+(d.nodraw?0:ih+M(7));
