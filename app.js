@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796579262";
+const APP_V="1796579387";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2029,9 +2029,9 @@ async function drillCanvases(o){
     o.att.pres.forEach(n=>put(n,"#14724d","#e3f6ec"));o.att.abs.forEach(n=>put(n,"#b42318","#fde7e5"));y=yy+M(9)}
   /* esercizi: card colorata con disegno piccolo a sinistra e testi a destra */
   const sec=[["grp","Gruppi"],["ser","Serie"],["desc","Descrizione"],["obj","Obiettivi primari"],["obj2","Obiettivi secondari"],["vars","Varianti"]];
-  o.list.forEach((d,i)=>{const col=PAL[(o.plan?i:0)%PAL.length],im=imgs[i],iw=M(86),ih=iw*.64,tx0=M(14)+iw+M(6),tw=M(196)-tx0-M(4);
-    const blocks=sec.map(([k,t])=>{const v=k==="grp"?grpTxt(d.grp):k==="ser"?serTxt(d.ser):String(d[k]||"").trim();if(!v)return null;return {t,L:wrap(v,F(400,8.6),tw)}}).filter(Boolean);
-    const th=blocks.reduce((a,b)=>a+M(4.6)+b.L.length*M(4.4)+M(2.5),0),bodyH=Math.max(ih,th)+M(6),headH=M(10);
+  o.list.forEach((d,i)=>{const col=PAL[(o.plan?i:0)%PAL.length],im=imgs[i],iw=M(104),ih=iw*.64,tx0=M(14)+iw+M(6),tw=M(196)-tx0-M(4);
+    const blocks=sec.map(([k,t])=>{const v=k==="grp"?grpTxt(d.grp):k==="ser"?serTxt(d.ser):String(d[k]||"").trim();if(!v)return null;return {t,L:wrap(v,F(500,9.6),tw)}}).filter(Boolean);
+    const th=blocks.reduce((a,b)=>a+M(5)+b.L.length*M(4.9)+M(2.8),0),bodyH=Math.max(ih,th)+M(6),headH=M(10);
     need(headH+bodyH+M(4));
     rr(M(14),y,M(182),headH+bodyH,M(3.5));g.fillStyle=tint(col,.06);g.fill();g.strokeStyle=tint(col,.25);g.lineWidth=M(.3);g.stroke();
     g.save();rr(M(14),y,M(182),headH+M(4),M(3.5));g.clip();const hg=g.createLinearGradient(M(14),0,M(196),0);hg.addColorStop(0,col);hg.addColorStop(1,tint(col,.75));g.fillStyle=hg;g.fillRect(M(14),y,M(182),headH);g.restore();
@@ -2039,7 +2039,7 @@ async function drillCanvases(o){
     let t=d.title||"Esercizio senza nome";g.font=F(800,10);while(g.measureText(t).width>M(140)&&t.length>4)t=t.slice(0,-2)+"…";txt(t,M(o.plan||o.list.length>1?26:19),y+headH/2+M(1.3),F(800,10),"#fff");
     if(d.dur){g.font=F(800,8);const dw2=g.measureText(d.dur+" min").width+M(6);rr(M(194)-dw2,y+M(2.4),dw2,M(5.2),M(2.6));g.fillStyle="rgba(255,255,255,.95)";g.fill();txt(d.dur+" min",M(194)-dw2/2,y+M(6.1),F(800,8),col,{al:"center"})}
     const by=y+headH+M(4);rr(M(18),by,iw,ih,M(2.5));g.save();g.clip();if(im)g.drawImage(im,M(18),by,iw,ih);g.restore();
-    let ty=by+M(3);blocks.forEach(b=>{txt(b.t.toUpperCase(),tx0,ty,F(800,6.6),col,{ls:M(.3)});ty+=M(4.6);b.L.forEach(l=>{txt(l,tx0,ty,F(400,8.6),INK);ty+=M(4.4)});ty+=M(2.5)});
+    let ty=by+M(3.2);blocks.forEach(b=>{txt(b.t.toUpperCase(),tx0,ty,F(800,7.6),col,{ls:M(.3)});ty+=M(5);b.L.forEach(l=>{txt(l,tx0,ty,F(500,9.6),INK);ty+=M(4.9)});ty+=M(2.8)});
     if(!blocks.length)txt("Nessuna descrizione",tx0,by+M(4),F(500,8.5),MUTE);
     y+=headH+bodyH+M(5)});
   /* partitella: sempre in fondo, con le due formazioni affiancate e il tema */
