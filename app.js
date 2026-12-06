@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796594467";
+const APP_V="1796594890";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2020,6 +2020,13 @@ function openPlan(eid){
 /* archivio degli esercizi: si apre da Allenamenti, o dalla scheda per sceglierne uno */
 /* archivio esercizi: cartelle rinominabili; dentro ogni cartella gli esercizi si ordinano per nome, data o difficoltà */
 const DR_FOLD_IC='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.2h6.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" fill="currentColor"/></svg>';
+const DR_FOLD_COL=["#f0a81c","#1f9d6b","#e0453a","#8e44d6","#14a3b8","#e84393","#ff7a12","#2f6fe0"];
+/* cartella disegnata: dorso, fogli che spuntano e sportello davanti, che si apre quando la tocchi */
+const drFolderSVG=(c,n)=>`<svg class="fo-svg" viewBox="0 0 120 92" aria-hidden="true"><defs><linearGradient id="fg${c.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${drShade(c,1.18)}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
+  <path class="fo-back" d="M8 14a8 8 0 0 1 8-8h26l9 9h53a8 8 0 0 1 8 8v55a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="${drShade(c,.72)}"/>
+  ${n>1?'<g class="fo-p2"><rect x="24" y="18" width="70" height="52" rx="5" fill="#e9edf6"/><path d="M33 30h44M33 38h36M33 46h40" stroke="#c5cbe0" stroke-width="3" stroke-linecap="round"/></g>':""}
+  ${n>0?'<g class="fo-p1"><rect x="20" y="22" width="76" height="52" rx="5" fill="#fff"/><rect x="28" y="30" width="30" height="19" rx="3" fill="#3f9b48"/><path d="M43 30v19" stroke="#fff" stroke-width="1.2"/><path d="M64 33h24M64 40h18M28 57h56M28 64h40" stroke="#c5cbe0" stroke-width="3" stroke-linecap="round"/></g>':""}
+  <path class="fo-front" d="M6 34a8 8 0 0 1 8-8h92a8 8 0 0 1 8 8l-4 44a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z" fill="url(#fg${c.slice(1)})"/><path class="fo-shine" d="M14 30h92" stroke="#fff" stroke-opacity=".45" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 const drCreated=d=>d.created||parseInt(String(d.id||"").slice(1,9),36)||0;
 let drSort=(()=>{try{return JSON.parse(localStorage.getItem("ab_drsort"))||{k:"date",dir:-1}}catch(_){return {k:"date",dir:-1}}})();
 function openDrills(pickFor,after){
@@ -2031,40 +2038,52 @@ function openDrills(pickFor,after){
   const inF=(x,id)=>id==="*"||(id==="-"?!x.folder||!folders().some(f=>f.id===x.folder):x.folder===id);
   const sorted=list=>{const k=drSort.k,dir=drSort.dir,nm=x=>String(x.title||"").toLocaleLowerCase("it");
     return list.slice().sort((a,b)=>{let r=k==="name"?nm(a).localeCompare(nm(b),"it"):k==="diff"?(+a.diff||0)-(+b.diff||0):drCreated(a)-drCreated(b);if(!r)r=nm(a).localeCompare(nm(b),"it");return r*dir})};
+  let mode="first";const view=m=>{mode=m;draw()};
   const folderSheet=f=>{const isNew=!f;sheet(`<h3>${isNew?"Nuova cartella":"Rinomina cartella"}</h3><div class="field"><label>Nome della cartella</label><input id="df_n" value="${esc(f?f.name:"")}" placeholder="Es. Riscaldamento, Possesso, Portieri" maxlength="40" enterkeyhint="done"></div>
-      <div class="sheet-actions">${isNew?"<span></span>":'<button class="btn danger-t" id="df_del">Elimina cartella</button>'}<div><button class="btn" id="df_x">Annulla</button><button class="btn primary" id="df_ok">${isNew?"Crea":"Salva"}</button></div></div>`,bg=>{bg.style.zIndex=70;const inp=bg.querySelector("#df_n");setTimeout(()=>inp.focus(),60);
-      const save=()=>{const v=inp.value.trim();if(!v){inp.focus();return}if(isNew){const nf={id:drId(),name:v};S.drillFolders=[...folders(),nf];cur=nf.id}else f.name=v;dirty=true;autosave();closeSheet();draw()};
+      <div class="field"><label>Colore</label><div class="df-cols">${DR_FOLD_COL.map((c,k)=>`<button type="button" class="${(f?f.c||DR_FOLD_COL[folders().indexOf(f)%DR_FOLD_COL.length]:DR_FOLD_COL[folders().length%DR_FOLD_COL.length])===c?"on":""}" data-dfc="${c}" style="--c:${c}" aria-label="Colore ${k+1}"></button>`).join("")}</div></div>
+      <div class="sheet-actions">${isNew?"<span></span>":'<button class="btn danger-t" id="df_del">Elimina cartella</button>'}<div><button class="btn" id="df_x">Annulla</button><button class="btn primary" id="df_ok">${isNew?"Crea":"Salva"}</button></div></div>`,bg=>{bg.style.zIndex=70;const inp=bg.querySelector("#df_n");setTimeout(()=>inp.focus(),60);let col=(bg.querySelector("[data-dfc].on")||{}).dataset?.dfc;
+      bg.querySelectorAll("[data-dfc]").forEach(b=>b.onclick=()=>{col=b.dataset.dfc;bg.querySelectorAll("[data-dfc]").forEach(x=>x.classList.toggle("on",x===b))});
+      const save=()=>{const v=inp.value.trim();if(!v){inp.focus();return}if(isNew){const nf={id:drId(),name:v,c:col||DR_FOLD_COL[folders().length%DR_FOLD_COL.length]};S.drillFolders=[...folders(),nf];cur=nf.id;dirty=true;autosave();closeSheet();view("in")}else{f.name=v;if(col)f.c=col;dirty=true;autosave();closeSheet();view("ren")}};
       bg.querySelector("#df_ok").onclick=save;bg.querySelector("#df_x").onclick=closeSheet;inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();save()}};
       const del=bg.querySelector("#df_del");if(del)del.onclick=()=>{if(!del.dataset.c){del.dataset.c=1;del.textContent="Tocca di nuovo: gli esercizi restano, senza cartella";return}
-        S.drillFolders=folders().filter(x=>x.id!==f.id);if(!S.drillFolders.length)delete S.drillFolders;(S.drills||[]).forEach(x=>{if(x.folder===f.id)delete x.folder});cur=null;dirty=true;autosave();closeSheet();draw()}})};
+        S.drillFolders=folders().filter(x=>x.id!==f.id);if(!S.drillFolders.length)delete S.drillFolders;(S.drills||[]).forEach(x=>{if(x.folder===f.id)delete x.folder});cur=null;dirty=true;autosave();closeSheet();view("back")}})};
   const draw=()=>{const ar=S.drills||[],F=folders();if(cur&&cur!=="*"&&cur!=="-"&&!F.some(f=>f.id===cur))cur=null;
     const back=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>`;
     let body;
     if(cur===null){const noF=ar.filter(x=>inF(x,"-")).length;
-      const tile=(id,name,n,cls="")=>`<button type="button" class="da-fold ${cls}" data-fo="${id}">${DR_FOLD_IC}<b>${esc(name)}</b><small>${n} ${n===1?"esercizio":"esercizi"}</small></button>`;
-      body=`<div class="dr-top"><small>${pickFor?"Scegli un esercizio da aggiungere":"I tuoi esercizi salvati"}</small><h2>Archivio esercizi</h2><span>${ar.length} ${ar.length===1?"esercizio":"esercizi"} · ${F.length} ${F.length===1?"cartella":"cartelle"}</span></div>
-        <div class="da-folds">${tile("*","Tutti gli esercizi",ar.length,"all")}${F.map(f=>tile(f.id,f.name,ar.filter(x=>x.folder===f.id).length)).join("")}${F.length&&noF?tile("-","Senza cartella",noF,"none"):""}
+      const tile=(id,name,n,cls="",c)=>`<button type="button" class="da-fold ${cls}" data-fo="${id}" style="--fc:${c}">${drFolderSVG(c,n)}<span class="fo-n">${n}</span><b>${esc(name)}</b><small>${n?n+" "+(n===1?"esercizio":"esercizi"):"vuota"}</small></button>`;
+      const mins=ar.reduce((a,x)=>a+(+x.dur||0),0),stars=ar.filter(x=>+x.diff).length?(ar.reduce((a,x)=>a+(+x.diff||0),0)/ar.filter(x=>+x.diff).length):0;
+      body=`<div class="da-hero"><small>${pickFor?"Scegli un esercizio da aggiungere":"Il metodo della squadra"}</small><h2>Archivio esercizi</h2>
+        <div class="da-stats"><div><b data-count="${ar.length}">${ar.length}</b><span>eserciz${ar.length===1?"io":"i"}</span></div><div><b data-count="${F.length}">${F.length}</b><span>cartell${F.length===1?"a":"e"}</span></div><div><b data-count="${mins}">${mins}</b><span>minuti di lavoro</span></div>${stars?`<div><b>${stars.toFixed(1).replace(".",",")}</b><span>difficoltà media</span></div>`:""}</div>
+        <svg class="da-hero-art" viewBox="0 0 200 120" aria-hidden="true"><rect x="10" y="10" width="180" height="100" rx="10" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><path d="M100 10v100" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><circle cx="100" cy="60" r="16" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><path class="da-art-a" d="M40 85Q70 40 120 50" fill="none" stroke="#46c8ff" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/><circle cx="40" cy="85" r="6" fill="#f0a81c"/><circle cx="120" cy="50" r="6" fill="#fff"/><circle cx="150" cy="75" r="6" fill="#e0453a"/></svg></div>
+        <div class="da-folds">${tile("*","Tutti gli esercizi",ar.length,"all","#2a4bd0")}${F.map((f,k)=>tile(f.id,f.name,ar.filter(x=>x.folder===f.id).length,"",f.c||DR_FOLD_COL[k%DR_FOLD_COL.length])).join("")}${F.length&&noF?tile("-","Senza cartella",noF,"none","#8a93ad"):""}
           <button type="button" class="da-fold add" id="da_nf"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg><b>Nuova cartella</b><small>Per tema, età o momento della seduta</small></button></div>
         ${pickFor?"":'<div class="dr-add"><button class="btn primary" id="da_new">+ Nuovo esercizio</button></div>'}`}
     else{const list=sorted(ar.map((x,i)=>({x,i})).filter(o=>inF(o.x,cur)).map(o=>Object.assign(o.x,{}))),real=cur!=="*"&&cur!=="-";
       const sb=(k,l)=>`<button type="button" class="${drSort.k===k?"on":""}" data-so="${k}">${l}${drSort.k===k?`<i>${k==="name"?(drSort.dir>0?"A-Z":"Z-A"):k==="date"?(drSort.dir<0?"recenti":"vecchi"):(drSort.dir<0?"difficili":"facili")}</i>`:""}</button>`;
       body=`<div class="dr-top"><button type="button" class="da-up" id="da_up"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Cartelle</button>
-          <h2 ${real?'class="da-ren" id="da_ren" role="button" tabindex="0" title="Rinomina"':""}>${esc(fname(cur))}${real?'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>':""}</h2><span>${list.length} ${list.length===1?"esercizio":"esercizi"}</span></div>
+          <h2 ${real?'class="da-ren" id="da_ren" role="button" tabindex="0" title="Rinomina"':""} style="--fc:${cur==="*"?"#2a4bd0":cur==="-"?"#8a93ad":((folders().find(f=>f.id===cur)||{}).c||"#f0a81c")}"><i class="da-dot"></i>${esc(fname(cur))}${real?'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>':""}</h2><span>${list.length} ${list.length===1?"esercizio":"esercizi"}</span></div>
         <div class="da-sort"><span>Ordina per</span><div class="dr-seg">${sb("name","Nome")}${sb("date","Data")}${sb("diff","Difficoltà")}</div></div>
         <div class="dr-list">${list.map(x=>drCardHTML(x,ar.indexOf(x),pickFor?'<span class="dr-pick">Aggiungi</span>':"")).join("")||`<div class="card sk-empty">${cur==="*"?"L'archivio è vuoto. Crea un esercizio qui, oppure salvalo nell'archivio dalla scheda di un allenamento.":"Questa cartella è vuota. Crea un esercizio qui, oppure spostalo da un'altra cartella aprendolo."}</div>`}</div>
         ${pickFor?"":'<div class="dr-add"><button class="btn primary" id="da_new">+ Nuovo esercizio</button></div>'}`}
-    ov.innerHTML=back+`<div class="evo-in drx-in" role="dialog" aria-modal="true" aria-label="Archivio esercizi">${body}</div>`;
-    ov.querySelector(".evo-back").onclick=()=>{if(cur!==null){cur=null;draw()}else close()};
-    const up=ov.querySelector("#da_up");if(up)up.onclick=()=>{cur=null;draw()};
-    ov.querySelectorAll("[data-fo]").forEach(b=>b.onclick=()=>{cur=b.dataset.fo;draw();ov.scrollTop=0});
+    /* FLIP: quando cambia l'ordinamento le schede scivolano al loro nuovo posto */
+    const before={};if(mode==="sort")ov.querySelectorAll(".dr-item[data-dri]").forEach(el=>before[el.dataset.dri]=el.getBoundingClientRect().top);
+    ov.innerHTML=back+`<div class="evo-in drx-in da-view m-${mode}" role="dialog" aria-modal="true" aria-label="Archivio esercizi">${body}</div>`;
+    ov.querySelectorAll(".da-fold,.dr-list>.dr-item,.dr-list>.sk-empty").forEach((el,k)=>el.style.setProperty("--i",k));
+    if(mode==="sort"&&!reducedM())ov.querySelectorAll(".dr-item[data-dri]").forEach(el=>{const b0=before[el.dataset.dri];if(b0==null)return;const dy=b0-el.getBoundingClientRect().top;if(Math.abs(dy)>1&&el.animate)el.animate([{transform:`translateY(${dy}px)`},{transform:"none"}],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)"})});
+    if(!reducedM())ov.querySelectorAll("[data-count]").forEach(el=>{const n=+el.dataset.count;if(!n||mode!=="first")return;const t0=performance.now(),step=t=>{const p=Math.min(1,(t-t0)/700),e2=1-Math.pow(1-p,3);el.textContent=Math.round(n*e2);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
+    ov.querySelector(".evo-back").onclick=()=>{if(cur!==null){cur=null;view("back")}else close()};
+    const up=ov.querySelector("#da_up");if(up)up.onclick=()=>{cur=null;view("back")};
+    /* entrando in una cartella lo sportello si apre, poi la vista scorre */
+    ov.querySelectorAll("[data-fo]").forEach(b=>b.onclick=()=>{if(b.classList.contains("opening"))return;b.classList.add("opening");setTimeout(()=>{cur=b.dataset.fo;view("in");ov.scrollTop=0},reducedM()?0:230)});
     const nf=ov.querySelector("#da_nf");if(nf)nf.onclick=()=>folderSheet(null);
     const rn=ov.querySelector("#da_ren");if(rn){rn.onclick=()=>folderSheet(folders().find(f=>f.id===cur));rn.onkeydown=ev=>{if(ev.key==="Enter")rn.click()}}
-    ov.querySelectorAll("[data-so]").forEach(b=>b.onclick=()=>{const k=b.dataset.so;if(drSort.k===k)drSort.dir*=-1;else drSort={k,dir:k==="name"?1:-1};try{localStorage.setItem("ab_drsort",JSON.stringify(drSort))}catch(_){}draw()});
-    const edit=idd=>openDrill({kind:"arch",get:()=>(S.drills||[]).find(x=>x.id===idd),remove:()=>{S.drills=(S.drills||[]).filter(x=>x.id!==idd);if(!S.drills.length)delete S.drills},back:()=>{if(ov.isConnected){lockScroll(true);draw()}}});
+    ov.querySelectorAll("[data-so]").forEach(b=>b.onclick=()=>{const k=b.dataset.so;if(drSort.k===k)drSort.dir*=-1;else drSort={k,dir:k==="name"?1:-1};try{localStorage.setItem("ab_drsort",JSON.stringify(drSort))}catch(_){}view("sort")});
+    const edit=idd=>openDrill({kind:"arch",get:()=>(S.drills||[]).find(x=>x.id===idd),remove:()=>{S.drills=(S.drills||[]).filter(x=>x.id!==idd);if(!S.drills.length)delete S.drills},back:()=>{if(ov.isConnected){lockScroll(true);view("none")}}});
     ov.querySelectorAll("[data-dri]").forEach(c=>c.onclick=()=>{const src=(S.drills||[])[+c.dataset.dri];if(!src)return;
       if(pickFor){const e=S.events.find(x=>x.id===pickFor);if(!e)return;const cp=JSON.parse(JSON.stringify(src));delete cp.folder;delete cp.created;cp.src=src.id;cp.id=drId();e.plan=e.plan||[];e.plan.push(cp);dirty=true;autosave();toast("Esercizio aggiunto all'allenamento");close()}
       else edit(src.id)});
-    const nb=ov.querySelector("#da_new");if(nb)nb.onclick=()=>drChoose(nd=>{S.drills=S.drills||[];const d=drNew(nd);d.created=Date.now();if(cur&&cur!=="*"&&cur!=="-")d.folder=cur;S.drills.push(d);dirty=true;autosave();draw();edit(d.id)})};
+    const nb=ov.querySelector("#da_new");if(nb)nb.onclick=()=>drChoose(nd=>{S.drills=S.drills||[];const d=drNew(nd);d.created=Date.now();if(cur&&cur!=="*"&&cur!=="-")d.folder=cur;S.drills.push(d);dirty=true;autosave();view("none");edit(d.id)})};
   draw();ovIn(ov);
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()})}
 /* PDF degli esercizi (una scheda allenamento o un singolo esercizio) */

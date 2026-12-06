@@ -2196,3 +2196,61 @@ button.skd{touch-action:manipulation}
 .dr-fold select{border:0;background:transparent;color:var(--ink);font:700 13px var(--f-ui);padding:4px 2px;outline:none;max-width:200px}
 .btn.danger-t{color:#e0453a}
 .dr-top .da-up{align-self:flex-start;width:fit-content!important;max-width:max-content}
+/* ===== archivio esercizi: versione con cartelle disegnate e animazioni ===== */
+.da-hero{position:relative;overflow:hidden;border-radius:24px;padding:20px 20px 18px;margin:0 0 16px;color:#fff;background:linear-gradient(135deg,#2f55e4 0%,#1a2f8f 60%,#0f1d5c 100%);box-shadow:0 18px 40px -18px rgba(26,47,143,.65)}
+.da-hero small{display:block;font:800 11.5px var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:#f6d28f}
+.da-hero h2{margin:4px 0 14px;font:700 30px/1.05 var(--f-display,Antonio,sans-serif);letter-spacing:.01em;color:#fff;position:relative;z-index:1}
+.da-stats{display:flex;flex-wrap:wrap;gap:8px 18px;position:relative;z-index:1}
+.da-stats div{display:flex;flex-direction:column;min-width:64px}
+.da-stats b{font:800 24px/1 var(--f-ui);font-variant-numeric:tabular-nums}
+.da-stats span{font:600 11.5px var(--f-ui);color:#c7d0f5;margin-top:3px}
+.da-hero-art{position:absolute;right:-18px;bottom:-14px;width:190px;opacity:.9;pointer-events:none}
+.da-folds{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.da-fold{position:relative;min-height:0;padding:12px 12px 14px;border-radius:22px;gap:2px;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--fc) 10%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--fc) 22%,var(--line));box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 10px 24px -16px color-mix(in srgb,var(--fc) 70%,transparent);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s}
+.da-fold .fo-svg{width:100%;height:auto;margin:0 0 6px;overflow:visible;filter:drop-shadow(0 6px 8px rgba(0,0,0,.14))}
+.da-fold .fo-front,.da-fold .fo-shine{transform-box:view-box;transform-origin:60px 86px;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.da-fold .fo-p1,.da-fold .fo-p2{transform-box:view-box;transform-origin:60px 70px;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.da-fold:hover .fo-front,.da-fold:focus-visible .fo-front,.da-fold.opening .fo-front,.da-fold:hover .fo-shine,.da-fold.opening .fo-shine{transform:perspective(200px) rotateX(-28deg) scaleY(.92)}
+.da-fold:hover .fo-p1,.da-fold.opening .fo-p1{transform:translateY(-9px) rotate(-3deg)}
+.da-fold:hover .fo-p2,.da-fold.opening .fo-p2{transform:translateY(-5px) rotate(4deg)}
+.da-fold:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--fc) 55%,var(--line))}
+.da-fold:active{transform:scale(.96)}
+.da-fold .fo-n{position:absolute;top:10px;right:10px;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--fc);color:#fff;font:800 12px/24px var(--f-ui);text-align:center;box-shadow:0 4px 10px -4px var(--fc)}
+.da-fold b{font:800 15.5px var(--f-ui)}
+.da-fold.add{justify-content:center;align-items:center;text-align:center;min-height:100%;background:transparent;border:2px dashed color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:none}
+.da-fold.add svg{width:40px;height:40px;padding:8px;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,transparent);margin-bottom:6px;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.da-fold.add:hover svg{transform:rotate(90deg) scale(1.08)}
+.da-fold.add small{max-width:16ch}
+.da-ren,.da-view h2{position:relative}
+.da-dot{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--fc);margin-right:2px;box-shadow:0 0 0 4px color-mix(in srgb,var(--fc) 22%,transparent);flex:none}
+.da-view .dr-top h2{display:flex;align-items:center;gap:10px}
+.da-sort .dr-seg button{transition:background-color .25s,color .25s}
+.da-view .dr-item{transition:transform .2s,box-shadow .2s}
+.da-view .dr-item:active{transform:scale(.98)}
+.da-view .dr-st svg.on path{filter:drop-shadow(0 0 2px rgba(245,179,1,.5))}
+@media (prefers-reduced-motion:no-preference){
+  /* entrata, ingresso in cartella, ritorno */
+  .da-view.m-first .da-hero{animation:daHero .6s cubic-bezier(.2,.8,.2,1) both}
+  .da-view.m-first .da-hero-art .da-art-a{stroke-dashoffset:160;animation:daDraw 1.2s .35s ease-out forwards}
+  .da-view.m-first .da-fold,.da-view.m-back .da-fold{animation:daTile .5s cubic-bezier(.2,.9,.25,1.15) both;animation-delay:calc(var(--i,0)*55ms + 120ms)}
+  .da-view.m-back .da-hero{animation:daFromL .42s cubic-bezier(.2,.8,.2,1) both}
+  .da-view.m-in>*{animation:daFromR .42s cubic-bezier(.2,.8,.2,1) both}
+  .da-view.m-in .dr-list>*,.da-view.m-first .dr-list>*{animation:daItem .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms + 140ms)}
+  .da-view.m-ren .dr-top h2{animation:daFlash .7s ease-out}
+  .da-view.m-in .da-dot{animation:daDot .6s .25s cubic-bezier(.3,1.6,.5,1) both}
+  .da-view .dr-add .btn{animation:daItem .45s .25s both}
+  .dr-stars button.on svg{animation:daStar .35s cubic-bezier(.3,1.6,.5,1) both}
+}
+@keyframes daHero{from{opacity:0;transform:translateY(14px) scale(.98)}}
+@keyframes daDraw{to{stroke-dashoffset:0}}
+@keyframes daTile{from{opacity:0;transform:translateY(18px) scale(.9) rotate(-1.5deg)}}
+@keyframes daFromR{from{opacity:0;transform:translateX(36px)}}
+@keyframes daFromL{from{opacity:0;transform:translateX(-36px)}}
+@keyframes daItem{from{opacity:0;transform:translateY(14px)}}
+@keyframes daFlash{0%{color:var(--accent)}100%{}}
+@keyframes daDot{from{transform:scale(0) rotate(-90deg)}}
+@keyframes daStar{from{transform:scale(.4)}}
+.df-cols{display:flex;flex-wrap:wrap;gap:10px}
+.df-cols button{width:34px;height:34px;border-radius:12px;border:0;background:var(--c);cursor:pointer;box-shadow:0 0 0 2px var(--surface),0 0 0 2px transparent;transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
+.df-cols button.on{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--c);transform:scale(1.08)}
+.df-cols button:active{transform:scale(.9)}
