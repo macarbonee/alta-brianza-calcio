@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796580866";
+const APP_V="1796581688";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1563,6 +1563,7 @@ const DR_FIELDS=[["full","Campo intero"],["half","Metà campo"],["free","Spazio 
 const DR_DEF_TEAMS=[{id:"a",name:"Squadra A",c:"#2a4fd0"},{id:"b",name:"Squadra B",c:"#e0453a"},{id:"gk",name:"Portieri",c:"#f5c518"},{id:"j",name:"Jolly",c:"#1f9d6b"}];
 const DR_MORE_COL=["#8e44d6","#ff8c1a","#14a3b8","#e84393","#5d6d7e","#8bc34a","#795548"];
 const DR_ACOL={pass:"#46c8ff",run:"#ff8a3d",drib:"#ffe14d",long:"#c58bff",shot:"#ff4d5e"};
+const DR_CIN=["#ffcf1a","#ff7a12","#e2382c","#2f6fe0","#1f9d6b","#f4f4f6"];let drCin=DR_CIN[0];
 const DR_FILLS=["#ffffff","#ffe14d","#46c8ff","#ff8a3d","#ff4d5e","#3ddc84","#c58bff"];
 const DR_VP=[50,-124];/* punto di fuga dello spazio libero */
 const DR_OBJ=[["ball","Palla"],["cone","Cono"],["cin","Cinesino"],["pal","Paletto"],["pia","Piattino"],["goal","Porta"],["dummy","Sagoma"],["line","Linea di confine"],["rect","Riquadro di confine"],["a:pass","Passaggio"],["a:run","Corsa"],["a:drib","Conduzione"],["a:long","Lancio lungo"],["a:shot","Tiro"],["txt","Testo"]];
@@ -1708,7 +1709,7 @@ function drGoal(it){const sc=it.s||1,a=((it.rot??90)%360)*Math.PI/180,fx=Math.co
 function drShape(it){const sc=it.s||1,x=it.x,y=it.y,sh=(rx,ry)=>`<ellipse cx="${x}" cy="${y}" rx="${rx*sc}" ry="${ry*sc}" fill="#000" opacity=".25"/>`,g=inner=>`<g transform="translate(${x} ${y}) scale(${sc})">${inner}</g>`;
   if(it.t==="ball")return sh(1.1,.4)+g(`<circle cx="0" cy="-1" r="1" fill="#fff" stroke="#9aa0ad" stroke-width=".12"/><path d="M-.25 -1.35l.5 0l.17 .45l-.42 .3l-.42 -.3z" fill="#1c1c22"/><path d="M-.85 -1.25l.3 .15M.85 -1.25l-.3 .15M-.5 -.25l.2 -.3M.5 -.25l-.2 -.3" stroke="#1c1c22" stroke-width=".2"/><circle cx="-.35" cy="-1.4" r=".35" fill="#fff" opacity=".6"/>`);
   if(it.t==="cone")return sh(1.5,.5)+g(`<path d="M0 -3.4L1.25 -.05Q0 .45 -1.25 -.05Z" fill="#ff7a12"/><path d="M-.62 -1.7Q0 -1.45 .62 -1.7L.8 -1.2Q0 -.9 -.8 -1.2Z" fill="#fff"/><path d="M0 -3.4L1.25 -.05Q.6 .25 .3 .25Z" fill="#000" opacity=".15"/>`);
-  if(it.t==="cin")/* cinesino: conetto basso e largo, con il buco in cima */return sh(1.45,.5)+g(`<path d="M-1.35 -.05L-.42 -1.75Q0 -1.88 .42 -1.75L1.35 -.05Q0 .48 -1.35 -.05Z" fill="#ffcf1a"/><path d="M.15 -1.8L.42 -1.75L1.35 -.05Q.95 .2 .55 .28Z" fill="#000" opacity=".14"/><ellipse cx="0" cy="-1.76" rx=".42" ry=".13" fill="#8a6b00"/><path d="M-1.35 -.05Q0 .48 1.35 -.05" fill="none" stroke="#e0a800" stroke-width=".15"/>`);
+  if(it.t==="cin"){/* cinesino: conetto basso e largo, con il buco in cima, del colore scelto */const C=it.c||DR_CIN[0];return sh(1.45,.5)+g(`<path d="M-1.35 -.05L-.42 -1.75Q0 -1.88 .42 -1.75L1.35 -.05Q0 .48 -1.35 -.05Z" fill="${C}"/><path d="M.15 -1.8L.42 -1.75L1.35 -.05Q.95 .2 .55 .28Z" fill="#000" opacity=".14"/><ellipse cx="0" cy="-1.76" rx=".42" ry=".13" fill="${drShade(C,.5)}"/><path d="M-1.35 -.05Q0 .48 1.35 -.05" fill="none" stroke="${drShade(C,.85)}" stroke-width=".15"/>`)}
   if(it.t==="pal")return sh(1,.38)+g(`<ellipse cx="0" cy="0" rx=".85" ry=".3" fill="#2a2a30"/>${[0,1,2,3,4,5].map(k=>`<rect x="-.2" y="${-6.2+k*1.02}" width=".4" height="1.04" fill="${k%2?"#ffd21a":"#e0362b"}"/>`).join("")}<ellipse cx="0" cy="-6.2" rx=".2" ry=".08" fill="#fff" opacity=".6"/>`);
   if(it.t==="pia")return `<ellipse cx="${x}" cy="${y+.08}" rx="${1.4*sc}" ry="${.55*sc}" fill="#000" opacity=".2"/>`+g(`<ellipse cx="0" cy="0" rx="1.35" ry=".52" fill="#e2382c"/><ellipse cx="0" cy="-.05" rx=".9" ry=".33" fill="#f26a5f"/>`);
   if(it.t==="goal")return drGoal(it);
@@ -1774,7 +1775,7 @@ function drToolIcon(t,col){const [k,v]=t.split(":");
   if(k==="move")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5v-1a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L4.6 15.6a1.6 1.6 0 0 1 2.6-1.8L8 15"/></svg>`;
   if(k==="ball")return `<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="7.5" fill="#fff" stroke="#111" stroke-width="1.4"/><path d="M10.2 9.2h3.6l1.1 3.1-2.9 2.1-2.9-2.1z" fill="#111"/></svg>`;
   if(k==="cone")return `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l6 17H6z" fill="#ff7a12"/><path d="M9.2 11h5.6l1 3H8.2z" fill="#fff"/></svg>`;
-  if(k==="cin")return `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3.5 18L9.5 9.5Q12 8.8 14.5 9.5L20.5 18Q12 20.6 3.5 18Z" fill="#ffcf1a"/><ellipse cx="12" cy="9.6" rx="2.4" ry=".8" fill="#8a6b00"/></svg>`;
+  if(k==="cin"){const C=col||DR_CIN[0];return `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3.5 18L9.5 9.5Q12 8.8 14.5 9.5L20.5 18Q12 20.6 3.5 18Z" fill="${C}" ${C==="#f4f4f6"?'stroke="#9aa0ad" stroke-width=".8"':""}/><ellipse cx="12" cy="9.6" rx="2.4" ry=".8" fill="${drShade(C,.5)}"/></svg>`}
   if(k==="pal")return `<svg viewBox="0 0 24 24" width="22" height="22"><rect x="11" y="2" width="2.2" height="4.4" fill="#e0362b"/><rect x="11" y="6.4" width="2.2" height="4.4" fill="#ffd21a"/><rect x="11" y="10.8" width="2.2" height="4.4" fill="#e0362b"/><rect x="11" y="15.2" width="2.2" height="4.4" fill="#ffd21a"/><ellipse cx="12.1" cy="20.4" rx="4" ry="1.4" fill="#2a2a30"/></svg>`;
   if(k==="pia")return `<svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="12" cy="13" rx="8.5" ry="3.6" fill="#e2382c"/><ellipse cx="12" cy="12.6" rx="5.4" ry="2.2" fill="#f26a5f"/></svg>`;
   if(k==="goal")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 18V7h18v11"/><path d="M3 7l3 4h12l3-4M6 11v7M18 11v7M9 11v7M12 11v7M15 11v7" stroke-width=".9"/></svg>`;
@@ -1803,11 +1804,12 @@ function openDrill(ref){
   const schedule=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;items()})};
   const teamsUI=()=>{const dw=D().draw;return `<div class="dr-teams"><span class="dr-tl">Squadre</span>${drTeams(dw).map(t=>`<span class="dr-tchip" style="--tc:${t.c}"><i></i>${esc(t.name)}${drTeams(dw).length>1?`<button type="button" data-tdel="${t.id}" aria-label="Elimina ${esc(t.name)}">×</button>`:""}</span>`).join("")}<button type="button" class="dr-tadd" id="dr_tadd">+ Squadra</button></div>`};
   const toolList=()=>[["move","Sposta"],...drTeams(D().draw).map(t=>["p:"+t.id,t.name,t.c]),...DR_OBJ];
-  const toolsUI=()=>{const w=ov.querySelector(".dr-tools");if(!w)return;w.innerHTML=toolList().map(([k,l,c])=>`<button type="button" class="dr-tool ${tool===k?"on":""}" data-drt="${k}" title="${esc(l)}">${drToolIcon(k,c)}<span>${esc(l)}</span></button>`).join("");
+  const toolsUI=()=>{const w=ov.querySelector(".dr-tools");if(!w)return;w.innerHTML=toolList().map(([k,l,c])=>`<button type="button" class="dr-tool ${tool===k?"on":""}" data-drt="${k}" title="${esc(l)}">${drToolIcon(k,k==="cin"?drCin:c)}<span>${esc(l)}</span></button>`).join("");
     w.querySelectorAll("[data-drt]").forEach(b=>b.onclick=()=>{const k=b.dataset.drt;tool=tool===k&&k!=="move"?"move":k;if(tool!=="move")sel=null;toolsUI();items()})};
   const selBar=()=>{const it=sel!=null&&D().draw.items[sel];
     const ps=it&&it.t==="p"?(it.pose==="dive"&&it.team!=="gk"?"stand":it.pose||"stand"):"",pb=(k,l,on)=>`<button type="button" class="${on?"on":""}" data-dra="${k}">${l}</button>`;
     return `${ps?`<span class="dr-seg">${pb("stand","Fermo",ps==="stand")}${pb("run","In corsa",ps==="run")}${pb("drib","Conduzione",ps==="drib")}${it.team==="gk"?pb("diveL","Tuffo ←",ps==="dive"&&(it.dv||1)<0)+pb("diveR","Tuffo →",ps==="dive"&&(it.dv||1)>0):""}</span>`:""}
+      ${(it&&it.t==="cin")||(!it&&tool==="cin")?`<span class="dr-fills dr-cins" aria-label="Colore dei cinesini">${!it?'<em>Colore</em>':""}${DR_CIN.map(c=>`<button type="button" class="${(it?(it.c||DR_CIN[0]):drCin)===c?"on":""}" data-dra="${it?"cin":"cinT"}:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
       ${it&&it.t==="r"?`<span class="dr-fills" aria-label="Colore del riquadro"><button type="button" class="${it.fill?"":"on"}" data-dra="fill:" title="Vuoto" aria-label="Vuoto"><i class="none"></i></button>${DR_FILLS.map(c=>`<button type="button" class="${it.fill===c?"on":""}" data-dra="fill:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
       ${it&&it.x!=null?`<span class="dr-seg dr-size"><button type="button" data-dra="smaller" aria-label="Rimpicciolisci">−</button><b>${Math.round((it.s||1)*100)}%</b><button type="button" data-dra="bigger" aria-label="Ingrandisci">+</button></span>`:""}
       ${it&&DR_ROT.has(it.t)?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it?`<button type="button" class="btn dr-act" data-dra="ren">${it.t==="txt"?"Modifica testo":"Rinomina"}</button>`+'<button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
@@ -1888,6 +1890,7 @@ function openDrill(ref){
       w.querySelectorAll("[data-sr]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x})),i=+b.dataset.sr;v[i].r=step(v[i].r||0,+b.getAttribute("data-x").slice(1));if(!v[i].r)delete v[i].r;save(v)});
       w.querySelectorAll("[data-sd]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x}));v.splice(+b.dataset.sd,1);if(v.length)delete v[v.length-1].r;save(v)})};serUI();
     ov.querySelector(".dr-selbar").onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,its=D().draw.items;
+      if(a.startsWith("cinT:")){drCin=a.slice(5);toolsUI();items();return}
       if(a==="undo"){if(!undo.length)return;D().draw=JSON.parse(undo.pop());sel=null;field();ov.querySelector(".dr-teams").outerHTML=teamsUI();bindTeams();toolsUI()}
       else if(a==="clear"){if(!b.dataset.c){b.dataset.c=1;b.textContent="Tocca di nuovo per svuotare";return}snap();D().draw.items=[];sel=null}
       else if(sel!=null&&its[sel]){const it=its[sel];
@@ -1896,6 +1899,7 @@ function openDrill(ref){
         if(a==="del"){its.splice(sel,1);sel=null}
         else if(a==="rot")it.rot=(((it.rot??90)+45)%360);
         else if(a==="stand"){delete it.pose;delete it.dv}else if(a==="run"||a==="drib"){it.pose=a;delete it.dv}else if(a==="diveL"||a==="diveR"){it.pose="dive";it.dv=a==="diveL"?-1:1}
+        else if(a.startsWith("cin:")){it.c=a.slice(4);if(it.c===DR_CIN[0])delete it.c;drCin=a.slice(4);toolsUI()}
         else if(a.startsWith("fill:")){const c=a.slice(5);if(c)it.fill=c;else delete it.fill}
         else if(a==="bigger")it.s=Math.min(it.t==="goal"?4:2,Math.round(((it.s||1)+(it.t==="goal"&&(it.s||1)>=2?.25:.15))*100)/100);
         else if(a==="smaller")it.s=Math.max(.5,Math.round(((it.s||1)-.15)*100)/100);
@@ -1920,7 +1924,7 @@ function openDrill(ref){
       if(dt){const k=tool.startsWith("a:")?{t:"a",kind:tool.slice(2)}:{t:tool==="line"?"l":"r"};preview={...k,x1:P.x,y1:P.y,x2:P.x,y2:P.y};drag={mode:"draw"};capture();return}
       if(tool==="move"){if(sel!=null){sel=null;items()}return}
       /* posa un elemento */
-      snap();const it=tool.startsWith("p:")?{t:"p",team:tool.slice(2),x:P.x,y:P.y,rot:90,v:Math.floor(Math.random()*DR_LOOKS.length)}:tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:90}:tool==="txt"?{t:"txt",x:P.x,y:P.y,text:""}:{t:tool,x:P.x,y:P.y};
+      snap();const it=tool.startsWith("p:")?{t:"p",team:tool.slice(2),x:P.x,y:P.y,rot:90,v:Math.floor(Math.random()*DR_LOOKS.length)}:tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:90}:tool==="txt"?{t:"txt",x:P.x,y:P.y,text:""}:tool==="cin"&&drCin!==DR_CIN[0]?{t:"cin",x:P.x,y:P.y,c:drCin}:{t:tool,x:P.x,y:P.y};
       D().draw.items.push(it);sel=D().draw.items.length-1;items();popEl(ov.querySelector(`.dr-items [data-i="${sel}"]`));commit();if(it.t==="txt")editText(sel,true)};
     isv.onpointermove=ev=>{if(!drag)return;const P=pt(ev),its=D().draw.items;
       if(drag.mode==="maybe"){if(Math.hypot(P.x-drag.sx,P.y-drag.sy)>1.6){const k=tool.startsWith("a:")?{t:"a",kind:tool.slice(2)}:{t:tool==="line"?"l":"r"};preview={...k,x1:drag.sx,y1:drag.sy,x2:P.x,y2:P.y};drag={mode:"draw"};schedule()}return}

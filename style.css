@@ -2145,3 +2145,5 @@ button.skd{touch-action:manipulation}
 .dr-sfoot small{color:var(--muted);font:600 12.5px var(--f-ui)}
 .dr-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .dr-tags i{font:700 11px var(--f-ui);font-style:normal;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent);line-height:1.25}
+.dr-cins em{font-style:normal;font:700 12px var(--f-ui);color:var(--muted);margin:0 2px 0 6px}
+.dr-cins i{opacity:1}
