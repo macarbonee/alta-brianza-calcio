@@ -2129,3 +2129,17 @@ button.skd{touch-action:manipulation}
 .rp-if input{background:var(--surface);color:var(--ink);border-color:var(--line)}
 .rp-gr .rp-n{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .rp-gr .rp-n button{color:var(--ink)}
+/* gruppi e serie nell'editor esercizi */
+#dr_grp,#dr_ser{display:grid;gap:8px}
+.dr-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 14px var(--f-ui);color:var(--ink)}
+.dr-row .rp-n{display:inline-flex;align-items:center;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.dr-row .rp-n button{border:0;background:none;color:var(--ink);font:700 18px var(--f-ui);width:38px;height:34px;cursor:pointer;touch-action:manipulation}
+.dr-row .rp-n button:disabled{opacity:.3}
+.dr-row .rp-n b{min-width:92px;text-align:center;font:800 14px var(--f-ui)}
+.dr-ser{position:relative;display:grid;gap:6px;padding:10px 40px 10px 38px;border-radius:14px;background:var(--chip)}
+.dr-sn{position:absolute;left:10px;top:12px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font:800 11px/20px var(--f-ui);text-align:center}
+.dr-rec span{color:var(--muted)}
+.dr-sdel{position:absolute;right:8px;top:10px;width:26px;height:26px;border-radius:50%;border:0;background:var(--surface);color:var(--muted);font:700 15px var(--f-ui);cursor:pointer}
+.dr-sfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dr-sfoot .btn{width:auto;margin:0}
+.dr-sfoot small{color:var(--muted);font:600 12.5px var(--f-ui)}

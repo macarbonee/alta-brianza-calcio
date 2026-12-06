@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796578277";
+const APP_V="1796578953";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -785,7 +785,13 @@ function ptView(e){const raw=e.pt||ptBase(e);
   return raw.map(t=>t.map(pid=>pid&&S.players.some(p=>p.id===pid)&&attRec(e,pid).in?pid:null))}
 /* numero dell'allenamento nella stagione: quelli fatti prima dell'app più quelli in calendario fino a questo */
 function trNum(e){const k=x=>x.date+" "+(x.time||"");return (+(S.allenBase??20)||0)+S.events.filter(x=>x.type!=="partita"&&k(x)<=k(e)).length}
-function grpTxt(g){return g&&g.n?`${g.n} grupp${g.n===1?"o":"i"}${g.k?` da ${g.k} giocator${g.k===1?"e":"i"}`:""}`:""}
+function grpSizes(g){if(!g)return [];if(g.sizes)return g.sizes;return g.n?Array(g.n).fill(g.k||1):[]}
+function drTime(t){t=+t||0;const m=Math.floor(t/60),s2=t%60;return m?`${m}'${s2?String(s2).padStart(2,"0")+'"':""}`:`${s2}"`}
+function serTxt(L){if(!L||!L.length)return "";const tot=L.reduce((a,x,i)=>a+x.t+(i<L.length-1?(x.r||0):0),0),same=L.every(x=>x.t===L[0].t),rs=L.slice(0,-1).map(x=>x.r||0),sameR=rs.every(r=>r===rs[0]);
+  const base=same?`${L.length} serie da ${drTime(L[0].t)}`:`${L.length} serie: ${L.map(x=>drTime(x.t)).join(" + ")}`;
+  const rec=L.length>1?(sameR?(rs[0]?`, recupero ${drTime(rs[0])}`:", senza recupero"):`, recuperi ${rs.map(r=>r?drTime(r):"0").join(" / ")}`):"";return base+rec+` · totale ${drTime(tot)}`}
+function grpTxt(g){const sz=grpSizes(g);if(!sz.length)return "";const n=sz.length;if(sz.every(k=>k===sz[0]))return `${n} grupp${n===1?"o":"i"} da ${sz[0]} giocator${sz[0]===1?"e":"i"}`;return `${n} gruppi: ${sz.join(", ")} giocatori`}
+function grpTxtOld(g){return g&&g.n?`${g.n} grupp${g.n===1?"o":"i"}${g.k?` da ${g.k} giocator${g.k===1?"e":"i"}`:""}`:""}
 function repSub(e){const n=(e.plan||[]).length+(e.rep||[]).filter(x=>x&&(x.t||x.d)).length;return n?`${n} eserciz${n===1?"io":"i"}${drMins(e.plan||[])?" · "+drMins(e.plan)+" min":""} · partitella`:"Esercizi e partitella"}
 /* scheda allenamento in PDF: le voci non compilate non compaiono */
 function trainPdfOpts(e){const d2=pd(e.date),info=[["Allenamento","n. "+trNum(e)],["Data",`${DR_GG[d2.getDay()]} ${d2.getDate()} ${MESI[d2.getMonth()]} ${d2.getFullYear()}`]];
@@ -1792,7 +1798,8 @@ function openDrill(ref){
         ${teamsUI()}
         <p class="sk-hint">Con <b>Sposta</b> tocchi un oggetto per selezionarlo e trascinarlo, e scorri la pagina col dito sul campo. Scegli un elemento e tocca il campo per metterlo; per frecce, linee e riquadri trascina. Tocca il nome sopra l'oggetto per rinominarlo; con la maniglia gialla lo giri.</p>
       </div>
-      <div class="card sk-sec dr-grp"><h3 class="sk-h">Gruppi</h3><div class="rp-gr" id="dr_grp"></div><p class="sk-hint">Quanti gruppi fai in questo esercizio e da quanti giocatori.</p></div>
+      <div class="card sk-sec dr-grp"><h3 class="sk-h">Gruppi</h3><div id="dr_grp"></div></div>
+      <div class="card sk-sec dr-grp"><h3 class="sk-h">Serie</h3><div id="dr_ser"></div></div>
       <div class="card sk-sec"><label class="sk-r"><span>Durata (minuti)</span><input type="number" min="0" inputmode="numeric" id="dr_dur" value="${esc(d.dur||"")}" placeholder="—"></label></div>
       ${[["desc","Descrizione","Come si svolge l'esercizio: spazi, regole, numero di giocatori"],["obj","Obiettivi primari","Cosa si allena soprattutto"],["obj2","Obiettivi secondari","Cosa si allena in più"],["vars","Varianti","Come renderlo più facile o più difficile"]].map(([k,t,ph])=>`<div class="card sk-sec"><h3 class="sk-h">${t}</h3><textarea data-drn="${k}" rows="3" placeholder="${ph}">${esc(d[k]||"")}</textarea></div>`).join("")}
       <div class="evo-act dr-bottom">
@@ -1823,11 +1830,25 @@ function openDrill(ref){
       undo=[];sel=null;ov.querySelectorAll("[data-drf]").forEach(x=>x.classList.toggle("on",x===b));field();items();commit()});
     bindTeams();
     /* gruppi dell'esercizio: cambiando il numero la grandezza si ricalcola sui presenti, finché non la scegli tu */
-    const grpUI=()=>{const w=ov.querySelector("#dr_grp"),g=D().grp||{};w.innerHTML=`<span class="rp-n"><button type="button" data-g="n:-1" aria-label="Un gruppo in meno" ${g.n?"":"disabled"}>−</button><b>${g.n||"—"}</b><button type="button" data-g="n:1" aria-label="Un gruppo in più">+</button></span>
-      ${g.n?`<em>da</em><span class="rp-n"><button type="button" data-g="k:-1" aria-label="Un giocatore in meno" ${g.k?"":"disabled"}>−</button><b>${g.k||"—"}</b><button type="button" data-g="k:1" aria-label="Un giocatore in più">+</button></span><em>giocatori</em>`:"<em>nessun gruppo</em>"}`;
-      w.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const [k,dl]=b.dataset.g.split(":"),g2={...(D().grp||{})};g2[k]=Math.max(0,Math.min(k==="n"?12:30,(g2[k]||0)+(+dl)));
-        if(k==="n"&&g2.n&&!g2.km){const ev=ref.ev,pr=ev?S.players.filter(p=>attRec(ev,p.id).in).length:S.players.length;g2.k=Math.max(1,Math.ceil(pr/g2.n))}if(k==="k")g2.km=1;if(!g2.k){delete g2.k;delete g2.km}
-        if(!g2.n)delete D().grp;else D().grp=g2;grpUI();commit()})};grpUI();
+    /* gruppi: quanti sono e quanti giocatori in ciascuno (all'inizio divide i presenti in parti quasi uguali) */
+    const stp=(attr,val,lab,dis)=>`<span class="rp-n"><button type="button" ${attr}=":-1" aria-label="${lab} in meno" ${dis?"disabled":""}>−</button><b>${val}</b><button type="button" ${attr}=":1" aria-label="${lab} in più">+</button></span>`;
+    const grpUI=()=>{const w=ov.querySelector("#dr_grp"),sz=grpSizes(D().grp);
+      w.innerHTML=`<div class="dr-row"><span>Numero di gruppi</span>${stp('data-gn',sz.length||"—","Un gruppo",!sz.length)}</div>`+sz.map((k,i)=>`<div class="dr-row"><span>Gruppo ${i+1}</span>${stp(`data-gk="${i}" data-x`,k+" giocator"+(k===1?"e":"i"),"Un giocatore",k<=1)}</div>`).join("");
+      const save=v=>{if(v.length)D().grp={sizes:v};else delete D().grp;grpUI();commit()};
+      w.querySelectorAll("[data-gn]").forEach(b=>b.onclick=()=>{const dl=+b.getAttribute("data-gn").slice(1),n=Math.max(0,Math.min(12,sz.length+dl));if(!n){save([]);return}
+        const ev=ref.ev,pr=ev?S.players.filter(p=>attRec(ev,p.id).in).length:S.players.length;save(Array.from({length:n},(_,i)=>Math.floor(pr/n)+(i<pr%n?1:0)||1))});
+      w.querySelectorAll("[data-gk]").forEach(b=>b.onclick=()=>{const i=+b.dataset.gk,dl=+b.getAttribute("data-x").slice(1),v=sz.slice();v[i]=Math.max(1,Math.min(30,v[i]+dl));save(v)})};grpUI();
+    /* serie: durata di ciascuna e recupero prima della successiva */
+    const serUI=()=>{const w=ov.querySelector("#dr_ser"),L=D().ser||[];
+      w.innerHTML=(L.length?L.map((x,i)=>`<div class="dr-ser"><b class="dr-sn">${i+1}</b><div class="dr-row"><span>Durata</span>${stp(`data-st="${i}" data-x`,drTime(x.t),"Tempo",x.t<=15)}</div>
+        ${i<L.length-1?`<div class="dr-row dr-rec"><span>Recupero</span>${stp(`data-sr="${i}" data-x`,x.r?drTime(x.r):"nessuno","Recupero",!x.r)}</div>`:""}<button type="button" class="dr-sdel" data-sd="${i}" aria-label="Togli la serie ${i+1}">×</button></div>`).join(""):'<p class="sk-hint">Nessuna serie.</p>')
+        +`<div class="dr-sfoot"><button type="button" class="btn" id="dr_sadd">+ Aggiungi serie</button>${L.length?`<small>${serTxt(L)}</small>`:""}</div>`;
+      const save=v=>{if(v.length)D().ser=v;else delete D().ser;serUI();commit()};
+      const step=(t,dl)=>{const st=t<120?15:t<300?30:60,dn=t<=120?15:t<=300?30:60;return Math.max(dl<0?(t<=15?15:0):0,Math.min(3600,dl>0?t+st:t-dn))};
+      w.querySelector("#dr_sadd").onclick=()=>{const v=L.map(x=>({...x})),last=v[v.length-1];if(last&&!last.r)last.r=60;v.push({t:last?last.t:180});save(v)};
+      w.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x})),i=+b.dataset.st;v[i].t=Math.max(15,step(v[i].t,+b.getAttribute("data-x").slice(1)));save(v)});
+      w.querySelectorAll("[data-sr]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x})),i=+b.dataset.sr;v[i].r=step(v[i].r||0,+b.getAttribute("data-x").slice(1));if(!v[i].r)delete v[i].r;save(v)});
+      w.querySelectorAll("[data-sd]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x}));v.splice(+b.dataset.sd,1);if(v.length)delete v[v.length-1].r;save(v)})};serUI();
     ov.querySelector(".dr-selbar").onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,its=D().draw.items;
       if(a==="undo"){if(!undo.length)return;D().draw=JSON.parse(undo.pop());sel=null;field();ov.querySelector(".dr-teams").outerHTML=teamsUI();bindTeams();toolsUI()}
       else if(a==="clear"){if(!b.dataset.c){b.dataset.c=1;b.textContent="Tocca di nuovo per svuotare";return}snap();D().draw.items=[];sel=null}
@@ -1992,14 +2013,12 @@ async function drillCanvases(o){
       if(legImgs[i])g.drawImage(legImgs[i],x,yy-M(3.9),M(4.6),M(4.6));txt(l,x+M(5.4),yy,F(500,6.8),MUTE);x+=w});y=yy+M(7)};
   newPage(true);
   /* tema: nastro colorato subito sotto l'intestazione */
-  /* tema e, sotto, tempo totale: un unico riquadro azzurro, solo le righe compilate */
-  {const rows=[];if(o.tema)rows.push(["TEMA",wrap(o.tema,F(700,11),M(150))]);if(o.mins)rows.push(["TEMPO",[o.mins+" minuti"]]);
-    if(rows.length){const h=M(4)+rows.reduce((a2,r)=>a2+r[1].length*M(5.2)+M(2.4),0);const gt=g.createLinearGradient(M(14),0,M(196),0);gt.addColorStop(0,"#eaf0ff");gt.addColorStop(1,"#f4f6fc");rr(M(14),y-M(3),M(182),h,M(3));g.fillStyle=gt;g.fill();
-      g.fillStyle=BLUE;rr(M(14),y-M(3),M(1.6),h,M(.8));g.fill();let yy=y+M(2.9);rows.forEach(([k,L])=>{txt(k,M(19),yy-M(.3),F(800,7),BLUE,{ls:M(.4)});L.forEach((l,j)=>txt(l,M(36),yy+j*M(5.2),F(700,11),INK));yy+=L.length*M(5.2)+M(2.4)});y+=h+M(4)}}
+  /* tema e tempo totale con lo stesso stile delle altre sezioni */
+  if(o.tema){title("Tema");wrap(o.tema,F(600,10.5),M(180)).forEach(l=>{txt(l,M(14),y+M(1.2),F(600,10.5),INK);y+=M(5.4)});y+=M(5)}
+  if(o.mins){title("Tempo totale");txt(o.mins+" minuti",M(14),y+M(1.2),F(600,10.5),INK);y+=M(10.4)}
   /* programma: barra colorata con la durata di ogni esercizio, poi l'elenco su due colonne */
-  if(o.plan&&o.list.length){title("Programma",`${o.list.length} eserciz${o.list.length===1?"io":"i"}${drMins(o.list)?" · "+drMins(o.list)+" minuti":""}`);
-    const tot=o.list.reduce((a,d)=>a+(+d.dur||0),0),allD=o.list.every(d=>+d.dur>0);let x=M(14);
-    o.list.forEach((d,i)=>{const w=M(182)*(allD&&tot?(+d.dur)/tot:1/o.list.length);g.fillStyle=PAL[i%PAL.length];rr(x+M(.3),y,w-M(.6),M(4.2),M(2.1));g.fill();x+=w});y+=M(9.5);
+  if(o.plan&&o.list.length){title("Programma",`${o.list.length} eserciz${o.list.length===1?"io":"i"}`);
+    y+=M(2.5);
     const half=Math.ceil(o.list.length/2);o.list.forEach((d,i)=>{const c=i<half||o.list.length<4?0:1,r=o.list.length<4?i:i<half?i:i-half,cx=M(14)+c*M(93),yy=y+r*M(6.2),cw=o.list.length<4?M(182):M(89);
       g.fillStyle=PAL[i%PAL.length];g.beginPath();g.arc(cx+M(2.4),yy-M(1.3),M(2.4),0,7);g.fill();txt(String(i+1),cx+M(2.4),yy-M(.1),F(800,7),"#fff",{al:"center"});
       let t=d.title||"Esercizio senza nome";g.font=F(600,9);while(g.measureText(t).width>cw-M(22)&&t.length>4)t=t.slice(0,-2)+"…";txt(t,cx+M(7),yy,F(600,9),INK);if(d.dur)txt(d.dur+" min",cx+cw,yy,F(700,8.5),MUTE,{al:"right"})});
@@ -2009,11 +2028,11 @@ async function drillCanvases(o){
     const put=(n,fg,bg)=>{g.font=font;const w=g.measureText(n).width+M(5);if(x+w>M(196)){x=M(14);yy+=M(6.4)}chip(n,x,yy,font,fg,bg);x+=w+M(1.6)};
     o.att.pres.forEach(n=>put(n,"#14724d","#e3f6ec"));o.att.abs.forEach(n=>put(n,"#b42318","#fde7e5"));y=yy+M(9)}
   /* esercizi: card colorata con disegno piccolo a sinistra e testi a destra */
-  const sec=[["grp","Gruppi"],["desc","Descrizione"],["obj","Obiettivi primari"],["obj2","Obiettivi secondari"],["vars","Varianti"]];
+  const sec=[["grp","Gruppi"],["ser","Serie"],["desc","Descrizione"],["obj","Obiettivi primari"],["obj2","Obiettivi secondari"],["vars","Varianti"]];
   o.list.forEach((d,i)=>{const col=PAL[(o.plan?i:0)%PAL.length],im=imgs[i],iw=M(86),ih=iw*.64,tx0=M(14)+iw+M(6),tw=M(196)-tx0-M(4);
-    const blocks=sec.map(([k,t])=>{const v=k==="grp"?grpTxt(d.grp):String(d[k]||"").trim();if(!v)return null;return {t,L:wrap(v,F(400,8.6),tw)}}).filter(Boolean);
+    const blocks=sec.map(([k,t])=>{const v=k==="grp"?grpTxt(d.grp):k==="ser"?serTxt(d.ser):String(d[k]||"").trim();if(!v)return null;return {t,L:wrap(v,F(400,8.6),tw)}}).filter(Boolean);
     const th=blocks.reduce((a,b)=>a+M(4.6)+b.L.length*M(4.4)+M(2.5),0),bodyH=Math.max(ih,th)+M(6),headH=M(10);
-    if(i===0)need(M(14)+headH+bodyH);need(headH+bodyH+M(4));if(i===0){legend()}
+    need(headH+bodyH+M(4));
     rr(M(14),y,M(182),headH+bodyH,M(3.5));g.fillStyle=tint(col,.06);g.fill();g.strokeStyle=tint(col,.25);g.lineWidth=M(.3);g.stroke();
     g.save();rr(M(14),y,M(182),headH+M(4),M(3.5));g.clip();const hg=g.createLinearGradient(M(14),0,M(196),0);hg.addColorStop(0,col);hg.addColorStop(1,tint(col,.75));g.fillStyle=hg;g.fillRect(M(14),y,M(182),headH);g.restore();
     if(o.plan||o.list.length>1){g.fillStyle="#fff";g.beginPath();g.arc(M(20.5),y+headH/2,M(3.2),0,7);g.fill();txt(String(i+1),M(20.5),y+headH/2+M(1.2),F(800,9),col,{al:"center"})}
