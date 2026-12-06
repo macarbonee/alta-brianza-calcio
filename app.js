@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796580282";
+const APP_V="1796580629";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1658,12 +1658,26 @@ function drPerson(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T.c,
   /* collo e testa: capelli ritagliati sulla testa, occhi, orecchie e naso solo dove si vedono */
   const hc=W([0,6.42,.04]),hp=S2(hc),nk1=S2(W([0,5.55,0])),nk2=S2(W([0,6.05,0]));
   const loc=(x,y,z)=>{const q=W([x,6.42+y,.04+z]);return {p:S2(q),z:q.z-hc.z}};
-  const hairC=loc(0,.16,-.24).p;let face="";
+  /* capelli: calotta sulla sfera della testa (sopra e dietro), proiettata come il resto del corpo; la parte che finisce dietro va sul bordo */
+  const hairPath=(()=>{const HC=[0,6.42,.04],R2=.53,h=[0,.848,-.53],u1=[1,0,0],u2=[0,-.53,-.848],ca=Math.cos(76*Math.PI/180),sa=Math.sin(76*Math.PI/180),
+      w0=W(HC),c0=S2(w0),wv=p=>{const q=W(p);return [q.x-w0.x,q.y-w0.y,q.z-w0.z]},vis=n=>n[1]*.215+n[2]*.977,hw=wv(h.map((v,j)=>HC[j]+v)),B=[];
+    for(let k=0;k<48;k++){const th=k/48*Math.PI*2,dv=[0,1,2].map(j=>ca*h[j]+sa*(Math.cos(th)*u1[j]+Math.sin(th)*u2[j]));B.push({p:S2(W(dv.map((v,j)=>HC[j]+v*R2))),v:vis(wv(dv.map((v,j)=>HC[j]+v)))>=0})}
+    const nv=B.filter(b=>b.v).length;
+    if(!nv)return vis(hw)>=0?`<circle cx="${c0[0]}" cy="${c0[1]}" r="${R2}" fill="${hair}"/>`:"";
+    const P=p=>p[0].toFixed(3)+" "+p[1].toFixed(3);
+    if(nv===48)return `<path d="M${B.map(b=>P(b.p)).join("L")}Z" fill="${hair}"/>`;
+    /* tratto visibile del bordo dei capelli, poi il bordo della testa dalla parte dei capelli */
+    let s0=B.findIndex((b,i)=>b.v&&!B[(i+47)%48].v);const run=[];for(let i=0;i<48;i++){const b=B[(s0+i)%48];if(!b.v)break;run.push(b.p)}
+    const ang=p=>Math.atan2(p[1]-c0[1],p[0]-c0[0]),aE=ang(run[run.length-1]),aS=ang(run[0]),inCap=psi=>(Math.cos(psi)*hw[0]-Math.sin(psi)*hw[1])>=ca-.02;
+    let d=aS-aE;while(d<=0)d+=Math.PI*2;const dir=inCap(aE+d/2)?1:-1,span=dir>0?d:Math.PI*2-d,arc=[];
+    for(let k=1;k<16;k++){const ps=aE+dir*span*k/16;arc.push([c0[0]+Math.cos(ps)*R2,c0[1]+Math.sin(ps)*R2])}
+    return `<path d="M${run.concat(arc).map(P).join("L")}Z" fill="${hair}"/>`})();
+  let face="";
   [[.17],[-.17]].forEach(([ex])=>{const e=loc(ex,.04,.44);if(e.z>.06)face+=`<ellipse cx="${e.p[0]}" cy="${e.p[1]}" rx=".055" ry=".07" fill="#2a1b12"/>`});
   [[.5],[-.5]].forEach(([ex])=>{const e=loc(ex,-.02,-.02);if(e.z>.12)face+=`<ellipse cx="${e.p[0]}" cy="${e.p[1]}" rx=".09" ry=".14" fill="${skinD}"/>`});
   const no=loc(0,-.1,.5);if(no.z>.1)face+=`<circle cx="${no.p[0]}" cy="${no.p[1]}" r=".06" fill="${skinD}"/>`;
   const mo=loc(0,-.24,.44);if(mo.z>.25)face+=`<path d="M${(mo.p[0]-.1).toFixed(2)} ${mo.p[1]}q.1 .06 .2 0" fill="none" stroke="#a5604a" stroke-width=".05"/>`;
-  push(Math.max(trunkZ,hc.z)+.2,`<line x1="${nk1[0]}" y1="${nk1[1]}" x2="${nk2[0]}" y2="${nk2[1]}" stroke="${skinD}" stroke-width=".34" stroke-linecap="round"/><circle cx="${hp[0]}" cy="${hp[1]}" r=".5" fill="${skin}"/>${face}${drHair(hp,hairC,.5,.53,hair)}`);
+  push(Math.max(trunkZ,hc.z)+.2,`<line x1="${nk1[0]}" y1="${nk1[1]}" x2="${nk2[0]}" y2="${nk2[1]}" stroke="${skinD}" stroke-width=".34" stroke-linecap="round"/><circle cx="${hp[0]}" cy="${hp[1]}" r=".5" fill="${skin}"/>${face}${hairPath}`);
   /* palla del giocatore in conduzione: fa parte della figura */
   if(pose==="drib"){const bw=W([.22,.5,2.15]),bp=S2({...bw,y:.5}),gp=S2({...bw,y:0}),f=v=>v.toFixed(2);
     push(bw.z,`<ellipse cx="${gp[0]}" cy="${gp[1]}" rx=".6" ry=".2" fill="#000" opacity=".25"/><circle cx="${bp[0]}" cy="${bp[1]}" r=".5" fill="#fff" stroke="#8d93a3" stroke-width=".06"/><path d="M${f(bp[0]-.14)} ${f(bp[1]-.17)}l.28 0l.09 .24-.23 .17-.23-.17z" fill="#1c1c22"/><path d="M${f(bp[0]-.46)} ${f(bp[1]-.12)}l.2 .06M${f(bp[0]+.46)} ${f(bp[1]-.12)}l-.2 .06M${f(bp[0]-.2)} ${f(bp[1]+.44)}l.08-.18M${f(bp[0]+.2)} ${f(bp[1]+.44)}l-.08-.18" stroke="#1c1c22" stroke-width=".09"/>`)}
