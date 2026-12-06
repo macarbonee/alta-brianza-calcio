@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796579493";
+const APP_V="1796580061";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1565,9 +1565,9 @@ const DR_MORE_COL=["#8e44d6","#ff8c1a","#14a3b8","#e84393","#5d6d7e","#8bc34a","
 const DR_ACOL={pass:"#46c8ff",run:"#ff8a3d",drib:"#ffe14d",long:"#c58bff",shot:"#ff4d5e"};
 const DR_FILLS=["#ffffff","#ffe14d","#46c8ff","#ff8a3d","#ff4d5e","#3ddc84","#c58bff"];
 const DR_VP=[50,-124];/* punto di fuga dello spazio libero */
-const DR_OBJ=[["ball","Palla"],["cone","Cono"],["cin","Cinesino"],["pal","Paletto"],["pia","Piattino"],["goal","Porta"],["line","Linea di confine"],["rect","Riquadro di confine"],["a:pass","Passaggio"],["a:run","Corsa"],["a:drib","Conduzione"],["a:long","Lancio lungo"],["a:shot","Tiro"],["txt","Testo"]];
-const DR_NAMES={ball:"Palla",cone:"Cono",cin:"Cinesino",pal:"Paletto",pia:"Piattino",goal:"Porta",l:"Linea di confine",r:"Riquadro di confine",pass:"Passaggio",run:"Corsa",drib:"Conduzione",long:"Lancio lungo",shot:"Tiro"};
-const DR_ROT=new Set(["p","goal"]);
+const DR_OBJ=[["ball","Palla"],["cone","Cono"],["cin","Cinesino"],["pal","Paletto"],["pia","Piattino"],["goal","Porta"],["dummy","Sagoma"],["line","Linea di confine"],["rect","Riquadro di confine"],["a:pass","Passaggio"],["a:run","Corsa"],["a:drib","Conduzione"],["a:long","Lancio lungo"],["a:shot","Tiro"],["txt","Testo"]];
+const DR_NAMES={ball:"Palla",cone:"Cono",cin:"Cinesino",pal:"Paletto",pia:"Piattino",goal:"Porta",dummy:"Sagoma",l:"Linea di confine",r:"Riquadro di confine",pass:"Passaggio",run:"Corsa",drib:"Conduzione",long:"Lancio lungo",shot:"Tiro"};
+const DR_ROT=new Set(["p","goal","dummy"]);
 let drUid=0;const drId=()=>"d"+Date.now().toString(36)+(drUid++).toString(36);
 function drNew(){return {id:drId(),title:"",dur:"",desc:"",obj:"",vars:"",draw:{field:"full",items:[]}}}
 function drMins(list){return list.reduce((a,d)=>a+(+d.dur||0),0)}
@@ -1684,8 +1684,17 @@ function drShape(it){const sc=it.s||1,x=it.x,y=it.y,sh=(rx,ry)=>`<ellipse cx="${
   if(it.t==="pal")return sh(1,.38)+g(`<ellipse cx="0" cy="0" rx=".85" ry=".3" fill="#2a2a30"/>${[0,1,2,3,4,5].map(k=>`<rect x="-.2" y="${-6.2+k*1.02}" width=".4" height="1.04" fill="${k%2?"#ffd21a":"#e0362b"}"/>`).join("")}<ellipse cx="0" cy="-6.2" rx=".2" ry=".08" fill="#fff" opacity=".6"/>`);
   if(it.t==="pia")return `<ellipse cx="${x}" cy="${y+.08}" rx="${1.4*sc}" ry="${.55*sc}" fill="#000" opacity=".2"/>`+g(`<ellipse cx="0" cy="0" rx="1.35" ry=".52" fill="#e2382c"/><ellipse cx="0" cy="-.05" rx=".9" ry=".33" fill="#f26a5f"/>`);
   if(it.t==="goal")return drGoal(it);
+  if(it.t==="dummy"){/* sagoma da barriera: pannello forato, testa ad anello, gambe e base; di lato si stringe */
+    const a=(it.rot??90)*Math.PI/180,w=Math.max(.22,Math.abs(Math.sin(a))),Y="#f5c518",D="#c99a00",holes=[];
+    for(let c=0;c<3;c++)for(let r=0;r<6;r++)for(let k=0;k<2;k++)holes.push(`<circle cx="${(-.74+c*.74+(k-.5)*.3+(r%2?.07:-.07)).toFixed(2)}" cy="${(-6.1+r*.42).toFixed(2)}" r=".1"/>`);
+    return `<ellipse cx="${x}" cy="${y}" rx="${1.5*sc*w+.3*sc}" ry="${.42*sc}" fill="#000" opacity=".25"/><g transform="translate(${x} ${y}) scale(${(sc*w).toFixed(3)} ${sc})">
+      <rect x="-.85" y="-.38" width="1.7" height=".38" rx=".08" fill="${D}"/>
+      <path d="M-1.12 -3.55Q-.95 -1.8 -.72 -.3M1.12 -3.55Q.95 -1.8 .72 -.3M-.3 -3.6V-.32M.3 -3.6V-.32" fill="none" stroke="${Y}" stroke-width=".2" stroke-linecap="round"/>
+      <rect x="-1.18" y="-6.45" width="2.36" height="2.95" rx=".22" fill="${Y}"/><g fill="#000" opacity=".28">${holes.join("")}</g>
+      <path d="M-.37 -6.45V-3.5M.37 -6.45V-3.5" stroke="${D}" stroke-width=".07"/><rect x="-1.18" y="-6.45" width="2.36" height="2.95" rx=".22" fill="none" stroke="${D}" stroke-width=".08"/>
+      <path d="M-.2 -6.45V-6.75M.2 -6.45V-6.75" stroke="${Y}" stroke-width=".16"/><circle cx="0" cy="-7.3" r=".6" fill="none" stroke="${Y}" stroke-width=".2"/></g>`}
   return ""}
-const drHeight=it=>it.t==="txt"?2*(it.s||1)*Math.min(5,String(it.text||"").split("\n").length):(it.s||1)*(it.t==="p"?(it.pose==="dive"&&it.team==="gk"?3.6:7.6):it.t==="pal"?6.6:it.t==="cone"?3.6:it.t==="goal"?3:it.t==="ball"?2.2:it.t==="cin"?2:1);
+const drHeight=it=>it.t==="dummy"?7.9*(it.s||1):it.t==="txt"?2*(it.s||1)*Math.min(5,String(it.text||"").split("\n").length):(it.s||1)*(it.t==="p"?(it.pose==="dive"&&it.team==="gk"?3.6:7.6):it.t==="pal"?6.6:it.t==="cone"?3.6:it.t==="goal"?3:it.t==="ball"?2.2:it.t==="cin"?2:1);
 function drLabelSVG(it){if(!it.label||it.t==="a"||it.t==="l"||it.t==="r"||it.t==="txt")return "";const w=it.label.length*.9+1.6;return `<g pointer-events="none"><rect x="${it.x-w/2}" y="${it.y+.9}" width="${w}" height="2.2" rx="1.1" fill="rgba(10,16,40,.7)"/><text x="${it.x}" y="${it.y+2.02}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="1.4" fill="#fff">${esc(it.label)}</text></g>`}
 /* frecce: dritta, ondulata (conduzione), ad arco (lancio lungo) */
 function drArrowPath(it){if(it.kind==="drib")return drWave(it.x1,it.y1,it.x2,it.y2);
@@ -1742,6 +1751,7 @@ function drToolIcon(t,col){const [k,v]=t.split(":");
   if(k==="pia")return `<svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="12" cy="13" rx="8.5" ry="3.6" fill="#e2382c"/><ellipse cx="12" cy="12.6" rx="5.4" ry="2.2" fill="#f26a5f"/></svg>`;
   if(k==="goal")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 18V7h18v11"/><path d="M3 7l3 4h12l3-4M6 11v7M18 11v7M9 11v7M12 11v7M15 11v7" stroke-width=".9"/></svg>`;
   if(k==="txt")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 9.5h8M12 9.5v6" stroke-linecap="round"/></svg>`;
+  if(k==="dummy")return `<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="3.6" r="2" fill="none" stroke="#f5c518" stroke-width="1.3"/><rect x="7.6" y="5.8" width="8.8" height="8.4" rx="1" fill="#f5c518"/><g fill="#000" opacity=".3"><circle cx="9.6" cy="8" r=".5"/><circle cx="12" cy="8" r=".5"/><circle cx="14.4" cy="8" r=".5"/><circle cx="9.6" cy="10.5" r=".5"/><circle cx="12" cy="10.5" r=".5"/><circle cx="14.4" cy="10.5" r=".5"/></g><path d="M8 14.2Q8.4 18 9 21M16 14.2Q15.6 18 15 21M11 14.2V21M13 14.2V21" stroke="#f5c518" stroke-width="1.2" fill="none"/><rect x="8.4" y="20.6" width="7.2" height="1.6" rx=".4" fill="#c99a00"/></svg>`;
   if(k==="line")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.2 2" stroke-linecap="round"><path d="M3 19L21 5"/></svg>`;
   if(k==="rect")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.2 2"><rect x="3.5" y="5.5" width="17" height="13" rx="1"/></svg>`;
   const c=DR_ACOL[v]||"currentColor",dsh=v==="run"?'stroke-dasharray="3 2.4"':"",pth=v==="drib"?"M3 15c2-4 3 4 5 0s3 4 5 0 3 4 4 1":v==="long"?"M3 19Q6 5 18 7":"M3 17L17 7";
