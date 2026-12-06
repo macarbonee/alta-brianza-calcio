@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796580629";
+const APP_V="1796580866";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1614,8 +1614,10 @@ function drHair(H,C,r1,r2,col){const dx=C[0]-H[0],dy=C[1]-H[1],d=Math.hypot(dx,d
   const ux=dx/d,uy=dy/d,a=(d*d+r1*r1-r2*r2)/(2*d),h=Math.sqrt(Math.max(0,r1*r1-a*a)),px=H[0]+ux*a,py=H[1]+uy*a,
     P1=[px-uy*h,py+ux*h],P2=[px+uy*h,py-ux*h],l1=a<0?1:0,l2=(d-a)<0?1:0;
   return `<path d="M${f(P1[0])} ${f(P1[1])}A${r1} ${r1} 0 ${l1} 0 ${f(P2[0])} ${f(P2[1])}A${r2} ${r2} 0 ${l2} 0 ${f(P1[0])} ${f(P1[1])}Z" fill="${col}"/>`}
+/* carnagione e capelli: ogni giocatore ne riceve una quando lo metti, così la squadra non sembra fatta di cloni */
+const DR_LOOKS=[["#eab48f","#3b2717"],["#f3cba8","#b8874d"],["#d9a07a","#1e140d"],["#c08660","#2b1d14"],["#8d5a3b","#141012"],["#f1c7a3","#6b4423"],["#e2ad86","#141012"]];
 function drPerson(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T.c,dark=drShade(shirt,.72),shorts=gk?"#23262f":drShade(shirt,.36),sock=gk?"#23262f":drShade(shirt,.92),
-    skin="#eab48f",skinD="#c98b66",hair="#3b2717",boot="#16171c",glove="#eef1f6",fg=drLight(shirt)?"#2a2100":"#fff";
+    LK=DR_LOOKS[(it.v||0)%DR_LOOKS.length],skin=LK[0],skinD=drShade(skin,.84),hair=LK[1],boot="#16171c",glove="#eef1f6",fg=drLight(shirt)?"#2a2100":"#fff";
   let pose=it.pose||"stand";if(pose==="dive"&&!gk)pose="stand";const P=DR_POSES[pose]||DR_POSES.stand,R=Math.PI/180;
   let a=(it.rot??90)*R;/* in tuffo di profilo si vedrebbe di scorcio: lo giro di 3/4 */if(pose==="dive"&&Math.abs(Math.cos(a))>.85)a+=Math.cos(a)>0?Math.PI/4:-Math.PI/4;
   const fx=Math.cos(a),fz=Math.sin(a),rx=-fz,rz=fx;
@@ -1632,31 +1634,41 @@ function drPerson(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T.c,
   const LR=leg(1,P.L[0]),LL=leg(-1,P.L[1]),AR=arm(1,P.A[0]),AL=arm(-1,P.A[1]);
   const W=p=>{const q=tf(p);return {x:q[0]*rx+q[2]*fx,y:q[1],z:q[0]*rz+q[2]*fz}},S2=w=>[+(w.x).toFixed(3),+(-w.y+w.z*.22).toFixed(3)];
   const parts=[],push=(z,s)=>parts.push([z,s]);
-  const shade=(c,z,z0)=>z<z0-.15?drShade(c,.86):c;
-  const seg=(A,B,col,wd,bias=0)=>{const a2=W(A),b2=W(B),pa=S2(a2),pb=S2(b2);return {z:(a2.z+b2.z)/2+bias,s:`<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round"/>`}};
+  /* luce da in alto a sinistra: ogni pezzo ha il suo lato in ombra e un contorno sottile */
+  const OUT='stroke="rgba(18,16,24,.3)" stroke-width=".04" stroke-linejoin="round"',f3=v=>v.toFixed(3),PT=p=>f3(p[0])+" "+f3(p[1]);
+  const limb=(A,B,r0,rm,r1,col,bias=0,sh=.17)=>{const a2=W(A),b2=W(B),pa=S2(a2),pb=S2(b2),z=(a2.z+b2.z)/2+bias,dx=pb[0]-pa[0],dy=pb[1]-pa[1],L=Math.hypot(dx,dy);
+    if(L<.03){const r=Math.max(r0,r1);return {z,s:`<circle cx="${f3(pa[0])}" cy="${f3(pa[1])}" r="${r}" fill="${col}" ${OUT}/>`}}
+    const ux=dx/L,uy=dy/L,nx=-uy,ny=ux,rq=2*rm-(r0+r1)/2,rad=t=>(1-t)*(1-t)*r0+2*t*(1-t)*rq+t*t*r1,N=8,Lp=[],Rp=[],Sh=[];
+    const sg=(nx*.55+ny*.83)>=0?1:-1;
+    for(let i=0;i<=N;i++){const t=i/N,r=rad(t),cx=pa[0]+dx*t,cy=pa[1]+dy*t;Lp.push([cx+nx*r,cy+ny*r]);Rp.push([cx-nx*r,cy-ny*r]);Sh.push([cx+sg*nx*r*.15,cy+sg*ny*r*.15])}
+    const cap=(c,r,s1)=>{const o=[];for(let k=1;k<6;k++){const th=k*Math.PI/6;o.push([c[0]+s1*r*(nx*Math.cos(th)+ux*Math.sin(th)),c[1]+s1*r*(ny*Math.cos(th)+uy*Math.sin(th))])}return o};
+    const poly=[...Lp,...cap(pb,r1,1),...Rp.slice().reverse(),...cap(pa,r0,-1)],side=sg>0?Lp:Rp;
+    return {z,s:`<path d="M${poly.map(PT).join("L")}Z" fill="${col}" ${OUT}/><path d="M${side.map(PT).join("L")}L${Sh.slice().reverse().map(PT).join("L")}Z" fill="#000" opacity="${sh}"/>`}};
   const trunkZ=W([0,4.5,0]).z;
-  /* gambe: coscia (con i pantaloncini), stinco con calzettone, scarpa */
-  [[LR,1],[LL,-1]].forEach(([L])=>{const zc=W(mix(L.hip,L.an,.5)).z,c=col=>shade(col,zc,trunkZ);
-    const th1=seg(L.hip,mix(L.hip,L.kn,.42),c(shorts),.78,-.01),th2=seg(mix(L.hip,L.kn,.38),L.kn,c(skin),.58,-.01),sh1=seg(L.kn,mix(L.kn,L.an,.32),c(skin),.5,-.01),
-      sh2=seg(mix(L.kn,L.an,.3),L.an,c(sock),.5,-.01),bt=seg(L.heel,L.toe,boot,.4,0);
-    push(Math.min(th1.z,th2.z),th2.s+th1.s);push(sh1.z,sh1.s+sh2.s+`<g opacity=".9">${seg(mix(L.kn,L.an,.3),mix(L.kn,L.an,.36),"#fff",.52).s}</g>`);push(bt.z,bt.s)});
-  /* busto e pantaloncini: involucro dei punti di spalle, petto, vita e bacino */
-  const hull=ps=>{ps=ps.map(p=>S2(W(p))).sort((u,v)=>u[0]-v[0]||u[1]-v[1]);const cr=(o,a2,b2)=>(a2[0]-o[0])*(b2[1]-o[1])-(a2[1]-o[1])*(b2[0]-o[0]);const lo=[],up=[];
+  /* gambe: coscia, calzettone fino al ginocchio, scarpa con suola, pantaloncino sopra */
+  [LR,LL].forEach(L=>{const zc=W(mix(L.hip,L.an,.5)).z;
+    const th=limb(L.hip,L.kn,.31,.29,.2,skin,-.01),so=limb(mix(L.kn,L.an,.1),L.an,.2,.225,.13,sock,-.01),
+      bt=limb(L.heel,L.toe,.15,.15,.11,boot,0,.1),sl=limb(mix(L.heel,L.toe,.25),mix(L.heel,L.toe,.62),.035,.035,.035,"#e9ecf2",0,0),
+      shs=limb(L.hip,mix(L.hip,L.kn,.46),.37,.36,.34,shorts,-.01,.2),band=limb(mix(L.kn,L.an,.1),mix(L.kn,L.an,.16),.205,.205,.205,drShade(sock,.75),0,0);
+    push(zc-.01,th.s+so.s+bt.s+shs.s)});
+  /* busto e pantaloncini: involucro dei punti di spalle, petto, vita e bacino, con il lato in ombra */
+  const hullP=ps=>{ps=ps.map(p=>S2(W(p))).sort((u,v)=>u[0]-v[0]||u[1]-v[1]);const cr=(o,a2,b2)=>(a2[0]-o[0])*(b2[1]-o[1])-(a2[1]-o[1])*(b2[0]-o[0]);const lo=[],up=[];
     for(const p of ps){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(const p of ps.slice().reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
-    return "M"+lo.slice(0,-1).concat(up.slice(0,-1)).map(p=>p.join(" ")).join("L")+"Z"};
-  const ring=(y,hw,hd)=>[[hw,y,hd],[-hw,y,hd],[hw,y,-hd],[-hw,y,-hd],[hw*1.04,y,0],[-hw*1.04,y,0],[0,y,hd*1.05],[0,y,-hd*1.05]];
-  const pelvis=hull([...ring(3.95,.56,.3),...ring(3.22,.6,.32)]),torso=hull([...ring(5.6,.62,.28),...ring(5.35,.8,.32),...ring(4.6,.7,.35),...ring(3.82,.58,.3)]);
-  const tcB=S2(W([0,4.85,0]));
-  let num="";if(false&&it.n){if(fz<-.25&&rx>.3)num=`<text transform="translate(${tcB[0]} ${tcB[1]}) scale(${rx.toFixed(2)} 1)" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="1.35" fill="${fg}">${it.n}</text>`;
-    else if(fz>.3){const cp=S2(W([.3,5.05,.36]));num=`<text transform="translate(${cp[0]} ${cp[1]}) scale(${fz.toFixed(2)} 1)" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size=".6" fill="${fg}">${it.n}</text>`}}
-  const col=S2(W([0,5.62,fz>0?.18:-.1]));
-  push(trunkZ,`<path d="${pelvis}" fill="${shorts}"/><path d="${torso}" fill="${shirt}"/>`+(fz>-.2?`<ellipse cx="${col[0]}" cy="${col[1]}" rx="${(.26*Math.max(.35,Math.abs(fz))).toFixed(2)}" ry=".12" fill="${dark}"/>`:"")+num);
-  /* braccia: manica corta (lunga per il portiere), avambraccio, mano o guanto */
-  [AR,AL].forEach(A=>{const zc=W(A.e).z,c=cl=>shade(cl,zc,trunkZ);
-    const u1=seg(A.s0,mix(A.s0,A.e,gk?1:.5),c(shirt),.46,.03),u2=gk?{s:""}:seg(mix(A.s0,A.e,.45),A.e,c(skin),.36,.03),fa=seg(A.e,A.w,c(gk?shirt:skin),gk?.4:.32,.03),hw=W(A.h),hp=S2(hw);
-    push(Math.min(u1.z,fa.z+.001),u1.s+u2.s+fa.s+`<circle cx="${hp[0]}" cy="${hp[1]}" r="${gk?.27:.19}" fill="${gk?glove:c(skin)}" ${gk?'stroke="#9aa3b5" stroke-width=".05"':""}/>`)});
-  /* collo e testa: capelli ritagliati sulla testa, occhi, orecchie e naso solo dove si vedono */
-  const hc=W([0,6.42,.04]),hp=S2(hc),nk1=S2(W([0,5.55,0])),nk2=S2(W([0,6.05,0]));
+    return lo.slice(0,-1).concat(up.slice(0,-1))};
+  const clipX=(poly,x0)=>{const o=[];for(let i=0;i<poly.length;i++){const a2=poly[i],b2=poly[(i+1)%poly.length],ia=a2[0]>=x0,ib=b2[0]>=x0;if(ia)o.push(a2);if(ia!==ib){const t=(x0-a2[0])/(b2[0]-a2[0]);o.push([x0,a2[1]+(b2[1]-a2[1])*t])}}return o};
+  const shaded=(poly,col,k=.16)=>{const xs=poly.map(p=>p[0]),mn=Math.min(...xs),mx=Math.max(...xs),sh=clipX(poly,mn+(mx-mn)*.62);
+    return `<path d="M${poly.map(PT).join("L")}Z" fill="${col}" ${OUT}/>${sh.length>2?`<path d="M${sh.map(PT).join("L")}Z" fill="#000" opacity="${k}"/>`:""}`};
+  const ring=(y,hw,hd)=>{const o=[];for(let k=0;k<12;k++){const t=k/12*Math.PI*2;o.push([Math.cos(t)*hw,y,Math.sin(t)*hd])}return o};
+  const pelvis=hullP([...ring(3.98,.57,.3),...ring(3.3,.62,.33)]),torso=hullP([...ring(5.62,.5,.24),...ring(5.42,.8,.3),...ring(5.0,.76,.36),...ring(4.4,.64,.33),...ring(3.86,.6,.31)]);
+  const nkF=S2(W([0,5.66,.16])),nkL=S2(W([-.2,5.68,.1])),nkR=S2(W([.2,5.68,.1])),nkB=S2(W([0,5.45,.24]));
+  push(trunkZ,shaded(pelvis,shorts,.2)+shaded(torso,shirt)+(fz>-.15?`<path d="M${PT(nkL)}L${PT(nkB)}L${PT(nkR)}" fill="none" stroke="${dark}" stroke-width=".09" stroke-linejoin="round"/><path d="M${PT(nkL)}L${PT(nkB)}L${PT(nkR)}Q${PT(nkF)} ${PT(nkL)}Z" fill="${skinD}"/>`:""));
+  /* braccia: spalla e manica, braccio, avambraccio, mano (guanto e maniche lunghe per il portiere) */
+  [AR,AL].forEach(A=>{const zc=W(A.e).z;
+    const up=limb(A.s0,A.e,.19,.18,.14,gk?shirt:skin,.03),sl=limb(A.s0,mix(A.s0,A.e,gk?1:.52),.25,.23,.2,shirt,.03,.2),fa=limb(A.e,A.w,gk?.17:.14,gk?.17:.15,gk?.15:.1,gk?shirt:skin,.03),
+      hd=limb(A.w,A.h,gk?.2:.11,gk?.22:.12,gk?.2:.1,gk?glove:skin,.03,.1);
+    push(zc+.03,up.s+sl.s+fa.s+hd.s)});
+  /* collo e testa: ombra sul lato destro, viso solo dove si vede, capelli come calotta */
+  const hc=W([0,6.42,.04]),hp=S2(hc),neck=limb([0,5.5,0],[0,6.05,0],.17,.16,.16,skinD,0,.12);
   const loc=(x,y,z)=>{const q=W([x,6.42+y,.04+z]);return {p:S2(q),z:q.z-hc.z}};
   /* capelli: calotta sulla sfera della testa (sopra e dietro), proiettata come il resto del corpo; la parte che finisce dietro va sul bordo */
   const hairPath=(()=>{const HC=[0,6.42,.04],R2=.53,h=[0,.848,-.53],u1=[1,0,0],u2=[0,-.53,-.848],ca=Math.cos(76*Math.PI/180),sa=Math.sin(76*Math.PI/180),
@@ -1673,11 +1685,13 @@ function drPerson(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T.c,
     for(let k=1;k<16;k++){const ps=aE+dir*span*k/16;arc.push([c0[0]+Math.cos(ps)*R2,c0[1]+Math.sin(ps)*R2])}
     return `<path d="M${run.concat(arc).map(P).join("L")}Z" fill="${hair}"/>`})();
   let face="";
-  [[.17],[-.17]].forEach(([ex])=>{const e=loc(ex,.04,.44);if(e.z>.06)face+=`<ellipse cx="${e.p[0]}" cy="${e.p[1]}" rx=".055" ry=".07" fill="#2a1b12"/>`});
-  [[.5],[-.5]].forEach(([ex])=>{const e=loc(ex,-.02,-.02);if(e.z>.12)face+=`<ellipse cx="${e.p[0]}" cy="${e.p[1]}" rx=".09" ry=".14" fill="${skinD}"/>`});
-  const no=loc(0,-.1,.5);if(no.z>.1)face+=`<circle cx="${no.p[0]}" cy="${no.p[1]}" r=".06" fill="${skinD}"/>`;
-  const mo=loc(0,-.24,.44);if(mo.z>.25)face+=`<path d="M${(mo.p[0]-.1).toFixed(2)} ${mo.p[1]}q.1 .06 .2 0" fill="none" stroke="#a5604a" stroke-width=".05"/>`;
-  push(Math.max(trunkZ,hc.z)+.2,`<line x1="${nk1[0]}" y1="${nk1[1]}" x2="${nk2[0]}" y2="${nk2[1]}" stroke="${skinD}" stroke-width=".34" stroke-linecap="round"/><circle cx="${hp[0]}" cy="${hp[1]}" r=".5" fill="${skin}"/>${face}${hairPath}`);
+  [[.17],[-.17]].forEach(([ex])=>{const e=loc(ex,.04,.44),b=loc(ex*1.05,.17,.43);if(e.z>.06){face+=`<ellipse cx="${f3(e.p[0])}" cy="${f3(e.p[1])}" rx=".06" ry=".055" fill="#fff"/><circle cx="${f3(e.p[0])}" cy="${f3(e.p[1])}" r=".04" fill="#2a1b12"/>`;
+    face+=`<path d="M${f3(b.p[0]-.08)} ${f3(b.p[1]+.01)}q.08 -.04 .16 0" fill="none" stroke="${hair}" stroke-width=".045" stroke-linecap="round"/>`}});
+  [[.5],[-.5]].forEach(([ex])=>{const e=loc(ex,-.02,-.02);if(e.z>.12)face+=`<ellipse cx="${f3(e.p[0])}" cy="${f3(e.p[1])}" rx=".085" ry=".13" fill="${skinD}" ${OUT}/>`});
+  const no=loc(0,-.08,.5),nb=loc(0,-.12,.47);if(no.z>.1)face+=`<path d="M${f3(no.p[0])} ${f3(no.p[1]-.08)}L${f3(nb.p[0]+(no.p[0]-hp[0])*.4)} ${f3(nb.p[1])}" stroke="${skinD}" stroke-width=".05" stroke-linecap="round"/>`;
+  const mo=loc(0,-.25,.43);if(mo.z>.25)face+=`<path d="M${f3(mo.p[0]-.09)} ${f3(mo.p[1])}q.09 .05 .18 0" fill="none" stroke="#9c5a45" stroke-width=".045" stroke-linecap="round"/>`;
+  const shadeHead=`<g opacity=".14">${drHair(hp,[hp[0]+.3,hp[1]+.22],.5,.5,"#000")}</g>`;
+  push(Math.max(trunkZ,hc.z)+.2,neck.s+`<circle cx="${f3(hp[0])}" cy="${f3(hp[1])}" r=".5" fill="${skin}" ${OUT}/>${shadeHead}${face}${hairPath.replace('/>',' stroke="rgba(0,0,0,.35)" stroke-width=".04"/>')}`);
   /* palla del giocatore in conduzione: fa parte della figura */
   if(pose==="drib"){const bw=W([.22,.5,2.15]),bp=S2({...bw,y:.5}),gp=S2({...bw,y:0}),f=v=>v.toFixed(2);
     push(bw.z,`<ellipse cx="${gp[0]}" cy="${gp[1]}" rx=".6" ry=".2" fill="#000" opacity=".25"/><circle cx="${bp[0]}" cy="${bp[1]}" r=".5" fill="#fff" stroke="#8d93a3" stroke-width=".06"/><path d="M${f(bp[0]-.14)} ${f(bp[1]-.17)}l.28 0l.09 .24-.23 .17-.23-.17z" fill="#1c1c22"/><path d="M${f(bp[0]-.46)} ${f(bp[1]-.12)}l.2 .06M${f(bp[0]+.46)} ${f(bp[1]-.12)}l-.2 .06M${f(bp[0]-.2)} ${f(bp[1]+.44)}l.08-.18M${f(bp[0]+.2)} ${f(bp[1]+.44)}l-.08-.18" stroke="#1c1c22" stroke-width=".09"/>`)}
@@ -1906,7 +1920,7 @@ function openDrill(ref){
       if(dt){const k=tool.startsWith("a:")?{t:"a",kind:tool.slice(2)}:{t:tool==="line"?"l":"r"};preview={...k,x1:P.x,y1:P.y,x2:P.x,y2:P.y};drag={mode:"draw"};capture();return}
       if(tool==="move"){if(sel!=null){sel=null;items()}return}
       /* posa un elemento */
-      snap();const it=tool.startsWith("p:")?{t:"p",team:tool.slice(2),x:P.x,y:P.y,rot:90}:tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:90}:tool==="txt"?{t:"txt",x:P.x,y:P.y,text:""}:{t:tool,x:P.x,y:P.y};
+      snap();const it=tool.startsWith("p:")?{t:"p",team:tool.slice(2),x:P.x,y:P.y,rot:90,v:Math.floor(Math.random()*DR_LOOKS.length)}:tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:90}:tool==="txt"?{t:"txt",x:P.x,y:P.y,text:""}:{t:tool,x:P.x,y:P.y};
       D().draw.items.push(it);sel=D().draw.items.length-1;items();popEl(ov.querySelector(`.dr-items [data-i="${sel}"]`));commit();if(it.t==="txt")editText(sel,true)};
     isv.onpointermove=ev=>{if(!drag)return;const P=pt(ev),its=D().draw.items;
       if(drag.mode==="maybe"){if(Math.hypot(P.x-drag.sx,P.y-drag.sy)>1.6){const k=tool.startsWith("a:")?{t:"a",kind:tool.slice(2)}:{t:tool==="line"?"l":"r"};preview={...k,x1:drag.sx,y1:drag.sy,x2:P.x,y2:P.y};drag={mode:"draw"};schedule()}return}
