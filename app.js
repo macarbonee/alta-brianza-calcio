@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796578095";
+const APP_V="1796578277";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1967,16 +1967,14 @@ async function drillCanvases(o){
   const newPage=first=>{const cv=document.createElement("canvas");cv.width=W;cv.height=H;g=cv.getContext("2d");pages.push(cv);g.fillStyle="#fff";g.fillRect(0,0,W,H);
     if(first){const hh=M(46),gr=g.createLinearGradient(0,0,W,hh);gr.addColorStop(0,"#2f55e4");gr.addColorStop(.55,"#1a2f8f");gr.addColorStop(1,NAVY);g.fillStyle=gr;g.fillRect(0,0,W,hh);
       g.save();g.globalAlpha=.09;g.fillStyle="#fff";for(let i=0;i<7;i++){g.beginPath();g.moveTo(M(112+i*16),0);g.lineTo(M(142+i*16),0);g.lineTo(M(102+i*16),hh);g.lineTo(M(72+i*16),hh);g.closePath();g.fill()}g.restore();
-      const gb=g.createLinearGradient(0,0,W,0);gb.addColorStop(0,"#f1b544");gb.addColorStop(.5,"#ff7a59");gb.addColorStop(1,"#e8457c");g.fillStyle=gb;g.fillRect(0,hh,W,M(1.6));
+      const gb=g.createLinearGradient(0,0,W,0);gb.addColorStop(0,"#c9a46a");gb.addColorStop(.5,"#f1d39c");gb.addColorStop(1,"#c9a46a");g.fillStyle=gb;g.fillRect(0,hh,W,M(1.6));
       const lw=logo?M(20)*logo.width/logo.height:0;if(logo)g.drawImage(logo,M(14),M(11),lw,M(20));const tx=M(14)+lw+M(5);
       txt(`${(S.team||"").toUpperCase()} · ${(S.categoria||"").toUpperCase()}`,tx,M(16.5),F(700,8),"#f6d28f",{ls:M(.55)});
       txt((o.head||o.title).toUpperCase(),tx,M(28),F(700,23,"d"),"#fff",{ls:M(.3)});
       if(o.sub)txt(o.sub,tx,M(36.5),F(500,9),"#e3e8ff");
-      if(o.mins){/* tempo totale: bollino arancio a destra */const cx=M(183),cy=M(23),r=M(12);const gg=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r);gg.addColorStop(0,"#ffb347");gg.addColorStop(1,"#ff6a3d");g.fillStyle=gg;g.beginPath();g.arc(cx,cy,r,0,7);g.fill();
-        txt(String(o.mins),cx,cy+M(2.2),F(700,19,"d"),"#fff",{al:"center"});txt("MINUTI",cx,cy+M(6.8),F(800,5.5),"#fff",{al:"center",ls:M(.3)})}
-      else{txt("STAGIONE",M(196),M(17),F(700,7.5),"#f6d28f",{al:"right",ls:M(.6)});txt(S.stagione||"",M(196),M(27),F(700,17,"d"),"#fff",{al:"right"})}
+      txt("STAGIONE",M(196),M(17),F(700,7.5),"#f6d28f",{al:"right",ls:M(.6)});txt(S.stagione||"",M(196),M(27),F(700,17,"d"),"#fff",{al:"right"});
       y=M(55)}
-    else{g.fillStyle=NAVY;g.fillRect(0,0,W,M(13));const gb=g.createLinearGradient(0,0,W,0);gb.addColorStop(0,"#f1b544");gb.addColorStop(.5,"#ff7a59");gb.addColorStop(1,"#e8457c");g.fillStyle=gb;g.fillRect(0,M(13),W,M(.9));
+    else{g.fillStyle=NAVY;g.fillRect(0,0,W,M(13));const gb=g.createLinearGradient(0,0,W,0);gb.addColorStop(0,"#c9a46a");gb.addColorStop(.5,"#f1d39c");gb.addColorStop(1,"#c9a46a");g.fillStyle=gb;g.fillRect(0,M(13),W,M(.9));
       txt(`${(o.head||o.title).toUpperCase()}${o.sub?" · "+o.sub.toUpperCase():""}`,M(14),M(8.6),F(700,7.5),"#fff",{ls:M(.4)});txt(S.stagione||"",M(196),M(8.6),F(700,8),"#f6d28f",{al:"right"});y=M(24)}};
   const need=h=>{if(y+h>H-M(16))newPage(false)};
   const title=(t,sub,col=BLUE)=>{need(M(14));g.fillStyle=col;rr(M(14),y-M(4.6),M(1.6),M(6.4),M(.8));g.fill();txt(t.toUpperCase(),M(18.5),y+M(.8),F(800,10.5),INK,{ls:M(.25)});if(sub)txt(sub,M(196),y+M(.8),F(600,7.5),MUTE,{al:"right"});y+=M(7.5)};
@@ -1994,8 +1992,10 @@ async function drillCanvases(o){
       if(legImgs[i])g.drawImage(legImgs[i],x,yy-M(3.9),M(4.6),M(4.6));txt(l,x+M(5.4),yy,F(500,6.8),MUTE);x+=w});y=yy+M(7)};
   newPage(true);
   /* tema: nastro colorato subito sotto l'intestazione */
-  if(o.tema){const L=wrap(o.tema,F(700,11),M(150)),h=M(9)+L.length*M(5.2);const gt=g.createLinearGradient(M(14),0,M(196),0);gt.addColorStop(0,"#fff3dc");gt.addColorStop(1,"#ffe1ea");rr(M(14),y-M(3),M(182),h,M(3));g.fillStyle=gt;g.fill();
-    g.fillStyle="#ff7a59";rr(M(14),y-M(3),M(1.6),h,M(.8));g.fill();txt("TEMA",M(19),y+M(2.6),F(800,7),"#e0603d",{ls:M(.4)});L.forEach((l,j)=>txt(l,M(34),y+M(2.9)+j*M(5.2),F(700,11),INK));y+=h+M(4)}
+  /* tema e, sotto, tempo totale: un unico riquadro azzurro, solo le righe compilate */
+  {const rows=[];if(o.tema)rows.push(["TEMA",wrap(o.tema,F(700,11),M(150))]);if(o.mins)rows.push(["TEMPO",[o.mins+" minuti"]]);
+    if(rows.length){const h=M(4)+rows.reduce((a2,r)=>a2+r[1].length*M(5.2)+M(2.4),0);const gt=g.createLinearGradient(M(14),0,M(196),0);gt.addColorStop(0,"#eaf0ff");gt.addColorStop(1,"#f4f6fc");rr(M(14),y-M(3),M(182),h,M(3));g.fillStyle=gt;g.fill();
+      g.fillStyle=BLUE;rr(M(14),y-M(3),M(1.6),h,M(.8));g.fill();let yy=y+M(2.9);rows.forEach(([k,L])=>{txt(k,M(19),yy-M(.3),F(800,7),BLUE,{ls:M(.4)});L.forEach((l,j)=>txt(l,M(36),yy+j*M(5.2),F(700,11),INK));yy+=L.length*M(5.2)+M(2.4)});y+=h+M(4)}}
   /* programma: barra colorata con la durata di ogni esercizio, poi l'elenco su due colonne */
   if(o.plan&&o.list.length){title("Programma",`${o.list.length} eserciz${o.list.length===1?"io":"i"}${drMins(o.list)?" · "+drMins(o.list)+" minuti":""}`);
     const tot=o.list.reduce((a,d)=>a+(+d.dur||0),0),allD=o.list.every(d=>+d.dur>0);let x=M(14);
@@ -2024,8 +2024,8 @@ async function drillCanvases(o){
     if(!blocks.length)txt("Nessuna descrizione",tx0,by+M(4),F(500,8.5),MUTE);
     y+=headH+bodyH+M(5)});
   /* partitella: sempre in fondo, con le due formazioni affiancate e il tema */
-  if(o.pt){const pw=M(78),ph=pw*1.5;need(M(16)+ph+M(16));title("Partitella",o.ptTema?"":"","#e0603d");
-    if(o.ptTema){const L=wrap(o.ptTema,F(700,9.5),M(160));const h=M(6)+L.length*M(4.8);rr(M(14),y-M(1),M(182),h,M(2.5));g.fillStyle="#fff1ea";g.fill();txt("TEMA",M(18),y+M(3.4),F(800,6.8),"#e0603d",{ls:M(.4)});L.forEach((l,j)=>txt(l,M(31),y+M(3.6)+j*M(4.8),F(700,9.5),INK));y+=h+M(4)}
+  if(o.pt){const pw=M(78),ph=pw*1.5;need(M(16)+ph+M(16));title("Partitella","");
+    if(o.ptTema){const L=wrap(o.ptTema,F(700,9.5),M(160));const h=M(6)+L.length*M(4.8);rr(M(14),y-M(1),M(182),h,M(2.5));g.fillStyle="#eef2ff";g.fill();txt("TEMA",M(18),y+M(3.4),F(800,6.8),BLUE,{ls:M(.4)});L.forEach((l,j)=>txt(l,M(31),y+M(3.6)+j*M(4.8),F(700,9.5),INK));y+=h+M(4)}
     need(ph+M(14));o.pt.forEach((T,t)=>{const x0=M(14)+t*M(104)+M(4),y0=y+M(8),tc=t?"#e0453a":"#2f6fe0";
       g.fillStyle=tc;g.beginPath();g.arc(x0+M(2),y+M(2.2),M(1.8),0,7);g.fill();txt(T.name,x0+M(6),y+M(3.6),F(800,10),INK);txt(`${T.pl.filter(Boolean).length} giocatori · ${T.mod}`,x0+pw,y+M(3.6),F(600,7.5),MUTE,{al:"right"});
       const pg=g.createLinearGradient(0,y0,0,y0+ph);pg.addColorStop(0,"#3f9b48");pg.addColorStop(1,"#2d7c37");rr(x0,y0,pw,ph,M(3));g.fillStyle=pg;g.fill();
