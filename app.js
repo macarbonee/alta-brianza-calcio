@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796579055";
+const APP_V="1796579262";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2014,17 +2014,17 @@ async function drillCanvases(o){
   newPage(true);
   /* tema: nastro colorato subito sotto l'intestazione */
   /* tema e tempo totale con lo stesso stile delle altre sezioni */
-  if(o.tema){title("Tema");wrap(o.tema,F(600,10.5),M(180)).forEach(l=>{txt(l,M(14),y+M(1.2),F(600,10.5),INK);y+=M(5.4)});y+=M(5)}
-  if(o.mins){title("Tempo totale");txt(o.mins+" minuti",M(14),y+M(1.2),F(600,10.5),INK);y+=M(10.4)}
+  if(o.tema){title("Tema");wrap(o.tema,F(500,10.5),M(180)).forEach(l=>{txt(l,M(14),y+M(1.2),F(500,10.5),INK);y+=M(5.4)});y+=M(5)}
+  if(o.mins){title("Tempo totale");txt(o.mins+" minuti",M(14),y+M(1.2),F(500,10.5),INK);y+=M(10.4)}
   /* programma: barra colorata con la durata di ogni esercizio, poi l'elenco su due colonne */
   if(o.plan&&o.list.length){title("Programma",`${o.list.length} eserciz${o.list.length===1?"io":"i"}`);
     y+=M(2.5);
     const half=Math.ceil(o.list.length/2);o.list.forEach((d,i)=>{const c=i<half||o.list.length<4?0:1,r=o.list.length<4?i:i<half?i:i-half,cx=M(14)+c*M(93),yy=y+r*M(6.2),cw=o.list.length<4?M(182):M(89);
       g.fillStyle=PAL[i%PAL.length];g.beginPath();g.arc(cx+M(2.4),yy-M(1.3),M(2.4),0,7);g.fill();txt(String(i+1),cx+M(2.4),yy-M(.1),F(800,7),"#fff",{al:"center"});
-      let t=d.title||"Esercizio senza nome";g.font=F(600,9);while(g.measureText(t).width>cw-M(22)&&t.length>4)t=t.slice(0,-2)+"…";txt(t,cx+M(7),yy,F(600,9),INK);if(d.dur)txt(d.dur+" min",cx+cw,yy,F(700,8.5),MUTE,{al:"right"})});
+      let t=d.title||"Esercizio senza nome";g.font=F(500,9);while(g.measureText(t).width>cw-M(22)&&t.length>4)t=t.slice(0,-2)+"…";txt(t,cx+M(7),yy,F(500,9),INK);if(d.dur)txt(d.dur+" min",cx+cw,yy,F(500,8.5),MUTE,{al:"right"})});
     y+=(o.list.length<4?o.list.length:half)*M(6.2)+M(5)}
   /* presenze: nomi a chip verdi, assenti a chip rossi */
-  if(o.att&&o.att.tot){title("Presenze",`${o.att.pres.length} su ${o.att.tot}`,"#1f9d6b");let x=M(14),yy=y+M(1.5);const font=F(600,7.5);
+  if(o.att&&o.att.tot){title("Presenze",`${o.att.pres.length} su ${o.att.tot}`,"#1f9d6b");let x=M(14),yy=y+M(1.5);const font=F(500,7.5);
     const put=(n,fg,bg)=>{g.font=font;const w=g.measureText(n).width+M(5);if(x+w>M(196)){x=M(14);yy+=M(6.4)}chip(n,x,yy,font,fg,bg);x+=w+M(1.6)};
     o.att.pres.forEach(n=>put(n,"#14724d","#e3f6ec"));o.att.abs.forEach(n=>put(n,"#b42318","#fde7e5"));y=yy+M(9)}
   /* esercizi: card colorata con disegno piccolo a sinistra e testi a destra */
