@@ -2150,3 +2150,16 @@ button.skd{touch-action:manipulation}
 .dr-tin{width:92px;border:0;background:transparent;text-align:center;font:800 14px var(--f-ui);color:var(--ink);padding:0;outline:none;-webkit-appearance:none}
 .dr-tin:focus{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px}
 .dr-row .rp-n b:has(.dr-tin){min-width:0}
+/* scelta del tipo di esercizio */
+.dr-choose{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 4px}
+.dr-ch{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 12px;border-radius:18px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-align:center;font:inherit;transition:transform .18s,border-color .2s,box-shadow .2s}
+.dr-ch:active{transform:scale(.96)}
+.dr-ch:hover{border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.dr-ch b{font:800 16px var(--f-ui)}
+.dr-ch small{font:500 12.5px var(--f-ui);color:var(--muted);line-height:1.35}
+.dr-ch svg{color:var(--accent)}
+.dr-nodraw{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dr-nodraw p{margin:0;font:600 14px var(--f-ui);color:var(--muted)}
+.dr-nodraw .btn{width:auto;margin:0}
+.dr-thumb.nd{display:grid;place-items:center;background:var(--chip);color:var(--muted)}
+@media (max-width:380px){.dr-choose{grid-template-columns:1fr}}

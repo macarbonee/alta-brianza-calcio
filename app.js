@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796582858";
+const APP_V="1796585310";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -811,7 +811,7 @@ let rpEdit=false, rpSel=null, rpTap=0;
 function openRep(id,fromEl,onClose){
   const e=S.events.find(x=>x.id===id);if(!e)return;
   /* i vecchi blocchi scritti diventano esercizi della scheda (senza disegno) */
-  if(canEdit&&!FAM&&(e.rep||[]).some(x=>x&&(x.t||x.d))){e.plan=e.plan||[];(e.rep||[]).forEach(x=>{if(x&&(x.t||x.d)){const n=drNew();n.title=x.t||"";n.desc=x.d||"";e.plan.push(n)}});delete e.rep;dirty=true;autosave()}
+  if(canEdit&&!FAM&&(e.rep||[]).some(x=>x&&(x.t||x.d))){e.plan=e.plan||[];(e.rep||[]).forEach(x=>{if(x&&(x.t||x.d)){const n=drNew(true);n.title=x.t||"";n.desc=x.d||"";e.plan.push(n)}});delete e.rep;dirty=true;autosave()}
   rpEdit=false;rpSel=null;
   const red=reducedM()||!document.body.animate,E="cubic-bezier(.22,1,.36,1)";
   const old=$("#rpOpen");if(old)old.remove();
@@ -888,7 +888,7 @@ function openRep(id,fromEl,onClose){
     const openEx=i=>{const idd=((e.plan||[])[i]||{}).id;if(!idd)return;openDrill({kind:"plan",ev:e,get:()=>(e.plan||[]).find(x=>x.id===idd),remove:()=>{e.plan=(e.plan||[]).filter(x=>x.id!==idd);if(!e.plan.length)delete e.plan},back:redraw})};
     if(canEdit&&!FAM){bindDrSwipe(ov.querySelector(".rp-plan"),openEx,openEx,i=>{e.plan.splice(i,1);if(!e.plan.length)delete e.plan;dirty=true;autosave();redraw()});
       ov.querySelectorAll(".rp-plan [data-up],.rp-plan [data-dn]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;[e.plan[i],e.plan[j]]=[e.plan[j],e.plan[i]];dirty=true;autosave();redraw()});
-      const nb=q("#rpNew");if(nb)nb.onclick=()=>{e.plan=e.plan||[];e.plan.push(drNew());dirty=true;autosave();redraw();openEx(e.plan.length-1)};
+      const nb=q("#rpNew");if(nb)nb.onclick=()=>drChoose(nd=>{e.plan=e.plan||[];e.plan.push(drNew(nd));dirty=true;autosave();redraw();openEx(e.plan.length-1)});
       const ab=q("#rpArch");if(ab)ab.onclick=()=>openDrills(id,redraw);
       const pb=q("#rpPdf");if(pb)pb.onclick=()=>openDrillPdf(trainPdfOpts(e),pb);
       const th=q("#rpTh");if(th){th.oninput=()=>{const v=th.value.trim();if(v)e.tth=v;else delete e.tth;dirty=true;autosave()};th.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();th.blur()}}}
@@ -1576,7 +1576,12 @@ const DR_OBJ=[["ball","Palla"],["cone","Cono"],["cin","Cinesino"],["pal","Palett
 const DR_NAMES={ball:"Palla",cone:"Cono",cin:"Cinesino",pal:"Paletto",pia:"Piattino",goal:"Porta",dummy:"Sagoma",l:"Linea di confine",r:"Riquadro di confine",pass:"Passaggio",run:"Corsa",drib:"Conduzione",long:"Lancio lungo",shot:"Tiro"};
 const DR_ROT=new Set(["p","goal","dummy"]);
 let drUid=0;const drId=()=>"d"+Date.now().toString(36)+(drUid++).toString(36);
-function drNew(){return {id:drId(),title:"",dur:"",desc:"",obj:"",vars:"",draw:{field:"full",items:[]}}}
+/* nuovo esercizio: con il disegno del campo oppure solo con i testi */
+function drChoose(cb){sheet(`<h3>Nuovo esercizio</h3><div class="dr-choose"><button type="button" class="dr-ch" data-ch="1"><svg viewBox="0 0 48 32" width="64" height="43"><rect x="1" y="1" width="46" height="30" rx="4" fill="#2f8139"/><path d="M24 1v30M1 10h7v12H1M47 10h-7v12h7" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="24" cy="16" r="5" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M12 22l9-7" stroke="#46c8ff" stroke-width="1.8"/><circle cx="12" cy="22" r="2" fill="#2a4fd0"/><circle cx="33" cy="12" r="2" fill="#e0453a"/></svg><b>Con disegno</b><small>Campo, giocatori, materiale e frecce, più i testi</small></button>
+  <button type="button" class="dr-ch" data-ch="0"><svg viewBox="0 0 48 32" width="64" height="43"><rect x="6" y="1" width="36" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 9h22M13 15h22M13 21h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><b>Senza disegno</b><small>Solo descrizione, obiettivi, varianti, gruppi e serie</small></button></div>
+  <div class="sheet-actions"><span></span><button class="btn" id="dr_chx">Annulla</button></div>`,bg=>{bg.style.zIndex=70;bg.querySelector("#dr_chx").onclick=closeSheet;
+  bg.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>{closeSheet();setTimeout(()=>cb(b.dataset.ch==="0"),220)})})}
+function drNew(nodraw){const d={id:drId(),title:"",dur:"",desc:"",obj:"",vars:"",draw:{field:"full",items:[]}};if(nodraw)d.nodraw=1;return d}
 function drMins(list){return list.reduce((a,d)=>a+(+d.dur||0),0)}
 function drTeams(dw){return (dw&&dw.teams)||DR_DEF_TEAMS}
 function drTeam(dw,id){return drTeams(dw).find(t=>t.id===id)||DR_DEF_TEAMS.find(t=>t.id===id)||{id,name:"Squadra",c:"#2a4fd0"}}
@@ -1836,14 +1841,14 @@ function openDrill(ref){
     <div class="evo-in drx-in" role="dialog" aria-modal="true" aria-label="Esercizio">
       <div class="dr-top"><small>${ref.kind==="arch"?"Archivio esercizi":"Esercizio dell'allenamento"}</small>
         <input class="dr-title" id="dr_title" value="${esc(d.title||"")}" placeholder="Nome dell'esercizio" enterkeyhint="done"></div>
-      <div class="card dr-card">
+      ${d.nodraw?`<div class="card sk-sec dr-nodraw"><p>Esercizio senza disegno.</p><button type="button" class="btn" id="dr_adddraw">+ Aggiungi un disegno</button></div>`:`<div class="card dr-card">
         <div class="dr-fields">${DR_FIELDS.map(([k,l])=>`<button type="button" class="dr-fld ${d.draw.field===k?"on":""}" data-drf="${k}">${l}</button>`).join("")}</div>
         <div class="dr-board"><svg class="dr-field" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${drFieldSVG(d.draw.field,"edf")}</svg><svg class="dr-items" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid meet">${drItemsInner(d.draw,{sel,uid:"ed"})}</svg></div>
         <div class="dr-selbar">${selBar()}</div>
         <div class="dr-tools"></div>
         ${teamsUI()}
         <p class="sk-hint">Con <b>Sposta</b> tocchi un oggetto per selezionarlo e trascinarlo, e scorri la pagina col dito sul campo. Scegli un elemento e tocca il campo per metterlo; per frecce, linee e riquadri trascina. Tocca il nome sopra l'oggetto per rinominarlo; con la maniglia gialla lo giri.</p>
-      </div>
+      </div>`}
       <div class="card sk-sec dr-grp"><h3 class="sk-h">Gruppi</h3><div id="dr_grp"></div></div>
       <div class="card sk-sec dr-grp"><h3 class="sk-h">Serie</h3><div id="dr_ser"></div></div>
       <div class="card sk-sec"><label class="sk-r"><span>Durata (minuti)</span><input type="number" min="0" inputmode="numeric" id="dr_dur" value="${esc(d.dur||"")}" placeholder="—"></label></div>
@@ -1899,7 +1904,8 @@ function openDrill(ref){
           if(sec==null){inp.value=k==="t"?drTime(v[i].t):(v[i].r?drTime(v[i].r):"");return}if(k==="t")v[i].t=Math.max(5,Math.min(3600,sec));else{if(sec>0)v[i].r=Math.min(3600,sec);else delete v[i].r}save(v)};
         inp.onchange=apply;inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();inp.blur()}};inp.onfocus=()=>inp.select()});
       w.querySelectorAll("[data-sd]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x}));v.splice(+b.dataset.sd,1);if(v.length)delete v[v.length-1].r;save(v)})};serUI();
-    ov.querySelector(".dr-selbar").onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,its=D().draw.items;
+    const adb=ov.querySelector("#dr_adddraw");if(adb)adb.onclick=()=>{delete D().nodraw;commit();const st=ov.scrollTop;draw();ov.scrollTop=st};
+    const sbEl=ov.querySelector(".dr-selbar");if(sbEl)sbEl.onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,its=D().draw.items;
       if(a.startsWith("cinT:")){drCin=a.slice(5);toolsUI();items();return}
       if(a==="undo"){if(!undo.length)return;D().draw=JSON.parse(undo.pop());sel=null;field();ov.querySelector(".dr-teams").outerHTML=teamsUI();bindTeams();toolsUI()}
       else if(a==="clear"){if(!b.dataset.c){b.dataset.c=1;b.textContent="Tocca di nuovo per svuotare";return}snap();D().draw.items=[];sel=null}
@@ -1916,7 +1922,7 @@ function openDrill(ref){
         else if(a==="num"){const n=+it.n||0;if(n>=11)delete it.n;else it.n=n?n+1:nextNum(it.team)}
         if(it.s===1)delete it.s}
       items();commit()};
-    const bd=ov.querySelector(".dr-board"),isv=ov.querySelector(".dr-items");
+    const bd=ov.querySelector(".dr-board"),isv=ov.querySelector(".dr-items");if(isv){
     /* sul campo vuoto il dito scorre la pagina; su un oggetto, o mentre disegni, no */
     isv.addEventListener("touchstart",ev=>{if(isDraw()||(tool&&tool!=="move")||ev.target.closest("[data-i],[data-rot],[data-h],[data-lab]"))ev.preventDefault()},{passive:false});void bd;
     isv.onpointerdown=ev=>{const P=pt(ev),lb=ev.target.closest("[data-lab]"),h=ev.target.closest("[data-h]"),r=ev.target.closest("[data-rot]"),g2=ev.target.closest("[data-i]");
@@ -1956,7 +1962,7 @@ function openDrill(ref){
         else items();return}
       if(m==="move"&&!drag.moved)undo.pop();else commit();
       drag=null;items()};
-    isv.onpointerup=up;isv.onpointercancel=()=>{if(drag&&drag.mode==="move"&&drag.moved){up();return}if(drag&&drag.mode==="move"){undo.pop()}drag=null;preview=null;items()};
+    isv.onpointerup=up;isv.onpointercancel=()=>{if(drag&&drag.mode==="move"&&drag.moved){up();return}if(drag&&drag.mode==="move"){undo.pop()}drag=null;preview=null;items()};}
     const ab=ov.querySelector("#dr_arch");if(ab)ab.onclick=()=>{S.drills=S.drills||[];const copy=JSON.parse(JSON.stringify(d));delete copy.src;
       const ex=d.src&&S.drills.find(x=>x.id===d.src);if(ex){Object.assign(ex,copy,{id:ex.id});toast("Esercizio aggiornato nell'archivio")}else{copy.id=drId();S.drills.push(copy);d.src=copy.id;toast("Esercizio salvato nell'archivio")}
       ab.textContent="Aggiorna nell'archivio";commit(true)};
@@ -1980,7 +1986,7 @@ function bindDrSwipe(root,onTap,onEdit,onDel){const W=176;
       if(s0.mode!=="x")return;const cx=s0.cx??s0.base,opening=s0.base===0;
       if(opening?(cx<-34||s0.v<-.35):(cx<-W+40&&s0.v<.35)){w.classList.add("swiped");card.style.transform=`translateX(${-W}px)`}else{w.classList.remove("swiped");card.style.transform=""}};
     card.onpointerup=up;card.onpointercancel=()=>{if(st&&st.mode==="x")up();else st=null};card.onclick=ev=>ev.stopPropagation()})}
-function drCardHTML(d,i,extra){return `<div class="dr-item" data-dri="${i}"><div class="dr-thumb">${drillSVG(d.draw,{uid:"t"+i})}</div><div class="dr-it"><b>${esc(d.title||"Esercizio senza nome")}</b><small>${d.dur?esc(d.dur)+" min":"durata da inserire"}${d.desc?" · "+esc(String(d.desc).slice(0,60))+(String(d.desc).length>60?"…":""):""}</small>${(d.ser&&d.ser.length)||grpSizes(d.grp).length?`<span class="dr-tags">${d.ser&&d.ser.length?`<i>${esc(serTxt(d.ser))}</i>`:""}${grpSizes(d.grp).length?`<i>${esc(grpTxt(d.grp))}</i>`:""}</span>`:""}</div>${extra||""}</div>`}
+function drCardHTML(d,i,extra){return `<div class="dr-item" data-dri="${i}"><div class="dr-thumb ${d.nodraw?"nd":""}">${d.nodraw?'<svg viewBox="0 0 48 32" width="44" height="30" aria-hidden="true"><path d="M13 9h22M13 15h22M13 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>':drillSVG(d.draw,{uid:"t"+i})}</div><div class="dr-it"><b>${esc(d.title||"Esercizio senza nome")}</b><small>${d.dur?esc(d.dur)+" min":"durata da inserire"}${d.desc?" · "+esc(String(d.desc).slice(0,60))+(String(d.desc).length>60?"…":""):""}</small>${(d.ser&&d.ser.length)||grpSizes(d.grp).length?`<span class="dr-tags">${d.ser&&d.ser.length?`<i>${esc(serTxt(d.ser))}</i>`:""}${grpSizes(d.grp).length?`<i>${esc(grpTxt(d.grp))}</i>`:""}</span>`:""}</div>${extra||""}</div>`}
 /* scheda di un allenamento: elenco degli esercizi */
 function openPlan(eid){
   const E=()=>S.events.find(x=>x.id===eid);if(!E()||!canEdit||FAM)return;
@@ -1999,7 +2005,7 @@ function openPlan(eid){
     const edit=i=>{const e2=E(),idd=(e2.plan[i]||{}).id;openDrill({kind:"plan",get:()=>{const c=E();return c&&(c.plan||[]).find(x=>x.id===idd)},remove:()=>{const c=E();c.plan=(c.plan||[]).filter(x=>x.id!==idd);if(!c.plan.length)delete c.plan},back:()=>{if(ov.isConnected){lockScroll(true);draw()}}})};
     ov.querySelectorAll("[data-dri]").forEach(c=>c.onclick=ev=>{if(ev.target.closest("[data-up],[data-dn]"))return;edit(+c.dataset.dri)});
     ov.querySelectorAll("[data-up],[data-dn]").forEach(b=>b.onclick=()=>{const e2=E(),i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;[e2.plan[i],e2.plan[j]]=[e2.plan[j],e2.plan[i]];dirty=true;autosave();draw()});
-    ov.querySelector("#pl_new").onclick=()=>{const e2=E();e2.plan=e2.plan||[];e2.plan.push(drNew());dirty=true;autosave();draw();edit(e2.plan.length-1)};
+    ov.querySelector("#pl_new").onclick=()=>drChoose(nd=>{const e2=E();e2.plan=e2.plan||[];e2.plan.push(drNew(nd));dirty=true;autosave();draw();edit(e2.plan.length-1)});
     ov.querySelector("#pl_arch").onclick=()=>openDrills(eid,()=>{if(ov.isConnected)draw()});
     const pb=ov.querySelector("#pl_pdf");if(pb)pb.onclick=()=>{const e2=E(),d2=pd(e2.date);openDrillPdf({title:"Scheda allenamento",sub:`${DR_GG[d2.getDay()]} ${d2.getDate()} ${MESI[d2.getMonth()]} ${d2.getFullYear()}${e2.time?" · ore "+e2.time+(e2.end?"–"+e2.end:""):""}${e2.place?" · "+e2.place:""}`,list:e2.plan||[],plan:true},pb)}};
   draw();ovIn(ov);
@@ -2021,7 +2027,7 @@ function openDrills(pickFor,after){
     ov.querySelectorAll("[data-dri]").forEach(c=>c.onclick=()=>{const src=(S.drills||[])[+c.dataset.dri];if(!src)return;
       if(pickFor){const e=S.events.find(x=>x.id===pickFor);if(!e)return;const cp=JSON.parse(JSON.stringify(src));cp.src=src.id;cp.id=drId();e.plan=e.plan||[];e.plan.push(cp);dirty=true;autosave();toast("Esercizio aggiunto all'allenamento");close()}
       else edit(src.id)});
-    const nb=ov.querySelector("#da_new");if(nb)nb.onclick=()=>{S.drills=S.drills||[];const d=drNew();S.drills.push(d);dirty=true;autosave();draw();edit(d.id)}};
+    const nb=ov.querySelector("#da_new");if(nb)nb.onclick=()=>drChoose(nd=>{S.drills=S.drills||[];const d=drNew(nd);S.drills.push(d);dirty=true;autosave();draw();edit(d.id)})};
   draw();ovIn(ov);
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()})}
 /* PDF degli esercizi (una scheda allenamento o un singolo esercizio) */
@@ -2031,7 +2037,7 @@ async function drillCanvases(o){
   const F=(w,pt,fam)=>`${w} ${pt*0.3528*s}px ${fam==="d"?"Antonio, 'Arial Narrow', sans-serif":"Sora, system-ui, sans-serif"}`;
   const NAVY="#0f1d5c",BLUE="#2a4bd0",GOLD="#c9a46a",INK="#131a33",MUTE="#6b7491",LINE="#e3e6ef",SOFT="#f3f5fa";
   const logo=await loadImg((S.logos||{})[S.team]||LOGO);
-  const imgs=await Promise.all(o.list.map((d,i)=>{const u=URL.createObjectURL(new Blob([drillSVG(d.draw,{xmlns:true,w:1400,uid:"p"+i})],{type:"image/svg+xml"}));return loadImg(u).finally(()=>URL.revokeObjectURL(u))}));
+  const imgs=await Promise.all(o.list.map((d,i)=>{if(d.nodraw)return null;const u=URL.createObjectURL(new Blob([drillSVG(d.draw,{xmlns:true,w:1400,uid:"p"+i})],{type:"image/svg+xml"}));return loadImg(u).finally(()=>URL.revokeObjectURL(u))}));
   const pages=[];let g,y;
   const txt=(t,x,yy,font,col,op={})=>{g.font=font;g.fillStyle=col;g.textAlign=op.al||"left";g.textBaseline=op.bl||"alphabetic";if("letterSpacing" in g)g.letterSpacing=op.ls?(op.ls+"px"):"0px";g.fillText(t,x,yy);if("letterSpacing" in g)g.letterSpacing="0px"};
   const wrap=(t,font,maxW)=>{g.font=font;const L=[];String(t||"").split(/\n/).forEach(par=>{let cur="";par.split(/\s+/).filter(Boolean).forEach(w=>{const tr=cur?cur+" "+w:w;if(g.measureText(tr).width>maxW&&cur){L.push(cur);cur=w}else cur=tr});L.push(cur)});return L};
@@ -2080,7 +2086,7 @@ async function drillCanvases(o){
     o.att.pres.forEach(n=>put(n,"#14724d","#e3f6ec"));o.att.abs.forEach(n=>put(n,"#b42318","#fde7e5"));y=yy+M(9)}
   /* esercizi: card colorata con disegno piccolo a sinistra e testi a destra */
   const sec=[["grp","Gruppi"],["ser","Serie"],["desc","Descrizione"],["obj","Obiettivi primari"],["obj2","Obiettivi secondari"],["vars","Varianti"]];
-  o.list.forEach((d,i)=>{const col=PAL[(o.plan?i:0)%PAL.length],im=imgs[i],iw=M(104),ih=iw*.64,tx0=M(14)+iw+M(6),tw=M(196)-tx0-M(4);
+  o.list.forEach((d,i)=>{const col=PAL[(o.plan?i:0)%PAL.length],im=imgs[i],iw=d.nodraw?0:M(104),ih=d.nodraw?0:iw*.64,tx0=d.nodraw?M(20):M(14)+iw+M(6),tw=M(196)-tx0-M(4);
     const blocks=sec.map(([k,t])=>{const v=k==="grp"?grpTxt(d.grp):k==="ser"?serTxt(d.ser):String(d[k]||"").trim();if(!v)return null;return {t,L:wrap(v,F(500,9.6),tw)}}).filter(Boolean);
     const th=blocks.reduce((a,b)=>a+M(5)+b.L.length*M(4.9)+M(2.8),0),bodyH=Math.max(ih,th)+M(6),headH=M(10);
     need(headH+bodyH+M(4));
@@ -2089,7 +2095,7 @@ async function drillCanvases(o){
     if(o.plan||o.list.length>1){g.fillStyle="#fff";g.beginPath();g.arc(M(20.5),y+headH/2,M(3.2),0,7);g.fill();txt(String(i+1),M(20.5),y+headH/2+M(1.2),F(800,9),col,{al:"center"})}
     let t=d.title||"Esercizio senza nome";g.font=F(800,10);while(g.measureText(t).width>M(140)&&t.length>4)t=t.slice(0,-2)+"…";txt(t,M(o.plan||o.list.length>1?26:19),y+headH/2+M(1.3),F(800,10),"#fff");
     if(d.dur){g.font=F(800,8);const dw2=g.measureText(d.dur+" min").width+M(6);rr(M(194)-dw2,y+M(2.4),dw2,M(5.2),M(2.6));g.fillStyle="rgba(255,255,255,.95)";g.fill();txt(d.dur+" min",M(194)-dw2/2,y+M(6.1),F(800,8),col,{al:"center"})}
-    const by=y+headH+M(4);rr(M(18),by,iw,ih,M(2.5));g.save();g.clip();if(im)g.drawImage(im,M(18),by,iw,ih);g.restore();
+    const by=y+headH+M(4);if(!d.nodraw){rr(M(18),by,iw,ih,M(2.5));g.save();g.clip();if(im)g.drawImage(im,M(18),by,iw,ih);g.restore()}
     let ty=by+M(3.2);blocks.forEach(b=>{txt(b.t.toUpperCase(),tx0,ty,F(800,7.6),col,{ls:M(.3)});ty+=M(5);b.L.forEach(l=>{txt(l,tx0,ty,F(500,9.6),INK);ty+=M(4.9)});ty+=M(2.8)});
     if(!blocks.length)txt("Nessuna descrizione",tx0,by+M(4),F(500,8.5),MUTE);
     y+=headH+bodyH+M(5)});
