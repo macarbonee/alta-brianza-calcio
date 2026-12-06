@@ -2173,3 +2173,26 @@ button.skd{touch-action:manipulation}
 .dr-st{display:inline-flex;gap:1px;margin:3px 0 1px;line-height:0}
 .dr-st svg path{fill:color-mix(in srgb,var(--muted) 35%,transparent)}
 .dr-st svg.on path{fill:#f5b301}
+/* archivio a cartelle */
+.da-folds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.da-fold{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 14px 12px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer;min-height:104px;transition:transform .18s,border-color .2s,box-shadow .2s}
+.da-fold svg{color:#e0a800;margin-bottom:4px}
+.da-fold.all svg{color:var(--accent)}
+.da-fold.none svg{color:var(--muted)}
+.da-fold.add{border-style:dashed;border-color:var(--accent);background:transparent}
+.da-fold.add svg{color:var(--accent)}
+.da-fold b{font:800 15px var(--f-ui);line-height:1.2;word-break:break-word}
+.da-fold small{font:600 12px var(--f-ui);color:var(--muted)}
+.da-fold:active{transform:scale(.97)}
+.da-fold:hover{border-color:var(--accent)}
+.da-up{display:inline-flex;align-items:center;gap:4px;border:0;background:var(--chip);color:var(--ink);font:700 12.5px var(--f-ui);padding:6px 12px 6px 8px;border-radius:999px;cursor:pointer;margin-bottom:6px;width:auto}
+.da-ren{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.da-ren svg{color:var(--muted)}
+.da-sort{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px}
+.da-sort>span{font:700 12px var(--f-ui);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.da-sort .dr-seg i{font-style:normal;font:700 10.5px var(--f-ui);margin-left:5px;opacity:.85}
+.dr-fold{display:inline-flex;align-items:center;gap:6px;margin:4px 0 2px;padding:4px 6px 4px 10px;border-radius:999px;background:var(--chip)}
+.dr-fold svg{width:18px;height:18px;color:#e0a800}
+.dr-fold select{border:0;background:transparent;color:var(--ink);font:700 13px var(--f-ui);padding:4px 2px;outline:none;max-width:200px}
+.btn.danger-t{color:#e0453a}
+.dr-top .da-up{align-self:flex-start;width:fit-content!important;max-width:max-content}
