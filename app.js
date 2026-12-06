@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796585310";
+const APP_V="1796588686";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1901,7 +1901,7 @@ function openDrill(ref){
       w.querySelectorAll("[data-sr]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x})),i=+b.dataset.sr;v[i].r=step(v[i].r||0,+b.getAttribute("data-x").slice(1));if(!v[i].r)delete v[i].r;save(v)});
       /* durata scritta a mano: 3 = 3 minuti, 3:30 o 3'30 = 3 minuti e 30, 45" o 45s = 45 secondi */
       w.querySelectorAll(".dr-tin").forEach(inp=>{const apply=()=>{const v=L.map(x=>({...x})),i=+inp.dataset.ti,k=inp.dataset.tk,sec=drParseTime(inp.value);
-          if(sec==null){inp.value=k==="t"?drTime(v[i].t):(v[i].r?drTime(v[i].r):"");return}if(k==="t")v[i].t=Math.max(5,Math.min(3600,sec));else{if(sec>0)v[i].r=Math.min(3600,sec);else delete v[i].r}save(v)};
+          if(sec==null||(k==="t"&&!sec)){inp.value=k==="t"?drTime(v[i].t):(v[i].r?drTime(v[i].r):"");return}if(k==="t")v[i].t=Math.max(5,Math.min(3600,sec));else{if(sec>0)v[i].r=Math.min(3600,sec);else delete v[i].r}save(v)};
         inp.onchange=apply;inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();inp.blur()}};inp.onfocus=()=>inp.select()});
       w.querySelectorAll("[data-sd]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x}));v.splice(+b.dataset.sd,1);if(v.length)delete v[v.length-1].r;save(v)})};serUI();
     const adb=ov.querySelector("#dr_adddraw");if(adb)adb.onclick=()=>{delete D().nodraw;commit();const st=ov.scrollTop;draw();ov.scrollTop=st};
@@ -2089,13 +2089,18 @@ async function drillCanvases(o){
   o.list.forEach((d,i)=>{const col=PAL[(o.plan?i:0)%PAL.length],im=imgs[i],iw=d.nodraw?0:M(104),ih=d.nodraw?0:iw*.64,tx0=d.nodraw?M(20):M(14)+iw+M(6),tw=M(196)-tx0-M(4);
     const blocks=sec.map(([k,t])=>{const v=k==="grp"?grpTxt(d.grp):k==="ser"?serTxt(d.ser):String(d[k]||"").trim();if(!v)return null;return {t,L:wrap(v,F(500,9.6),tw)}}).filter(Boolean);
     const th=blocks.reduce((a,b)=>a+M(5)+b.L.length*M(4.9)+M(2.8),0),bodyH=Math.max(ih,th)+M(6),headH=M(10);
-    need(headH+bodyH+M(4));
-    rr(M(14),y,M(182),headH+bodyH,M(3.5));g.fillStyle=tint(col,.06);g.fill();g.strokeStyle=tint(col,.25);g.lineWidth=M(.3);g.stroke();
+    /* testo molto lungo: il disegno in alto e il testo sotto, a tutta larghezza, che continua nelle pagine seguenti */
+    const long=headH+bodyH>M(235);
+    if(long)need(headH+(d.nodraw?M(30):ih+M(16)));else need(headH+bodyH+M(4));
+    if(!long){rr(M(14),y,M(182),headH+bodyH,M(3.5));g.fillStyle=tint(col,.06);g.fill();g.strokeStyle=tint(col,.25);g.lineWidth=M(.3);g.stroke()}
     g.save();rr(M(14),y,M(182),headH+M(4),M(3.5));g.clip();const hg=g.createLinearGradient(M(14),0,M(196),0);hg.addColorStop(0,col);hg.addColorStop(1,tint(col,.75));g.fillStyle=hg;g.fillRect(M(14),y,M(182),headH);g.restore();
     if(o.plan||o.list.length>1){g.fillStyle="#fff";g.beginPath();g.arc(M(20.5),y+headH/2,M(3.2),0,7);g.fill();txt(String(i+1),M(20.5),y+headH/2+M(1.2),F(800,9),col,{al:"center"})}
     let t=d.title||"Esercizio senza nome";g.font=F(800,10);while(g.measureText(t).width>M(140)&&t.length>4)t=t.slice(0,-2)+"…";txt(t,M(o.plan||o.list.length>1?26:19),y+headH/2+M(1.3),F(800,10),"#fff");
     if(d.dur){g.font=F(800,8);const dw2=g.measureText(d.dur+" min").width+M(6);rr(M(194)-dw2,y+M(2.4),dw2,M(5.2),M(2.6));g.fillStyle="rgba(255,255,255,.95)";g.fill();txt(d.dur+" min",M(194)-dw2/2,y+M(6.1),F(800,8),col,{al:"center"})}
     const by=y+headH+M(4);if(!d.nodraw){rr(M(18),by,iw,ih,M(2.5));g.save();g.clip();if(im)g.drawImage(im,M(18),by,iw,ih);g.restore()}
+    if(long){y=by+(d.nodraw?0:ih+M(7));
+      sec.forEach(([k,t])=>{const v=k==="grp"?grpTxt(d.grp):k==="ser"?serTxt(d.ser):String(d[k]||"").trim();if(!v)return;need(M(14));txt(t.toUpperCase(),M(18),y,F(800,7.6),col,{ls:M(.3)});y+=M(5);
+        wrap(v,F(500,9.6),M(174)).forEach(l=>{need(M(5));txt(l,M(18),y,F(500,9.6),INK);y+=M(4.9)});y+=M(2.8)});y+=M(6);return}
     let ty=by+M(3.2);blocks.forEach(b=>{txt(b.t.toUpperCase(),tx0,ty,F(800,7.6),col,{ls:M(.3)});ty+=M(5);b.L.forEach(l=>{txt(l,tx0,ty,F(500,9.6),INK);ty+=M(4.9)});ty+=M(2.8)});
     if(!blocks.length)txt("Nessuna descrizione",tx0,by+M(4),F(500,8.5),MUTE);
     y+=headH+bodyH+M(5)});
