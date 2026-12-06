@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796578953";
+const APP_V="1796579055";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1929,7 +1929,7 @@ function bindDrSwipe(root,onTap,onEdit,onDel){const W=176;
       if(s0.mode!=="x")return;const cx=s0.cx??s0.base,opening=s0.base===0;
       if(opening?(cx<-34||s0.v<-.35):(cx<-W+40&&s0.v<.35)){w.classList.add("swiped");card.style.transform=`translateX(${-W}px)`}else{w.classList.remove("swiped");card.style.transform=""}};
     card.onpointerup=up;card.onpointercancel=()=>{if(st&&st.mode==="x")up();else st=null};card.onclick=ev=>ev.stopPropagation()})}
-function drCardHTML(d,i,extra){return `<div class="dr-item" data-dri="${i}"><div class="dr-thumb">${drillSVG(d.draw,{uid:"t"+i})}</div><div class="dr-it"><b>${esc(d.title||"Esercizio senza nome")}</b><small>${d.dur?esc(d.dur)+" min":"durata da inserire"}${d.desc?" · "+esc(String(d.desc).slice(0,60))+(String(d.desc).length>60?"…":""):""}</small></div>${extra||""}</div>`}
+function drCardHTML(d,i,extra){return `<div class="dr-item" data-dri="${i}"><div class="dr-thumb">${drillSVG(d.draw,{uid:"t"+i})}</div><div class="dr-it"><b>${esc(d.title||"Esercizio senza nome")}</b><small>${d.dur?esc(d.dur)+" min":"durata da inserire"}${d.desc?" · "+esc(String(d.desc).slice(0,60))+(String(d.desc).length>60?"…":""):""}</small>${(d.ser&&d.ser.length)||grpSizes(d.grp).length?`<span class="dr-tags">${d.ser&&d.ser.length?`<i>${esc(serTxt(d.ser))}</i>`:""}${grpSizes(d.grp).length?`<i>${esc(grpTxt(d.grp))}</i>`:""}</span>`:""}</div>${extra||""}</div>`}
 /* scheda di un allenamento: elenco degli esercizi */
 function openPlan(eid){
   const E=()=>S.events.find(x=>x.id===eid);if(!E()||!canEdit||FAM)return;

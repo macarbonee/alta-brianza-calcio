@@ -2143,3 +2143,5 @@ button.skd{touch-action:manipulation}
 .dr-sfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dr-sfoot .btn{width:auto;margin:0}
 .dr-sfoot small{color:var(--muted);font:600 12.5px var(--f-ui)}
+.dr-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.dr-tags i{font:700 11px var(--f-ui);font-style:normal;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent);line-height:1.25}
