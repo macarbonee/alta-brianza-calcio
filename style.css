@@ -2281,3 +2281,9 @@ button.skd{touch-action:manipulation}
 .da-hero h2{font-size:38px}
 .dr-archbtn b{font-size:clamp(20px,5.6vw,25px)}
 .dr-archbtn .dab-ic .fo-front,.dr-archbtn .dab-ic .fo-back{stroke:rgba(255,255,255,.6);stroke-width:2.2}
+/* stelline sempre visibili nelle targhette degli esercizi */
+.dr-st{gap:2px;margin:4px 0 2px}
+.dr-st svg{width:14px;height:14px}
+.dr-st svg path{fill:color-mix(in srgb,var(--muted) 30%,transparent)}
+.dr-st svg.on path{fill:#f5b301;filter:drop-shadow(0 0 2px rgba(245,179,1,.45))}
+.dr-st.none svg path{fill:none;stroke:color-mix(in srgb,var(--muted) 55%,transparent);stroke-width:1.6}
