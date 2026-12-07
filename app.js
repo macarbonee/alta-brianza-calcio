@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796669944";
+const APP_V="1796670078";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2451,12 +2451,6 @@ async function skCanvases(p){
   cells.forEach(([l,v],i)=>{const cx=M(14+(i%3)*61),cy=y+Math.floor(i/3)*M(17);txt(l.toUpperCase(),cx,cy,F(700,6.8),MUTE,{ls:M(.35)});
     const L=wrap(v,F(600,10.5),M(56));txt(L[0]+(L.length>1?"…":""),cx,cy+M(6.5),F(600,10.5),INK);g.fillStyle=LINE;g.fillRect(cx,cy+M(10),M(56),M(.3))});
   y+=M(38);
-  /* note in due colonne */
-  [[SK_NOTES[0],SK_NOTES[1]],[SK_NOTES[2],SK_NOTES[3]]].forEach(pair=>{const Ls=pair.map(([k])=>{const tx=String(sk[k]||"").trim()||"—";return {k,tx,L:wrap(tx,F(400,9),M(80))}});
-    const h=M(10)+Math.max(...Ls.map(o=>o.L.length))*M(5);need(h+M(18));
-    pair.forEach(([k,t],j)=>title(t,null,14+j*92,true));y+=M(9);
-    Ls.forEach((o,j)=>{const x=M(14+j*92);rr(x,y-M(2),M(90),h,M(4));g.fillStyle=o.k==="health"?"#fff6f3":SOFT;g.fill();
-      o.L.forEach((l,i)=>txt(l,x+M(5),y+M(5)+i*M(5),F(400,9),o.tx==="—"?MUTE:INK))});y+=h+M(9)});
   /* valutazioni: radar + dettaglio per area */
   const avg=(e,items)=>{if(!e)return null;const v=items.map(([k])=>+(e.v||{})[k]||0).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
   if(cur){
@@ -2505,6 +2499,12 @@ async function skCanvases(p){
           if(com[k].length)com[k].forEach((l,i)=>txt(l,x+M(6.5),by+M(6)+i*M(4.5),F(500,8),INK));else txt("—",x+M(6.5),by+M(6),F(500,8),MUTE)}});
       y=t2+bh+M(8)});
   }else{title("Valutazione tecnica");txt("Nessuna valutazione inserita.",M(14),y+M(4),F(500,9),MUTE);y+=M(14)}
+  /* note in due colonne, dopo tutte le valutazioni */
+  [[SK_NOTES[0],SK_NOTES[1]],[SK_NOTES[2],SK_NOTES[3]]].forEach(pair=>{const Ls=pair.map(([k])=>{const tx=String(sk[k]||"").trim()||"—";return {k,tx,L:wrap(tx,F(400,9),M(80))}});
+    const h=M(10)+Math.max(...Ls.map(o=>o.L.length))*M(5);need(h+M(18));
+    pair.forEach(([k,t],j)=>title(t,null,14+j*92,true));y+=M(9);
+    Ls.forEach((o,j)=>{const x=M(14+j*92);rr(x,y-M(2),M(90),h,M(4));g.fillStyle=o.k==="health"?"#fff6f3":SOFT;g.fill();
+      o.L.forEach((l,i)=>txt(l,x+M(5),y+M(5)+i*M(5),F(400,9),o.tx==="—"?MUTE:INK))});y+=h+M(9)});
   /* piè di pagina con numero */
   const staff=(S.staff||[]).join(" · ");
   pages.forEach((cv,i)=>{g=cv.getContext("2d");g.fillStyle=LINE;g.fillRect(M(14),H-M(13),M(182),M(.3));
