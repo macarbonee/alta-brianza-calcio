@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796669245";
+const APP_V="1796669787";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2287,6 +2287,11 @@ document.addEventListener("click",ev=>{if(ev.target.closest&&ev.target.closest("
 const SK_CATS=[["Tecnica",[["ctrl","Controllo palla"],["pass","Passaggio"],["tiro","Tiro"],["drib","Dribbling"],["testa","Colpo di testa"]]],
   ["Fisico-atletica",[["vel","Velocità"],["res","Resistenza"],["coord","Coordinazione"],["agi","Agilità"],["forza","Forza"]]],
   ["Comportamento",[["imp","Impegno"],["reg","Rispetto delle regole"],["team","Spirito di squadra"],["conc","Concentrazione"],["punt","Puntualità"]]]];
+/* commento a parole per ogni area, dentro ogni valutazione */
+const SK_CK=["tec","fis","comp"];
+/* livello e tendenza a parole, al posto delle medie in numeri */
+const skLevel=a=>a==null?"—":a<1.75?"Da sviluppare":a<2.5?"In sviluppo":a<3.25?"Discreto":a<4?"Buono":a<4.6?"Molto buono":"Eccellente";
+const skTrend=d=>d>=.2?"In crescita":d<=-.2?"In calo":"Stabile";
 const SK_NOTES=[["health","Area sanitaria e infortuni","Eventuali infortuni, problemi fisici o note mediche"],["forza","Punti di forza","Cosa fa bene, dove è migliorato"],
   ["miglior","Aree di miglioramento","Su cosa deve lavorare"],["obiettivi","Obiettivi di crescita","Obiettivi concreti per i prossimi mesi"]];
 function skConv(pid){const ms=S.events.filter(e=>e.type==="partita"&&(played(e)||e.date<todayISO));return {yes:ms.filter(e=>!(e.nc||[]).includes(pid)).length,tot:ms.length}}
@@ -2310,7 +2315,7 @@ function openScheda(pid){
   const commit=(now)=>{clearTimeout(sT);const run=()=>{const p=P();if(!p)return;const w=p.sk||{};const sk={};
       ["birth","foot","health","forza","miglior","obiettivi"].forEach(k=>{const v=String(w[k]||"").trim();if(v)sk[k]=w[k]});
       ["convY","convT","attP","attT"].forEach(k=>{if(w[k]!=null&&w[k]!==""&&!isNaN(+w[k]))sk[k]=Math.max(0,Math.round(+w[k]))});
-      const ev=(w.evals||[]).filter(e=>e.date||Object.keys(e.v||{}).length);if(ev.length)sk.evals=ev;
+      const ev=(w.evals||[]).filter(e=>e.date||Object.keys(e.v||{}).length||Object.keys(e.c||{}).length);if(ev.length)sk.evals=ev;
       if(Object.keys(sk).length)p.sk=sk;else delete p.sk;dirty=true;autosave()};if(now)run();else sT=setTimeout(run,500)};
   const W=()=>{const p=P();if(!p.sk)p.sk={};return p.sk};
   const close=()=>{if(!ov.id)return;commit(true);ov.id="";ov.classList.add("out");
@@ -2321,7 +2326,8 @@ function openScheda(pid){
     const evHTML=(e,i)=>`<div class="sk-eval ${i===ev.length-1?"cur":""}">
       <div class="sk-eh"><span class="sk-badge">${i+1}ª valutazione${i===ev.length-1&&ev.length>1?" · attuale":""}</span>
         <label class="sk-edate"><span>del</span><input type="date" data-skdate="${i}" value="${esc(e.date||"")}"></label></div>
-      ${SK_CATS.map(([t,items])=>`<div class="sk-cat"><h4>${t}</h4>${items.map(([k,l])=>`<div class="sk-it"><span>${l}</span>${skDots((e.v||{})[k],k,i)}</div>`).join("")}</div>`).join("")}
+      ${SK_CATS.map(([t,items],ci)=>`<div class="sk-cat"><h4>${t}</h4>${items.map(([k,l])=>`<div class="sk-it"><span>${l}</span>${skDots((e.v||{})[k],k,i)}</div>`).join("")}
+        <textarea class="sk-cc" data-skc="${i}:${SK_CK[ci]}" rows="2" placeholder="Commento su ${t.toLowerCase()}: come sta andando, cosa è cambiato">${esc((e.c||{})[SK_CK[ci]]||"")}</textarea></div>`).join("")}
       ${ev.length>1?`<button type="button" class="sk-delev" data-skdel="${i}">Elimina questa valutazione</button>`:""}</div>`;
     ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="evo-in sk-in" role="dialog" aria-modal="true" aria-label="Scheda giocatore ${esc(p.name)}">
@@ -2354,6 +2360,9 @@ function openScheda(pid){
     ov.querySelectorAll("[data-skauto]").forEach(b2=>b2.onclick=()=>{b2.dataset.skauto.split(":").forEach(k=>delete W()[k]);commit(true);red()});
     ov.querySelectorAll("[data-sknote]").forEach(t=>{t.oninput=()=>{W()[t.dataset.sknote]=t.value;commit()};
       const fit=()=>{t.style.height="auto";t.style.height=Math.max(t.scrollHeight,72)+"px"};fit();t.addEventListener("input",fit)});
+    ov.querySelectorAll("[data-skc]").forEach(t=>{const [ei,ck]=t.dataset.skc.split(":");
+      t.oninput=()=>{const e=W().evals[+ei];if(!e)return;const c={...(e.c||{})};if(t.value.trim())c[ck]=t.value;else delete c[ck];if(Object.keys(c).length)e.c=c;else delete e.c;commit()};
+      const fit=()=>{t.style.height="auto";t.style.height=Math.max(t.scrollHeight,58)+"px"};fit();t.addEventListener("input",fit)});
     ov.querySelectorAll("[data-skdate]").forEach(i=>i.onchange=()=>{W().evals[+i.dataset.skdate].date=i.value;commit()});
     const dotTap=ev2=>{const btn=ev2.currentTarget;const [ei,k,n]=btn.dataset.skv.split(":");const e=W().evals[+ei];e.v=e.v||{};
       /* un tocco = pieno fino a quel pallino; due tocchi rapidi = fino a quel pallino, ma l'ultimo a metà */
@@ -2462,15 +2471,15 @@ async function skCanvases(p){
     all.forEach(([,l],i)=>{const a=ang(i),lx=cx+Math.cos(a)*(R+M(4)),ly=cy+Math.sin(a)*(R+M(4));txt(l,lx,ly,F(500,5.6),MUTE,{al:Math.abs(Math.cos(a))<.2?"center":Math.cos(a)>0?"left":"right",bl:"middle"})});
     /* medie per area */
     SK_CATS.forEach(([t,items],k)=>{const x=M(112),yy=top+M(6)+k*M(25),a1=avg(cur,items),a0=e1?avg(e0,items):null;rr(x,yy,M(84),M(21),M(4));g.fillStyle=SOFT;g.fill();
-      txt(t.toUpperCase(),x+M(5),yy+M(7.5),F(700,7),MUTE,{ls:M(.35)});txt(a1==null?"—":a1.toFixed(1).replace(".",","),x+M(5),yy+M(17),F(800,15),INK);
-      g.fillStyle=LINE;rr(x+M(26),yy+M(13),M(52),M(2.6),M(1.3));g.fill();if(a1!=null){g.fillStyle=BLUE;rr(x+M(26),yy+M(13),M(52)*a1/5,M(2.6),M(1.3));g.fill()}
-      if(a0!=null&&a1!=null){const d=a1-a0;const s2=d>0.05?"▲ +"+d.toFixed(1).replace(".",","):d<-0.05?"▼ "+d.toFixed(1).replace(".",","):"= stabile";txt(s2,x+M(79),yy+M(8),F(700,7),d>0.05?"#2f9e5a":d<-0.05?"#d0412f":MUTE,{al:"right"})}});
+      txt(t.toUpperCase(),x+M(5),yy+M(7.5),F(700,7),MUTE,{ls:M(.35)});txt(skLevel(a1),x+M(5),yy+M(17),F(800,11),INK);
+      g.fillStyle=LINE;rr(x+M(44),yy+M(13.4),M(34),M(2.6),M(1.3));g.fill();if(a1!=null){g.fillStyle=BLUE;rr(x+M(44),yy+M(13.4),M(34)*a1/5,M(2.6),M(1.3));g.fill()}
+      if(a0!=null&&a1!=null){const d=a1-a0;const w2=skTrend(d),s2=(w2==="In crescita"?"▲ ":w2==="In calo"?"▼ ":"")+w2.toLowerCase();txt(s2,x+M(79),yy+M(8),F(700,7),w2==="In crescita"?"#2f9e5a":w2==="In calo"?"#d0412f":MUTE,{al:"right"})}});
     if(e1){const ly=top+M(82);g.fillStyle=BLUE;g.fillRect(M(30),ly-M(2),M(5),M(2));txt(`Attuale (${skDate(e1.date)})`,M(37),ly,F(500,6.5),MUTE);g.strokeStyle="#f08a24";g.setLineDash([M(1.4),M(1)]);g.lineWidth=M(.9);g.beginPath();g.moveTo(M(76),ly-M(1));g.lineTo(M(81),ly-M(1));g.stroke();g.setLineDash([]);txt(`Prima (${skDate(e0.date)})`,M(83),ly,F(500,6.5),MUTE)}
     y=top+M(90);
     /* andamento delle tre aree in tutte le valutazioni */
     const ACOL=[BLUE,"#f08a24","#1f9d6b"];
     if(ev.length>1){title("Andamento per area",`${ev.length} valutazioni`);need(M(58));const t3=y,cx0=M(26),cw=M(160),ch=M(40),cy0=t3+M(2);
-      g.strokeStyle=LINE;g.lineWidth=M(.3);for(let l=1;l<=5;l++){const yy=cy0+ch-(l-1)/4*ch;g.beginPath();g.moveTo(cx0,yy);g.lineTo(cx0+cw,yy);g.stroke();txt(String(l),cx0-M(3),yy,F(600,6.5),MUTE,{al:"right",bl:"middle"})}
+      g.strokeStyle=LINE;g.lineWidth=M(.3);for(let l=1;l<=5;l++){const yy=cy0+ch-(l-1)/4*ch;g.beginPath();g.moveTo(cx0,yy);g.lineTo(cx0+cw,yy);g.stroke();if(l%2)txt(["Da sviluppare","","Nella media","","Eccellente"][l-1],cx0-M(2),yy,F(600,5.8),MUTE,{al:"right",bl:"middle"})}
       const X=i=>cx0+(ev.length===1?cw/2:i*cw/(ev.length-1));
       ev.forEach((e,i)=>txt(skDate(e.date),X(i),cy0+ch+M(5),F(600,6.3),MUTE,{al:i===0?"left":i===ev.length-1?"right":"center"}));
       SK_CATS.forEach(([t,items],k)=>{const pts=ev.map((e,i)=>[X(i),avg(e,items)]).filter(p2=>p2[1]!=null);g.strokeStyle=ACOL[k];g.lineWidth=M(.9);g.lineJoin="round";g.beginPath();
@@ -2478,39 +2487,22 @@ async function skCanvases(p){
         pts.forEach(([x,v])=>{const yy=cy0+ch-(v-1)/4*ch;g.beginPath();g.arc(x,yy,M(1.4),0,7);g.fillStyle="#fff";g.fill();g.lineWidth=M(.7);g.stroke()})});
       SK_CATS.forEach(([t],k)=>{const lx=M(26+k*45);g.fillStyle=ACOL[k];rr(lx,cy0+ch+M(9),M(6),M(2.2),M(1.1));g.fill();txt(t,lx+M(8),cy0+ch+M(10.8),F(600,7),INK)});
       y=cy0+ch+M(20)}
-    /* tabella di confronto: tutte le valutazioni, voce per voce */
-    const vc=v=>v>=4.5?"#1d3fb8":v>=3.5?"#3a5ce0":v>=2.5?"#7f96ee":v>=1.5?"#b6c3f5":"#dde3fb";
-    const chunks=[];for(let i=0;i<ev.length;i+=6)chunks.push(ev.slice(i,i+6).map((e,j)=>({e,n:i+j+1})));
-    chunks.forEach((cols,ci)=>{
-      const rowH=M(6.6),hdrH=M(11),total=hdrH+SK_CATS.length*M(7.5)+15*rowH+M(4);
-      need(total+M(16));title(chunks.length>1?`Tutte le valutazioni (${ci+1}/${chunks.length})`:"Tutte le valutazioni","1 = da sviluppare · 5 = eccellente");
-      const x0=M(14),lw=M(52),dw=ev.length>1?M(16):0,cwid=Math.min(M(24),(M(182)-lw-dw)/cols.length);let yy=y;
-      rr(x0,yy-M(1),M(182),hdrH,M(3));g.fillStyle=NAVY;g.fill();
-      txt("VOCE",x0+M(4),yy+M(6),F(700,6.8),"#fff",{ls:M(.3)});
-      cols.forEach((c,j)=>{const cx=x0+lw+j*cwid+cwid/2;txt(`${c.n}ª`,cx,yy+M(3.6),F(800,6.6),"#f1d39c",{al:"center"});txt(skDate(c.e.date),cx,yy+M(8),F(600,5.6),"#fff",{al:"center"})});
-      if(dw)txt("VAR.",x0+M(182)-dw/2,yy+M(6),F(700,6.8),"#fff",{al:"center",ls:M(.3)});
-      yy+=hdrH+M(1);
-      SK_CATS.forEach(([t,items],k)=>{txt(t.toUpperCase(),x0+M(2),yy+M(5),F(800,7),ACOL[k],{ls:M(.35)});g.fillStyle=ACOL[k];g.fillRect(x0+M(2),yy+M(6.3),M(178),M(.35));yy+=M(7.5);
-        items.forEach(([key,l],i)=>{if(i%2===0){g.fillStyle=SOFT;g.fillRect(x0,yy,M(182),rowH)}
-          txt(l,x0+M(4),yy+rowH/2,F(500,7),INK,{bl:"middle"});
-          cols.forEach((c,j)=>{const v=+(c.e.v||{})[key]||0,cx=x0+lw+j*cwid+cwid/2;
-            if(v){const pw=M(10),ph=M(4.6);rr(cx-pw/2,yy+(rowH-ph)/2,pw,ph,ph/2);g.fillStyle=vc(v);g.fill();txt(String(v).replace(".",","),cx,yy+rowH/2+M(.2),F(800,6.6),v>=2.5?"#fff":"#1d2a6b",{al:"center",bl:"middle"})}
-            else txt("–",cx,yy+rowH/2,F(600,7),MUTE,{al:"center",bl:"middle"})});
-          if(dw){const a0=+(e0.v||{})[key]||0,a1=+(cur.v||{})[key]||0;if(a0&&a1){const d=a1-a0;txt(d>0?"▲ +"+String(d).replace(".",","):d<0?"▼ "+String(d).replace(".",","):"=",x0+M(182)-dw/2,yy+rowH/2,F(800,6.6),d>0?"#1f9d6b":d<0?"#d0412f":MUTE,{al:"center",bl:"middle"})}}
-          yy+=rowH})});
-      y=yy+M(8)});
-    if(ev.length>1){txt("Var. = differenza tra la prima e l'ultima valutazione.",M(14),y-M(3),F(500,6.3),MUTE);y+=M(4)}
     /* ogni valutazione nella sua scheda completa, dalla meno recente alla più recente */
-    ev.forEach((e,ri)=>{const n=ri+1;need(M(80));
+    /* ogni valutazione: per ogni area prima il commento a parole, poi i pallini; niente medie in numeri */
+    ev.forEach((e,ri)=>{const n=ri+1,cw=M(58);
+      const com=SK_CATS.map((_,k)=>{const tx=String((e.c||{})[SK_CK[k]]||"").trim();return tx?wrap(tx,F(400,7.4),cw-M(8)):[]});
+      const cl=Math.max(0,...com.map(L=>L.length)),ch=cl?M(4)+cl*M(4.1):0,bh=M(cl?57:60)+ch;need(bh+M(20));
       title(`${n}ª valutazione${n===ev.length?" · attuale":""}`,`al ${skDate(e.date)}`);const t2=y;
-      SK_CATS.forEach(([t,items],k)=>{const x=M(14+k*61.5),w=M(58),a=avg(e,items);rr(x,t2,w,M(60),M(4));g.strokeStyle=n===ev.length?"rgba(42,75,208,.45)":LINE;g.lineWidth=M(.4);g.stroke();
-        txt(t.toUpperCase(),x+M(4),t2+M(7.5),F(800,7.5),INK,{ls:M(.3)});txt(a==null?"—":a.toFixed(1).replace(".",","),x+w-M(4),t2+M(7.8),F(800,9),ACOL[k],{al:"right"});
+      SK_CATS.forEach(([t,items],k)=>{const x=M(14+k*61.5),w=cw,a=avg(e,items);rr(x,t2,w,bh,M(4));g.strokeStyle=n===ev.length?"rgba(42,75,208,.45)":LINE;g.lineWidth=M(.4);g.stroke();
+        txt(t.toUpperCase(),x+M(4),t2+M(7.5),F(800,7.5),INK,{ls:M(.3)});txt(skLevel(a),x+w-M(4),t2+M(7.6),F(700,6.4),ACOL[k],{al:"right"});
         g.fillStyle=GOLD;g.fillRect(x+M(4),t2+M(9.8),w-M(8),M(.5));
-        items.forEach(([key,l],i)=>{const yy=t2+M(18)+i*M(8.6),v=+(e.v||{})[key]||0;txt(l,x+M(4),yy,F(500,6.6),INK);
+        com[k].forEach((l,i)=>txt(l,x+M(4),t2+M(15.5)+i*M(4.1),F(400,7.4),INK));
+        const d0=t2+ch;
+        items.forEach(([key,l],i)=>{const yy=d0+M(cl?15:18)+i*M(8.6),v=+(e.v||{})[key]||0;txt(l,x+M(4),yy,F(500,6.6),MUTE);
           for(let d=1;d<=5;d++){const dx=x+w-M(4)-(5-d)*M(4.1)-M(1.6),dy=yy-M(1.6),r=M(1.55);g.beginPath();g.arc(dx,dy,r,0,7);
             if(v>=d){g.fillStyle=BLUE;g.fill()}else if(v>=d-.5){g.save();g.clip();g.fillStyle=BLUE;g.fillRect(dx-r,dy-r,r,2*r);g.restore();g.beginPath();g.arc(dx,dy,r,0,7);g.strokeStyle=BLUE;g.lineWidth=M(.35);g.stroke()}
             else{g.strokeStyle="#c6cbe0";g.lineWidth=M(.35);g.stroke()}}})});
-      y=t2+M(68)});
+      y=t2+bh+M(8)});
   }else{title("Valutazione tecnica");txt("Nessuna valutazione inserita.",M(14),y+M(4),F(500,9),MUTE);y+=M(14)}
   /* piè di pagina con numero */
   const staff=(S.staff||[]).join(" · ");

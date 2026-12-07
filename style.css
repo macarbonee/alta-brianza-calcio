@@ -2459,3 +2459,7 @@ body{min-height:100vh;min-height:100dvh}
   .pt-pitch .tok{--tk:clamp(56px,12.5cqw,76px)}
 }
 .dr-seg [data-dra="flip"]{display:inline-flex;align-items:center;gap:8px;padding:0 14px}
+/* scheda giocatore: commento a parole sotto ogni area della valutazione */
+.sk-cc{display:block;width:100%;min-width:0;box-sizing:border-box;margin-top:10px;font:500 14px/1.45 var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 12px;resize:none;overflow:hidden}
+.sk-cc:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.sk-cc::placeholder{color:var(--muted)}
