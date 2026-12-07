@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796670187";
+const APP_V="1796670293";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2454,7 +2454,7 @@ async function skCanvases(p){
   /* valutazioni: radar + dettaglio per area */
   const avg=(e,items)=>{if(!e)return null;const v=items.map(([k])=>+(e.v||{})[k]||0).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
   if(cur){
-    need(M(96));title("Valutazione tecnica",e1?`${skDate(e0.date)} → ${skDate(e1.date)} · ${skMonths(e0.date,e1.date)} mesi`:`al ${skDate(e0.date)}`);
+    need(M(100));y+=M(4);title("Valutazione tecnica",e1?`${skDate(e0.date)} → ${skDate(e1.date)} · ${skMonths(e0.date,e1.date)} mesi`:`al ${skDate(e0.date)}`);
     need(M(84));const top=y;
     /* radar delle 15 voci */
     const all=SK_CATS.flatMap(([,it])=>it),cx=M(58),cy=top+M(37),R=M(28),N=all.length,ang=i=>-Math.PI/2+i*2*Math.PI/N;
@@ -2472,7 +2472,7 @@ async function skCanvases(p){
     y=top+M(84);
     /* andamento delle tre aree in tutte le valutazioni */
     const ACOL=[BLUE,"#f08a24","#1f9d6b"];
-    if(ev.length>1){title("Andamento per area",`${ev.length} valutazioni`);need(M(58));const t3=y,cx0=M(26),cw=M(160),ch=M(40),cy0=t3+M(2);
+    if(ev.length>1){title("Andamento per area",`${ev.length} valutazioni`);need(M(48));const t3=y,cx0=M(26),cw=M(160),ch=M(30),cy0=t3+M(2);
       g.strokeStyle=LINE;g.lineWidth=M(.3);for(let l=1;l<=5;l++){const yy=cy0+ch-(l-1)/4*ch;g.beginPath();g.moveTo(cx0,yy);g.lineTo(cx0+cw,yy);g.stroke();if(l%2)txt(["Da sviluppare","","Nella media","","Eccellente"][l-1],cx0-M(2),yy,F(600,5.8),MUTE,{al:"right",bl:"middle"})}
       const X=i=>cx0+(ev.length===1?cw/2:i*cw/(ev.length-1));
       ev.forEach((e,i)=>txt(skDate(e.date),X(i),cy0+ch+M(5),F(600,6.3),MUTE,{al:i===0?"left":i===ev.length-1?"right":"center"}));
@@ -2484,20 +2484,20 @@ async function skCanvases(p){
     /* ogni valutazione nella sua scheda completa, dalla meno recente alla più recente */
     /* ogni valutazione: per ogni area i pallini e sotto, ben in vista, il commento a parole; niente medie in numeri */
     ev.forEach((e,ri)=>{const n=ri+1,cw=M(58);
-      const com=SK_CATS.map((_,k)=>{const tx=String((e.c||{})[SK_CK[k]]||"").trim();return tx?wrap(tx,F(500,8),cw-M(13)):[]});
-      const cl=Math.max(0,...com.map(L=>L.length)),ch=cl?M(7)+cl*M(4.5):0,bh=M(58)+(cl?ch+M(2):0);need(bh+M(20));
+      const com=SK_CATS.map((_,k)=>{const tx=String((e.c||{})[SK_CK[k]]||"").trim();return tx?wrap(tx,F(500,7.8),cw-M(13)):[]});
+      const cl=Math.max(0,...com.map(L=>L.length)),ch=cl?M(6.5)+cl*M(4.2):0,bh=cl?M(50)+ch+M(3):M(52);need(bh+M(12));
       title(`${n}ª valutazione${n===ev.length?" · attuale":""}`,`al ${skDate(e.date)}`);const t2=y;
       SK_CATS.forEach(([t,items],k)=>{const x=M(14+k*61.5),w=cw,a=avg(e,items);rr(x,t2,w,bh,M(4));g.strokeStyle=n===ev.length?"rgba(42,75,208,.45)":LINE;g.lineWidth=M(.4);g.stroke();
         txt(t.toUpperCase(),x+M(4),t2+M(7.5),F(800,7.5),INK,{ls:M(.3)});txt(skLevel(a),x+w-M(4),t2+M(7.6),F(700,6.4),ACOL[k],{al:"right"});
         g.fillStyle=GOLD;g.fillRect(x+M(4),t2+M(9.8),w-M(8),M(.5));
         const d0=t2;
-        items.forEach(([key,l],i)=>{const yy=d0+M(18)+i*M(8.6),v=+(e.v||{})[key]||0;txt(l,x+M(4),yy,F(500,6.6),MUTE);
+        items.forEach(([key,l],i)=>{const yy=d0+M(16.5)+i*M(7.2),v=+(e.v||{})[key]||0;txt(l,x+M(4),yy,F(500,6.6),MUTE);
           for(let d=1;d<=5;d++){const dx=x+w-M(4)-(5-d)*M(4.1)-M(1.6),dy=yy-M(1.6),r=M(1.55);g.beginPath();g.arc(dx,dy,r,0,7);
             if(v>=d){g.fillStyle=BLUE;g.fill()}else if(v>=d-.5){g.save();g.clip();g.fillStyle=BLUE;g.fillRect(dx-r,dy-r,r,2*r);g.restore();g.beginPath();g.arc(dx,dy,r,0,7);g.strokeStyle=BLUE;g.lineWidth=M(.35);g.stroke()}
             else{g.strokeStyle="#c6cbe0";g.lineWidth=M(.35);g.stroke()}}});
-        if(cl){const by=t2+M(56);rr(x+M(3),by,w-M(6),ch,M(3));g.fillStyle=n===ev.length?"#eef2ff":SOFT;g.fill();g.fillStyle=ACOL[k];rr(x+M(3),by,M(1.2),ch,M(.6));g.fill();
-          if(com[k].length)com[k].forEach((l,i)=>txt(l,x+M(6.5),by+M(6)+i*M(4.5),F(500,8),INK));else txt("—",x+M(6.5),by+M(6),F(500,8),MUTE)}});
-      y=t2+bh+M(8)});
+        if(cl){const by=t2+M(50);rr(x+M(3),by,w-M(6),ch,M(3));g.fillStyle=n===ev.length?"#eef2ff":SOFT;g.fill();g.fillStyle=ACOL[k];rr(x+M(3),by,M(1.2),ch,M(.6));g.fill();
+          if(com[k].length)com[k].forEach((l,i)=>txt(l,x+M(6.5),by+M(5.6)+i*M(4.2),F(500,7.8),INK));else txt("—",x+M(6.5),by+M(6),F(500,8),MUTE)}});
+      y=t2+bh+M(7)});
   }else{title("Valutazione tecnica");txt("Nessuna valutazione inserita.",M(14),y+M(4),F(500,9),MUTE);y+=M(14)}
   /* note in due colonne, dopo tutte le valutazioni */
   [[SK_NOTES[0],SK_NOTES[1]],[SK_NOTES[2],SK_NOTES[3]]].forEach(pair=>{const Ls=pair.map(([k])=>{const tx=String(sk[k]||"").trim()||"—";return {k,tx,L:wrap(tx,F(400,9),M(80))}});
