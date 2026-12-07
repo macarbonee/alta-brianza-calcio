@@ -2451,3 +2451,7 @@ body{min-height:100vh;min-height:100dvh}
   main.ros3>section,main.ros3 .role-group,main.ros3 .players{animation-name:rosFade!important;transform:none!important;filter:none!important}
 }
 @keyframes rosFade{from{opacity:0}to{opacity:1}}
+/* colonne affiancate: ognuna scorre per conto suo, e arrivata in fondo (o se non ha niente da scorrere) passa lo scorrimento alla pagina */
+@media (min-width:1160px) and (orientation: landscape){
+  .hside,main.ros3 .pl-det-in{overscroll-behavior:auto!important;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+}
