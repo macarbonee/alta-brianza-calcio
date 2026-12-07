@@ -2345,7 +2345,7 @@ header.top .wrap{max-width:none}
 .hside{display:none}
 @media (min-width:1160px) and (orientation: landscape){
   :root{--lz:252px;--rz:400px}
-  header.top .wrap{padding-left:max(24px,env(safe-area-inset-left,0px))}
+  header.top .wrap{padding-left:calc((var(--lz) - 208px) / 2 + 23px + env(safe-area-inset-left,0px))}
   .tabbar,html.pinbar .tabbar{width:208px!important;left:calc((var(--lz) - 208px) / 2 + env(safe-area-inset-left,0px))!important;border-radius:26px}
   .tabbar .in{gap:4px;padding:8px}
   .tabbar button{flex-direction:row!important;justify-content:flex-start;gap:14px;height:54px;padding:0 16px;font-size:15px;font-weight:600;border-radius:18px;text-align:left}
