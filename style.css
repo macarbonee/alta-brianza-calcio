@@ -2354,7 +2354,11 @@ header.top .wrap{max-width:none}
   .pitch.hz{--pw:min(calc(100vw - var(--lz) - 24px),1300px,calc((100dvh - 72px - 24px - env(safe-area-inset-top,0px)) * 1.75));margin-left:calc((100% - var(--pw)) / 2 + var(--lz) / 2)}
   main.wrap.home3{--ex:max(0px,(100vw - var(--lz) - var(--rz) - 760px) / 2);max-width:none;margin:0;padding-left:calc(var(--lz) + 12px + var(--ex));padding-right:calc(var(--rz) + 12px + var(--ex))}
   .td-inl{display:none}
-  .hside{display:flex;flex-direction:column;gap:14px;position:fixed;z-index:4;right:max(24px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 92px);width:calc(var(--rz) - 48px);max-height:calc(100dvh - 108px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:8px;animation:hsIn .5s cubic-bezier(.22,1,.36,1) both}
+  /* colonna destra dentro la pagina (griglia a due colonne): scorre con essa e si ferma sotto l'intestazione con sticky, senza script */
+  main.wrap.home3{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--rz) - 48px);column-gap:36px;row-gap:0;padding-right:calc(24px + var(--ex))}
+  main.wrap.home3>*{grid-column:1;margin-bottom:26px;min-width:0}
+  main.wrap.home3>.hside{grid-column:2;align-self:start;margin:0}
+  .hside{display:flex;flex-direction:column;gap:14px;position:sticky;z-index:4;top:calc(env(safe-area-inset-top,0px) + 88px);max-height:calc(100dvh - 104px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:8px}
   .hside::-webkit-scrollbar{display:none}
 }
 @keyframes hsIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
@@ -2391,5 +2395,11 @@ header.top .wrap{max-width:none}
 /* schermo largo: niente sfocatura dietro alle schede che scorrono (lo sfondo è uniforme, l'aspetto resta lo stesso) e scorrimento fluido */
 @media (min-width:900px) and (orientation: landscape){
   main.wrap :is(.card,.tot,.pod,.qitem,.mchip,.mod,.bch,.ev,.mcard,.pl,.next,.tper,.dr-arch,.rsum-t,.countdown),.hside,.hside *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-  .hside{will-change:translate;contain:layout paint}
+}
+
+/* la pagina copre sempre tutto lo schermo: niente fascia di colore diverso sotto quando il contenuto è corto */
+body{min-height:100vh;min-height:100dvh}
+@media (min-width:1160px) and (orientation: landscape){
+  .tabbar,html.pinbar .tabbar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--surface) 94%,transparent)!important}
+  header.top{box-shadow:none}
 }

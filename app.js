@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796650533";
+const APP_V="1796651158";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -521,7 +521,6 @@ function render(){
   <main class="wrap ${anim}${tab==="squadra"?" home3":""}">
     ${body}
   </main>
-  ${tab==="squadra"?homeSide():""}
   ${dirty&&saveFailed?`<div class="savebar"><div class="in">Modifiche non salvate <button class="btn bib small" id="save" ${saving?"disabled":""}>${saving?'<span class="spin" aria-hidden="true"></span>':""}Salva</button></div></div>`:""}
   <nav class="tabbar" aria-label="Sezioni"><div class="in"><span class="glass" id="glass" aria-hidden="true"></span>
     ${ORDER.map(t=>`<button data-tab="${t}" ${t===tab?'aria-current="page"':""}>${ICON[t]}${{squadra:"Home",partite:"Partite",allenamenti:`<span class="tb-s">Allenam.</span><span class="tb-l">Allenamenti</span>`,rosa:"Rosa",tattica:"Tattica",giocatore:"Giocatore"}[t]}</button>`).join("")}
@@ -547,16 +546,16 @@ function vSquadra(){
     hero=`<section><h2>Prossimo impegno ${canEdit?'<button class="btn small primary addbtn" data-add="event">+ Impegno</button>':""}</h2>${heroCard(nx,true)}${kidConvHTML(nx)}
 ${queue(upcoming.slice(1,4))}</section>`;
   }
-  /* da fare (solo mister): sul telefono subito dopo il prossimo impegno; su schermo largo sta nella colonna di destra */
-  {const td=todoHTML();if(td)hero+=`<section class="td-inl"><h2>Da fare</h2>${td}</section>`}
+
   const askPush=pushState()==="default"&&(()=>{try{return !localStorage.getItem("ab-push-ask")}catch(_){return false}})();
-  hero=(askPush?`<div class="card push-ask"><span class="pa-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><div><b>Attiva le notifiche</b><small>Ti avvisiamo quando escono le convocazioni.</small></div><div class="pa-b"><button class="btn small" id="paNo">Non ora</button><button class="btn small primary" id="paYes">Attiva</button></div></div>`:"")+hero;
+  hero=(askPush?`<div class="card push-ask"><span class="pa-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><div><b>Attiva le notifiche</b><small>Ti avvisiamo quando escono le convocazioni.</small></div><div class="pa-b"><button class="btn small" id="paNo">Non ora</button><button class="btn small primary" id="paYes">Attiva</button></div></div>`:"")+homeSide(askPush?2:1)+hero;
   return hero+vCal()+`
   <section><h2>Campionato · Risultati
     <span class="form">${results.slice(0,5).reverse().map(e=>`<span class="res ${res(e)}" title="${esc(matchTitle(e))}">${res(e)}</span>`).join("")}</span></h2>
     <div class="mlist">${results.slice(0,3).map(evRow).join("")||'<div class="card empty">Nessuna partita giocata.</div>'}</div>
     ${results.length?'<div class="more-wrap"><button class="btn more" data-go="partite">Altro<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>':""}
   </section>
+  ${(()=>{const td=todoHTML();return td?`<section class="td-inl"><h2>Da fare</h2>${td}</section>`:""})()}
   ${FAM?"":vMarcatori()}`;
 }
 function evRow(e){
@@ -649,7 +648,7 @@ function bindTodo(){document.querySelectorAll("[data-todo]").forEach(b=>b.onclic
   if(k==="tac"){goTab("tattica");return}
   if(k==="att"||k==="plan"){openTrain(id,b);return}
   openEvent(id,b)})}
-function homeSide(){const T=pd(todayISO);
+function homeSide(row){const T=pd(todayISO);
   const nm=S.events.filter(e=>e.type==="partita"&&!played(e)&&e.date>=todayISO).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
   const results=sorted().filter(played).reverse().slice(0,5).reverse();
   let h="";
@@ -665,7 +664,7 @@ function homeSide(){const T=pd(todayISO);
   if(!FAM){const g=goalsMap(),top=Object.entries(g).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
     if(top.length)h+=`<div class="card"><h4>Marcatori</h4>${top.map(([id,n],i)=>`<div class="hs-sc"><i>${i+1}</i><span>${nameHTML(pname(id))}</span><b>${n}</b></div>`).join("")}</div>`}
   const td=todoHTML();if(td)h+=`<div class="hs-td"><h4>Da fare · mister</h4>${td}</div>`;
-  return h?`<aside class="hside" aria-label="Riepilogo">${h}</aside>`:""}
+  return h?`<aside class="hside" style="grid-row:${row||1} / span 14" aria-label="Riepilogo">${h}</aside>`:""}
 /* ritrovo: un'ora prima del calcio d'inizio (come nel PDF delle convocazioni) */
 function ritDefault(e){const [h,m]=String(e.time||"").split(":").map(Number);if(isNaN(h))return "";const t=(h*60+(m||0)-60+1440)%1440;
   return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
@@ -3171,16 +3170,7 @@ function bindPushAsk(){const y=$("#paYes"),n=$("#paNo");if(!y)return;
   const gone=()=>{try{localStorage.setItem("ab-push-ask","1")}catch(_){}const c=$(".push-ask");if(c){c.style.transition="opacity .25s,transform .25s";c.style.opacity=0;c.style.transform="scale(.97)";setTimeout(()=>{const y0=scrollY;render();scrollTo(0,y0)},260)}};
   n.onclick=gone;y.onclick=async()=>{y.disabled=true;const ok=await pushSub(true).catch(()=>false);toast(ok?"Notifiche attivate":"Notifiche non attivate");gone()}}
 /* colonna di destra della Home: parte alla stessa altezza del tasto "+ Impegno" (anche con l'avviso delle notifiche sopra) */
-let hsRaf=0,hsMin=0,hsRef=0;
-/* posizione calcolata solo all'apertura e quando cambia la finestra; scorrendo si sposta con translate (niente ricalcolo della pagina) */
-function hsPlace(){const hs=document.querySelector(".hside");if(!hs||getComputedStyle(hs).display==="none")return;
-  const ref=document.querySelector("main.home3 section h2"),hd=document.querySelector("header.top");if(!ref)return;
-  const abs=el=>{let y=0;for(;el;el=el.offsetParent)y+=el.offsetTop;return y}/* offsetTop non risente delle animazioni di entrata */;
-  hsMin=(hd?hd.offsetHeight+(parseFloat(getComputedStyle(hd).top)||0):72)+16;hsRef=abs(ref);
-  hs.style.top=hsMin+"px";hs.style.maxHeight=(innerHeight-Math.max(hsMin,hsRef-scrollY)-16)+"px";hsScroll()}
-function hsScroll(){const hs=document.querySelector(".hside");if(!hs)return;hs.style.translate=`0 ${Math.max(0,Math.round(hsRef-scrollY-hsMin))}px`}
-addEventListener("scroll",()=>{if(!hsRaf)hsRaf=requestAnimationFrame(()=>{hsRaf=0;hsScroll()})},{passive:true});addEventListener("resize",()=>hsPlace());
-function bind(){bindPushAsk();bindTodo();hsPlace();
+function bind(){bindPushAsk();bindTodo();
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(dragJustEnded)return;if(b.dataset.tab===tab){window.scrollTo({top:0,behavior:"smooth"});return}goTab(b.dataset.tab)});
   const sv=$("#save");if(sv)sv.onclick=save;
   const pm=$("#prevM"),nm=$("#nextM");
