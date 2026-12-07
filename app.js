@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796612026";
+const APP_V="1796612263";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1824,7 +1824,7 @@ function openDrill(ref){
     return `${ps?`<span class="dr-seg">${pb("stand","Fermo",ps==="stand")}${pb("run","In corsa",ps==="run")}${pb("drib","Conduzione",ps==="drib")}${it.team==="gk"?pb("diveL","Tuffo ←",ps==="dive"&&(it.dv||1)<0)+pb("diveR","Tuffo →",ps==="dive"&&(it.dv||1)>0):""}</span>`:""}
       ${(it&&it.t==="cin")||(!it&&tool==="cin")?`<span class="dr-fills dr-cins" aria-label="Colore dei cinesini">${!it?'<em>Colore</em>':""}${DR_CIN.map(c=>`<button type="button" class="${(it?(it.c||DR_CIN[0]):drCin)===c?"on":""}" data-dra="${it?"cin":"cinT"}:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
       ${it&&it.t==="r"?`<span class="dr-fills" aria-label="Colore del riquadro"><button type="button" class="${it.fill?"":"on"}" data-dra="fill:" title="Vuoto" aria-label="Vuoto"><i class="none"></i></button>${DR_FILLS.map(c=>`<button type="button" class="${it.fill===c?"on":""}" data-dra="fill:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
-      ${it&&it.t==="a"?`<span class="dr-seg dr-size" aria-label="Spessore della freccia"><button type="button" data-dra="thinner" aria-label="Più sottile" ${(it.w||1)<=.5?"disabled":""}>−</button><b>Spessore ${Math.round((it.w||1)*100)}%</b><button type="button" data-dra="thicker" aria-label="Più spessa" ${(it.w||1)>=2.5?"disabled":""}>+</button></span>`:""}
+      ${it&&it.t==="a"?(()=>{const v=Math.round((it.w||1)*100),c=DR_ACOL[it.kind]||"#46c8ff";return `<label class="dr-seg dr-thk" style="--ac:${c};--p:${((v-50)/2).toFixed(1)}%"><span>Spessore</span><input type="range" data-drw min="50" max="250" step="5" value="${v}" aria-label="Spessore della freccia"><b>${v}%</b></label>`})():""}
       ${it&&it.x!=null?`<span class="dr-seg dr-size"><button type="button" data-dra="smaller" aria-label="Rimpicciolisci">−</button><b>${Math.round((it.s||1)*100)}%</b><button type="button" data-dra="bigger" aria-label="Ingrandisci">+</button></span>`:""}
       ${it&&DR_ROT.has(it.t)?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it?`<button type="button" class="btn dr-act" data-dra="ren">${it.t==="txt"?"Modifica testo":"Rinomina"}</button>`+'<button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
       <span class="hist dr-hist"><button type="button" data-dra="undo" aria-label="Annulla" title="Annulla" ${undo.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" data-dra="redo" aria-label="Ripeti" title="Ripeti" ${redo.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>${D().draw.items.length?'<button type="button" class="btn dr-act" data-dra="clear">Svuota</button>':""}`};
@@ -1931,6 +1931,12 @@ function openDrill(ref){
         else if(a==="num"){const n=+it.n||0;if(n>=11)delete it.n;else it.n=n?n+1:nextNum(it.team)}
         if(it.s===1)delete it.s}
       items();commit()};
+    /* spessore freccia: cursore da trascinare; mentre trascini si ridisegna solo il campo */
+    if(sbEl){sbEl.addEventListener("input",ev=>{const r=ev.target.closest("[data-drw]");if(!r||sel==null)return;const it=D().draw.items[sel];if(!it||it.t!=="a")return;
+        if(!r.dataset.s){r.dataset.s=1;snap()}const v=+r.value;if(v===100)delete it.w;else it.w=v/100;
+        const lb=r.closest(".dr-thk");lb.style.setProperty("--p",((v-50)/2).toFixed(1)+"%");lb.querySelector("b").textContent=v+"%";
+        const g2=ov.querySelector(".dr-items");if(g2)g2.innerHTML=drItemsInner(D().draw,{sel,preview,guide,uid:"ed"})});
+      sbEl.addEventListener("change",ev=>{if(!ev.target.closest("[data-drw]"))return;items();commit()})}
     const bd=ov.querySelector(".dr-board"),isv=ov.querySelector(".dr-items");if(isv){
     /* sul campo vuoto il dito scorre la pagina; su un oggetto, o mentre disegni, no */
     isv.addEventListener("touchstart",ev=>{if(isDraw()||(tool&&tool!=="move")||ev.target.closest("[data-i],[data-rot],[data-h],[data-lab]"))ev.preventDefault()},{passive:false});void bd;
