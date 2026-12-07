@@ -2276,3 +2276,4 @@ button.skd{touch-action:manipulation}
 @media (prefers-reduced-motion:no-preference){.dr-archbtn i{animation:dabNudge 2.6s 1s ease-in-out 2}}
 @keyframes dabNudge{0%,100%{transform:none}50%{transform:translateX(4px)}}
 .dr-archbtn b{white-space:nowrap;font-size:clamp(22px,6.6vw,30px)}
+.dr-by{font-weight:700;color:var(--accent)}
