@@ -77,7 +77,7 @@
 <script>
 /* prima si disegna la schermata d'avvio, poi (con lo stile pronto) si caricano i programmi in ordine */
 (function(){
-  var srcs=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js","config.js","logos.js","app.js"],i=0;
+  var srcs=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js","config.js","logos.js","sprites.js","app.js"],i=0;
   function next(){if(i>=srcs.length)return;var el=document.createElement("script");el.src=srcs[i++];el.async=false;el.onload=next;el.onerror=next;document.body.appendChild(el)}
   window.__go=function(){window.__go=null;next()};
   if(window.__css)window.__go();

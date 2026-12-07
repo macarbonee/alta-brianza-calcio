@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796608577";
+const APP_V="1796610028";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1626,9 +1626,38 @@ function drHair(H,C,r1,r2,col){const dx=C[0]-H[0],dy=C[1]-H[1],d=Math.hypot(dx,d
   const ux=dx/d,uy=dy/d,a=(d*d+r1*r1-r2*r2)/(2*d),h=Math.sqrt(Math.max(0,r1*r1-a*a)),px=H[0]+ux*a,py=H[1]+uy*a,
     P1=[px-uy*h,py+ux*h],P2=[px+uy*h,py-ux*h],l1=a<0?1:0,l2=(d-a)<0?1:0;
   return `<path d="M${f(P1[0])} ${f(P1[1])}A${r1} ${r1} 0 ${l1} 0 ${f(P2[0])} ${f(P2[1])}A${r2} ${r2} 0 ${l2} 0 ${f(P1[0])} ${f(P1[1])}Z" fill="${col}"/>`}
+/* giocatori realistici: figure ritagliate dal modello scelto (sprites.js), divisa colorata con il colore della squadra */
+const DR_SPRK={};let drSprReady=false,drUse=null;
+function drSprLoad(){if(drSprLoad.p||!window.DR_SPR)return;drSprLoad.p=1;const ks=Object.keys(DR_SPR);let n=0;
+  ks.forEach(k=>{const sp=DR_SPR[k];sp.ib=new Image();sp.ik=new Image();let c=0;const done=()=>{if(++c<2)return;if(++n===ks.length){drSprReady=true;document.dispatchEvent(new Event("drspr"))}};
+    sp.ib.onload=sp.ik.onload=sp.ib.onerror=sp.ik.onerror=done;sp.ib.src=sp.b;sp.ik.src=sp.k})}
+function drSprWait(){drSprLoad();return drSprReady||!window.DR_SPR?Promise.resolve():new Promise(r=>{document.addEventListener("drspr",r,{once:true});setTimeout(r,4000)})}
+function drSprite(name,col){const key=name+col;if(DR_SPRK[key])return DR_SPRK[key];if(!drSprReady)return null;const sp=DR_SPR[name];
+  const cv=document.createElement("canvas");cv.width=sp.w;cv.height=sp.h;const g=cv.getContext("2d");g.drawImage(sp.ik,0,0);
+  const im=g.getImageData(0,0,sp.w,sp.h),d=im.data,n=parseInt(col.slice(1),16),cr=(n>>16)*1.25,cg=((n>>8)&255)*1.25,cb=(n&255)*1.25;
+  for(let i=0;i<d.length;i+=4){const l=d[i]/255;d[i]=Math.min(255,l*cr);d[i+1]=Math.min(255,l*cg);d[i+2]=Math.min(255,l*cb)}
+  g.putImageData(im,0,0);g.globalCompositeOperation="destination-over";g.drawImage(sp.ib,0,0);
+  return DR_SPRK[key]=cv.toDataURL("image/png")}
+/* quale figura per ogni direzione: 0 profilo destro, 2 di fronte, 4 profilo sinistro, 6 di spalle */
+setTimeout(()=>drSprLoad(),0);
+const DR_STAND={0:["s_side",0],1:["s_tq",0],2:["s_front",0],3:["s_tq",1],4:["s_side",1],5:["s_back",1],6:["s_back",0],7:["s_back",0]};
+function drPerson(it,dw){const gk=it.team==="gk",pose=it.pose||"stand";drSprLoad();
+  if(!drSprReady)return drPersonVec(it,dw);
+  if(pose==="dive"&&gk){/* tuffo: figura in posizione di parata, distesa verso il lato scelto */const dv=it.dv||1,col=drTeam(dw,it.team).c,href=drSprite("def",col);if(!href)return drPersonVec(it,dw);
+    const sp=DR_SPR.def,u=7.4*(it.s||1)/(sp.fy-sp.top),hy=sp.top+(sp.fy-sp.top)*.5,id="sp_def"+col.slice(1);
+    let ref;if(drUse){if(!drUse.has(id))drUse.set(id,`<image id="${id}" href="${href}" width="${sp.w}" height="${sp.h}"/>`);ref=`<use href="#${id}"/>`}else ref=`<image href="${href}" width="${sp.w}" height="${sp.h}"/>`;
+    return `<ellipse cx="${it.x}" cy="${it.y}" rx="${3.4*(it.s||1)}" ry="${.5*(it.s||1)}" fill="#000" opacity=".26"/><g transform="translate(${it.x} ${(it.y-1.6*(it.s||1)).toFixed(2)}) rotate(${dv*76}) scale(${u.toFixed(4)}) translate(${-sp.fx} ${-hy})">${ref}</g>`}
+  const k=Math.round((((it.rot??90)%360)+360)%360/45)%8;let name,mir;
+  if(pose==="run"||pose==="drib"){name=pose;mir=k>=3&&k<=5}else [name,mir]=DR_STAND[k],mir=!!mir;
+  const col=drTeam(dw,it.team).c,href=drSprite(name,col);if(!href)return drPersonVec(it,dw);
+  const sp=DR_SPR[name],u=7.4*(it.s||1)/(sp.fy-sp.top),id="sp_"+name+col.slice(1);
+  let ref;if(drUse){if(!drUse.has(id))drUse.set(id,`<image id="${id}" href="${href}" width="${sp.w}" height="${sp.h}"/>`);ref=`<use href="#${id}"/>`}
+  else ref=`<image href="${href}" width="${sp.w}" height="${sp.h}"/>`;
+  const sw=(pose==="stand"?1.15:1.9)*(it.s||1);
+  return `<ellipse cx="${it.x}" cy="${it.y}" rx="${sw}" ry="${.42*(it.s||1)}" fill="#000" opacity=".3"/><g transform="translate(${it.x} ${it.y}) scale(${(mir?-u:u).toFixed(4)} ${u.toFixed(4)}) translate(${-sp.fx} ${-sp.fy})">${ref}</g>`}
 /* carnagione e capelli: ogni giocatore ne riceve una quando lo metti, così la squadra non sembra fatta di cloni */
 const DR_LOOKS=[["#eab48f","#3b2717"],["#f3cba8","#b8874d"],["#d9a07a","#1e140d"],["#c08660","#2b1d14"],["#8d5a3b","#141012"],["#f1c7a3","#6b4423"],["#e2ad86","#141012"]];
-function drPerson(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T.c,dark=drShade(shirt,.72),shorts=gk?"#23262f":drShade(shirt,.36),sock=gk?"#23262f":drShade(shirt,.92),
+function drPersonVec(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T.c,dark=drShade(shirt,.72),shorts=gk?"#23262f":drShade(shirt,.36),sock=gk?"#23262f":drShade(shirt,.92),
     LK=DR_LOOKS[(it.v||0)%DR_LOOKS.length],skin=LK[0],skinD=drShade(skin,.84),hair=LK[1],boot="#16171c",glove="#eef1f6",fg=drLight(shirt)?"#2a2100":"#fff";
   let pose=it.pose||"stand";if(pose==="dive"&&!gk)pose="stand";const P=DR_POSES[pose]||DR_POSES.stand,R=Math.PI/180;
   let a=(it.rot??90)*R;/* in tuffo di profilo si vedrebbe di scorcio: lo giro di 3/4 */if(pose==="dive"&&Math.abs(Math.cos(a))>.85)a+=Math.cos(a)>0?Math.PI/4:-Math.PI/4;
@@ -1775,7 +1804,8 @@ function drSelUI(it,i,dw){if(!it)return "";const nm=esc(drName(it,dw)),w=Math.ma
     s+=`<ellipse cx="${it.x}" cy="${it.y}" rx="${4.6*sc}" ry="${1.9*sc}" fill="none" stroke="rgba(255,224,102,.55)" stroke-width=".2" pointer-events="none"/><g data-rot="${i}"><circle cx="${hx}" cy="${hy}" r="1.35" fill="#ffe066" stroke="#2a2100" stroke-width=".22"/><path d="M${hx-.55} ${hy+.1}a.6 .6 0 1 1 .3 .5" fill="none" stroke="#2a2100" stroke-width=".22"/><circle cx="${hx}" cy="${hy}" r="2.6" fill="transparent"/></g>`}
   return s}
 function drDefs(uid){return `<defs>${Object.entries(DR_ACOL).map(([k,c])=>`<marker id="ah${k}${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join("")}</defs>`}
-function drItemsInner(dw,o){const uid=o.uid,items=(dw&&dw.items)||[],flat=it=>it.t==="a"||it.t==="l"||it.t==="r";
+function drItemsInner(dw,o){const prev=drUse;drUse=new Map();try{const body=drItemsInnerRaw(dw,o);return `<defs>${[...drUse.values()].join("")}</defs>`+body}finally{drUse=prev}}
+function drItemsInnerRaw(dw,o){const uid=o.uid,items=(dw&&dw.items)||[],flat=it=>it.t==="a"||it.t==="l"||it.t==="r";
   const order=items.map((it,i)=>i).filter(i=>!flat(items[i])).sort((p,q)=>(items[p].t==="txt")-(items[q].t==="txt")||items[p].y-items[q].y);
   return drDefs(uid)+items.map((it,i)=>it.t==="r"||it.t==="l"?drItemSVG(it,i,o.sel,uid,dw):"").join("")+items.map((it,i)=>it.t==="a"?drItemSVG(it,i,o.sel,uid,dw):"").join("")
     +order.map(i=>drItemSVG(items[i],i,o.sel,uid,dw)).join("")+(o.guide?`<line x1="${o.guide[0]}" y1="${o.guide[1]}" x2="${o.guide[2]}" y2="${o.guide[3]}" stroke="#ffe066" stroke-width=".2" stroke-dasharray=".5 .6" opacity=".9" pointer-events="none"/>`:"")+(o.preview?drItemSVG(o.preview,-1,null,uid,dw):"")+(o.sel!=null&&items[o.sel]?drSelUI(items[o.sel],o.sel,dw):"")}
@@ -1972,7 +2002,7 @@ function openDrill(ref){
       const ex=d.src&&S.drills.find(x=>x.id===d.src);if(ex){Object.assign(ex,copy,{id:ex.id});toast("Esercizio aggiornato nell'archivio")}else{copy.id=drId();copy.created=Date.now();if(ABD_ME&&ABD_ME.first)copy.by=ABD_ME.first;S.drills.push(copy);d.src=copy.id;toast("Esercizio salvato nell'archivio")}
       ab.textContent="Aggiorna nell'archivio";commit(true)};
     const db=ov.querySelector("#dr_del");db.onclick=()=>{if(!db.dataset.c){db.dataset.c=1;db.textContent="Tocca di nuovo per confermare";return}ref.remove();commit(true);ov.id="";document.removeEventListener("pointerdown",onDocDown,true);ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()}};
-  draw();ovIn(ov);
+  draw();ovIn(ov);document.addEventListener("drspr",()=>{if(ov.isConnected)items()},{once:true});
   const key=ev=>{if(ev.key==="Escape"&&ov.isConnected&&!document.getElementById("sheetbg")){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
 const DR_BIN='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',DR_PEN='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
 /* targhette degli esercizi: trascinando a sinistra compaiono Modifica ed Elimina, come nella Rosa */
@@ -2087,7 +2117,7 @@ function openDrills(pickFor,after){
   draw();ovIn(ov);
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()})}
 /* PDF degli esercizi (una scheda allenamento o un singolo esercizio) */
-async function drillCanvases(o){
+async function drillCanvases(o){await drSprWait();
   try{await Promise.all([...["400","600","700","800"].map(w=>document.fonts.load(`${w} 20px Sora`)),document.fonts.load("700 20px Antonio")])}catch(_){}
   const s=7.88,W=Math.round(210*s),H=Math.round(297*s),M=v=>v*s;
   const F=(w,pt,fam)=>`${w} ${pt*0.3528*s}px ${fam==="d"?"Antonio, 'Arial Narrow', sans-serif":"Sora, system-ui, sans-serif"}`;
