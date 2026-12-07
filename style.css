@@ -2314,3 +2314,15 @@ button.skd{touch-action:manipulation}
 /* editor esercizi: colori delle frecce */
 .dr-arcs{flex-wrap:wrap;max-width:100%}
 .dr-arcs i{box-shadow:inset 0 0 0 1.5px rgba(140,150,170,.6)}
+/* rosa: la targhetta stessa si allunga verso il basso, un unico riquadro senza doppioni */
+.plw .pl{transition:transform .38s cubic-bezier(.22,1,.36,1),border-radius .25s}
+.plw.open .pl{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent;box-shadow:none}
+.plw.open .pl::before{background:var(--rc)}
+.plw.open .pl-rep{margin-top:0;border-radius:0 0 22px 22px;border-top:0!important;border-left:1px solid var(--glass-line)!important;box-shadow:inset 5px 0 0 var(--rc),var(--shadow);padding:4px 16px 16px 21px}
+.plw.open .pl-rep::before{content:"";display:block;height:1px;margin:0 0 4px;background:var(--glass-line)}
+.pl-rep .rep-head{align-items:flex-start;margin:0}
+.pl-rep .rep-head .rep-pos{flex:1;min-width:0;padding-top:2px}
+.pl-rep .rep-ph{width:72px;height:72px}
+.plw.open .pl::after{-webkit-mask-image:linear-gradient(180deg,#000 35%,transparent);mask-image:linear-gradient(180deg,#000 35%,transparent)}
+.pl-rep .rep-pos small{font:600 11.5px var(--f-ui);color:var(--muted)}
+.plw.open .pl{border-bottom-width:0}

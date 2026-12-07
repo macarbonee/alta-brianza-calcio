@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796613054";
+const APP_V="1796648626";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2478,11 +2478,11 @@ function plToggle(w,open){const rm=reducedM()||!document.body.animate;
     all.forEach(el=>{const dy=top0.get(el)-el.getBoundingClientRect().top;if(Math.abs(dy)>.5)el.animate([{transform:`translateY(${dy}px)`},{transform:"none"}],{duration:420,easing:"cubic-bezier(.22,1,.36,1)"})});after&&after()};
   const setOpen=(x,v)=>{x.classList.toggle("open",v);const c=x.querySelector(".pl");if(c)c.setAttribute("aria-expanded",String(v))};
   const reveal=x=>{const inn=x.querySelector(".pl-rep");if(!inn||rm)return;
-    inn.animate([{clipPath:"inset(0 0 100% 0 round 22px)",opacity:.4,transform:"translateY(-10px)"},{clipPath:"inset(0 0 0% 0 round 22px)",opacity:1,transform:"none"}],{duration:440,easing:"cubic-bezier(.22,1,.36,1)"});
-    inn.querySelectorAll(".rep-grid>div,.rep-att>div,.rg-list>div,.sk-btn").forEach((el,i)=>el.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:360,delay:90+Math.min(i,10)*40,easing:"cubic-bezier(.22,1,.36,1)",fill:"backwards"}));
+    inn.animate([{clipPath:"inset(0 0 100% 0 round 0 0 22px 22px)",opacity:.4},{clipPath:"inset(0 0 0% 0 round 0 0 22px 22px)",opacity:1}],{duration:440,easing:"cubic-bezier(.22,1,.36,1)"});
+    inn.querySelectorAll(".rep-head,.rep-att>div,.rg-list>div,.sk-btn").forEach((el,i)=>el.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:360,delay:90+Math.min(i,10)*40,easing:"cubic-bezier(.22,1,.36,1)",fill:"backwards"}));
     const gb=inn.querySelector(".rg-h b");if(gb){const n=parseInt(gb.textContent)||0;if(n>0){const t0=performance.now(),st=t=>{const p=Math.min(1,(t-t0)/600);gb.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(st)};gb.textContent="0";requestAnimationFrame(st)}}};
   const hide=(x,done)=>{const inn=x.querySelector(".pl-rep");if(!inn||rm){done();return}
-    const an=inn.animate([{clipPath:"inset(0 0 0% 0 round 22px)",opacity:1},{clipPath:"inset(0 0 100% 0 round 22px)",opacity:.3}],{duration:200,easing:"ease-in",fill:"forwards"});an.onfinish=()=>{done();an.cancel()}};
+    const an=inn.animate([{clipPath:"inset(0 0 0% 0 round 0 0 22px 22px)",opacity:1},{clipPath:"inset(0 0 100% 0 round 0 0 22px 22px)",opacity:.3}],{duration:200,easing:"ease-in",fill:"forwards"});an.onfinish=()=>{done();an.cancel()}};
   if(plAnim)return;plAnim=true;setTimeout(()=>plAnim=false,rm?0:260);
   if(open){if(others.length){others.forEach(x=>hide(x,()=>{}));setTimeout(()=>flip(()=>{others.forEach(x=>setOpen(x,false));setOpen(w,true)},()=>reveal(w)),rm?0:190)}
     else flip(()=>setOpen(w,true),()=>reveal(w))}
@@ -2504,14 +2504,9 @@ function vRosa(){
         ${jersey(p)}<div><div class="pl-name">${nameHTML(p.name)}</div>${rolesHTML(p)}</div>${g[p.id]?`<span class="goalb ${g[p.id]===topG?"top":""}" title="Gol segnati">${g[p.id]===topG?STAR:BALL}<b>${g[p.id]}</b></span>`:""}
       </div>
       <div class="pl-det"><div class="pl-det-in"><div class="card pl-rep" style="--rc:${RCOL[p.role]}">
-        <div class="rep-head">${photoBox(p,"rep-ph")}<div class="rep-hid"><div><small>Nome</small><b class="rn">${nameHTML(p.name)}</b></div><div><small>Numero</small><b>${esc(p.num)}</b></div></div></div>
+        <div class="rep-head">${photoBox(p,"rep-ph")}<div class="rep-pos"><small>Posizioni in campo ${canEdit?`<button class="rep-ed" data-edit-pl="${p.id}">Modifica</button>`:""}</small><div class="pchips">${posChips(p)}</div>
+            ${(p.pos2||[]).length?'<span class="pleg"><i></i>principale <i class="d"></i>alternativa</span>':""}</div></div>
         ${canEdit&&!FAM?`<button type="button" class="btn primary sk-btn" data-sk="${p.id}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Scheda giocatore</span></button>`:""}
-        <div class="rep-grid">
-          <div><small>Ruolo</small><b><i style="background:${RCOL[p.role]}"></i>${esc(p.role)}</b></div>
-          ${p.role2&&p.role2!==p.role?`<div><small>Secondo ruolo</small><b><i style="background:${RCOL[p.role2]}"></i>${esc(p.role2)}</b></div>`:""}
-          <div class="rep-pos"><small>Posizioni in campo ${canEdit?`<button class="rep-ed" data-edit-pl="${p.id}">Modifica</button>`:""}</small><div class="pchips">${posChips(p)}</div>
-            ${(p.pos2||[]).length?'<span class="pleg"><i></i>principale <i class="d"></i>alternativa</span>':""}</div>
-        </div>
         ${(()=>{if(FAM)return "";const a=playerAtt(p.id);return a.tot?`<div class="rep-att"><div><small>Presenze allenamenti</small><b>${a.pres}<i>/${a.tot}</i> <em>${Math.round(a.pres/a.tot*100)}%</em></b></div><div><small>RPE medio</small><b style="color:${RPEC(a.rpe==null?null:Math.round(a.rpe))}">${a.rpe==null?"–":a.rpe.toFixed(1)}</b></div></div>`:""})()}
         ${FAM&&!FAM_STATS?"":`<div class="rep-goals"><div class="rg-h"><small>Gol stagione</small><b>${g[p.id]||0}</b></div>
           ${ms.length?`<div class="rg-list">${ms.map(e=>{const d=pd(e.date);return `<div><span>${crestImg(e.opponent,false,"sm")}vs ${esc(e.opponent)}</span><span class="rg-d">${d.getDate()} ${MESI[d.getMonth()].slice(0,3)}</span><b>${e.scorers[p.id]}</b></div>`}).join("")}</div>`:'<div class="ev-sub">Ancora nessun gol in partita.</div>'}
