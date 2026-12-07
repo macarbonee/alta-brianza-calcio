@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796607966";
+const APP_V="1796608249";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2052,9 +2052,9 @@ function openDrills(pickFor,after){
     let body;
     if(cur===null){const noF=ar.filter(x=>inF(x,"-")).length;
       const tile=(id,name,n,cls="",c)=>`<button type="button" class="da-fold ${cls}" data-fo="${id}" style="--fc:${c}">${drFolderSVG(c,n)}<span class="fo-n">${n}</span><b>${esc(name)}</b><small>${n?n+" "+(n===1?"esercizio":"esercizi"):"vuota"}</small></button>`;
-      const mins=ar.reduce((a,x)=>a+(+x.dur||0),0),stars=ar.filter(x=>+x.diff).length?(ar.reduce((a,x)=>a+(+x.diff||0),0)/ar.filter(x=>+x.diff).length):0;
+      const stars=ar.filter(x=>+x.diff).length?(ar.reduce((a,x)=>a+(+x.diff||0),0)/ar.filter(x=>+x.diff).length):0;
       body=`<div class="da-hero"><small>${pickFor?"Scegli un esercizio da aggiungere":"Condiviso tra tutti i mister dell'annata"}</small><h2>Archivio esercizi</h2>
-        <div class="da-stats"><div><b data-count="${ar.length}">${ar.length}</b><span>eserciz${ar.length===1?"io":"i"}</span></div><div><b data-count="${F.length}">${F.length}</b><span>cartell${F.length===1?"a":"e"}</span></div><div><b data-count="${mins}">${mins}</b><span>minuti di lavoro</span></div>${stars?`<div><b>${stars.toFixed(1).replace(".",",")}</b><span>difficoltà media</span></div>`:""}</div>
+        <div class="da-stats"><div><b data-count="${ar.length}">${ar.length}</b><span>eserciz${ar.length===1?"io":"i"}</span></div><div><b data-count="${F.length}">${F.length}</b><span>cartell${F.length===1?"a":"e"}</span></div>${stars?`<div><b>${stars.toFixed(1).replace(".",",")}</b><span>difficoltà media</span></div>`:""}</div>
         <svg class="da-hero-art" viewBox="0 0 200 120" aria-hidden="true"><rect x="10" y="10" width="180" height="100" rx="10" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><path d="M100 10v100" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><circle cx="100" cy="60" r="16" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><path class="da-art-a" d="M40 85Q70 40 120 50" fill="none" stroke="#46c8ff" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/><circle cx="40" cy="85" r="6" fill="#f0a81c"/><circle cx="120" cy="50" r="6" fill="#fff"/><circle cx="150" cy="75" r="6" fill="#e0453a"/></svg></div>
         <div class="da-folds">${tile("*","Tutti gli esercizi",ar.length,"all","#2a4bd0")}${F.map((f,k)=>tile(f.id,f.name,ar.filter(x=>x.folder===f.id).length,"",f.c||DR_FOLD_COL[k%DR_FOLD_COL.length])).join("")}${F.length&&noF?tile("-","Senza cartella",noF,"none","#8a93ad"):""}
           <button type="button" class="da-fold add" id="da_nf"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg><b>Nuova cartella</b><small>Per tema, età o momento della seduta</small></button></div>

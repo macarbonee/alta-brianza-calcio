@@ -2287,3 +2287,4 @@ button.skd{touch-action:manipulation}
 .dr-st svg path{fill:color-mix(in srgb,var(--muted) 30%,transparent)}
 .dr-st svg.on path{fill:#f5b301;filter:drop-shadow(0 0 2px rgba(245,179,1,.45))}
 .dr-st.none svg path{fill:none;stroke:color-mix(in srgb,var(--muted) 55%,transparent);stroke-width:1.6}
+.da-hero-art{width:140px;right:-14px;bottom:-26px;opacity:.6}
