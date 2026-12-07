@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796612497";
+const APP_V="1796613054";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1593,6 +1593,8 @@ function drName(it,dw){if(it.t==="txt")return "Testo";if(it.label)return it.labe
 function drWave(x1,y1,x2,y2,w){w=w||1;const k=1+(w-1)*.6,L=Math.hypot(x2-x1,y2-y1);if(L<3)return `M${x1} ${y1}L${x2} ${y2}`;const ux=(x2-x1)/L,uy=(y2-y1)/L,nx=-uy,ny=ux,end=Math.max(0,L-2.6*Math.sqrt(w));
   let d=`M${x1.toFixed(2)} ${y1.toFixed(2)}`;for(let s=0.6*k;s<=end;s+=0.6*k){const a=Math.sin(s/(2.4*k)*Math.PI*2)*0.9*k;d+=`L${(x1+ux*s+nx*a).toFixed(2)} ${(y1+uy*s+ny*a).toFixed(2)}`}return d+`L${x2.toFixed(2)} ${y2.toFixed(2)}`}
 /* campo realistico (si ridisegna solo quando cambi tipo di campo) */
+/* dentro il rettangolo verde in prospettiva dello spazio libero */
+function drOnPitch(x,y){if(y<7||y>61)return false;const t=(y-7)/54,l=16-14*t,r=84+14*t;return x>=l&&x<=r}
 function drFieldSVG(f,uid){const L='fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".42"';
   let s=`<defs><linearGradient id="gr${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9b48"/><stop offset="1" stop-color="#2f8139"/></linearGradient>
     <radialGradient id="vg${uid}" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient>
@@ -1951,6 +1953,8 @@ function openDrill(ref){
       if(h){const [i,e]=h.dataset.h.split(":").map(Number);snap();drag={mode:"end",i,e};capture();return}
       if(r){snap();drag={mode:"rot",i:+r.dataset.rot};capture();return}
       const dt=isDraw();
+      /* tocco sullo sfondo scuro fuori dal campo verde (spazio libero): si toglie la selezione e si torna a Sposta */
+      if(!g2&&D().draw.field==="free"&&!drOnPitch(P.x,P.y)){if(tool!=="move"||sel!=null){tool="move";sel=null;toolsUI();items()}return}
       const flatHit=g2&&(()=>{const t0=(D().draw.items[+g2.dataset.i]||{}).t;return t0==="r"||t0==="l"||t0==="a"})();
       /* con un elemento scelto, toccare sopra un riquadro, una linea o una freccia mette l'elemento lì */
       if(g2&&+g2.dataset.i>=0&&!(flatHit&&tool!=="move"&&!dt)){const i=+g2.dataset.i,it=D().draw.items[i];
