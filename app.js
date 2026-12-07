@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796670975";
+const APP_V="1796671816";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -531,6 +531,7 @@ function render(){
   <main class="wrap ${anim}${tab==="squadra"||tab==="allenamenti"?" home3":tab==="rosa"?" ros3":tab==="tattica"?" tac3":""}">
     ${body}
   </main>
+  ${tab==="rosa"?rosaSide():""}
   ${dirty&&saveFailed?`<div class="savebar"><div class="in">Modifiche non salvate <button class="btn bib small" id="save" ${saving?"disabled":""}>${saving?'<span class="spin" aria-hidden="true"></span>':""}Salva</button></div></div>`:""}
   <nav class="tabbar" aria-label="Sezioni"><div class="in"><span class="glass" id="glass" aria-hidden="true"></span>
     ${ORDER.map(t=>`<button data-tab="${t}" ${t===tab?'aria-current="page"':""}>${ICON[t]}${{squadra:"Home",partite:"Partite",allenamenti:`<span class="tb-s">Allenam.</span><span class="tb-l">Allenamenti</span>`,rosa:"Rosa",tattica:"Tattica",giocatore:"Giocatore"}[t]}</button>`).join("")}
@@ -1282,9 +1283,9 @@ function bindCvPub(root,onChange){(root||document).querySelectorAll("[data-cvimg
   cvImgURL(e).then(u=>{if(th&&u)th.innerHTML=`<img src="${u}" alt="">`}).catch(()=>{if(th)th.innerHTML='<span class="cv-err">!</span>'});
   b.onclick=()=>{if(long){long=false;return}cvImgURL(e).then(u=>u&&openZoom(u,"Convocazioni vs "+e.opponent)).catch(()=>toast("Non riesco ad aprire le convocazioni: controlla la connessione"))}})}
 /* visore a tutto schermo: pizzica per ingrandire, doppio tocco per zoom, trascina per spostarti */
-function openZoom(src,label){
+function openZoom(src,label,share){
   const ov=document.createElement("div");ov.className="pz";ov.setAttribute("role","dialog");ov.setAttribute("aria-label",label||"Immagine");
-  ov.innerHTML=`<button type="button" class="pz-x" aria-label="Chiudi">×</button><div class="pz-stage"><img src="${src}" alt="${esc(label||"")}" draggable="false"></div><small class="pz-hint">Pizzica dove vuoi per ingrandire · doppio tocco per tornare intero</small>`;
+  ov.innerHTML=`<button type="button" class="pz-x" aria-label="Chiudi">×</button>${share?`<button type="button" class="btn primary pz-share">${esc(share.label||"Condividi")}</button>`:""}<div class="pz-stage"><img src="${src}" alt="${esc(label||"")}" draggable="false"></div><small class="pz-hint">Pizzica dove vuoi per ingrandire · doppio tocco per tornare intero</small>`;
   document.body.appendChild(ov);const img=ov.querySelector("img"),st=ov.querySelector(".pz-stage");
   const fit=()=>{if(!img.naturalWidth)return;const cs=getComputedStyle(st),aw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
     const k=Math.min(aw/img.naturalWidth,ah/img.naturalHeight);img.style.width=Math.floor(img.naturalWidth*k)+"px";img.style.height=Math.floor(img.naturalHeight*k)+"px";s=1;x=0;y=0;apply(false)};
@@ -1308,6 +1309,7 @@ function openZoom(src,label){
   st.addEventListener("pointerup",up);st.addEventListener("pointercancel",up);
   st.addEventListener("wheel",ev=>{ev.preventDefault();zoomAt(Math.min(6,Math.max(1,s*(ev.deltaY<0?1.15:1/1.15))),ev.clientX,ev.clientY);apply(false)},{passive:false});
   const close=()=>{document.removeEventListener("keydown",key);removeEventListener("resize",fit);ov.classList.add("out");setTimeout(()=>ov.remove(),reducedM()?0:220)};
+  if(share){const sb=ov.querySelector(".pz-share");if(sb)sb.onclick=ev=>{ev.stopPropagation();share.run()}}
   const key=ev=>{if(ev.key==="Escape")close()};document.addEventListener("keydown",key);
   ov.querySelector(".pz-x").onclick=close;requestAnimationFrame(()=>ov.classList.add("in"))}
 /* carica l'immagine per le famiglie e segna le convocazioni come pubblicate */
@@ -2387,7 +2389,7 @@ function openScheda(pid){
       <span class="cv-thumb">${here?`<img src="${loc.imgs[0]}" alt="">`:'<span class="spin" aria-hidden="true"></span>'}</span></button>`;
     const b=box.querySelector("button");
     const get=async()=>here?loc:await skFetch(P());
-    b.onclick=async()=>{if(b.dataset.busy)return;b.dataset.busy=1;try{const o=await get();if(o)skShowPdf(P(),o)}catch(x){console.error(x);toast("Non riesco a scaricare il PDF: serve la connessione")}delete b.dataset.busy};
+    b.onclick=async()=>{if(b.dataset.busy)return;b.dataset.busy=1;try{const o=await get();if(o)await skZoom(P(),o)}catch(x){console.error(x);toast("Non riesco a scaricare il PDF: serve la connessione")}delete b.dataset.busy};
     if(!here)get().then(o=>{const t=b.querySelector(".cv-thumb");if(o&&t&&ov.isConnected)t.innerHTML=`<img src="${o.imgs[0]}" alt="">`}).catch(()=>{});
     if(pb){const sp=pb.querySelector("span");if(sp)sp.textContent="Crea di nuovo (aggiornato)"}};
   draw();ovIn(ov);
@@ -2552,6 +2554,16 @@ async function skFetch(p){const m=p.sk&&p.sk.pdf;if(!m||!SB)return null;const lo
   const pdf=await st.download(`${base}/scheda.pdf`);if(pdf.error||!pdf.data)throw pdf.error||new Error("vuoto");
   const imgs=[];for(let i=1;i<=(m.n||1);i++){const r=await st.download(`${base}/p${i}.jpg`);if(r.error||!r.data)throw r.error||new Error("vuoto");imgs.push(await toURL(r.data))}
   const o={pdf:pdf.data,name:`Scheda ${p.name}.pdf`,at:m.at,imgs,by:m.by};await LOC.put("sk:"+p.id,o);return o}
+/* tutte le pagine una sotto l'altra in un'unica immagine, da aprire nel visore come le convocazioni */
+async function skStitch(o){if(o._st)return o._st;const ims=await Promise.all(o.imgs.map(u=>loadImg(u)));const W=1100,gap=24;
+  const hs=ims.map(im=>Math.round(im.height*W/im.width)),cv=document.createElement("canvas");cv.width=W;cv.height=hs.reduce((a,b)=>a+b,0)+gap*(ims.length-1);
+  const g=cv.getContext("2d");g.fillStyle="#3a4058";g.fillRect(0,0,cv.width,cv.height);let y=0;ims.forEach((im,i)=>{g.drawImage(im,0,y,W,hs[i]);y+=hs[i]+gap});
+  o._st=cv.toDataURL("image/jpeg",.85);return o._st}
+function skShare(o){const file=new File([o.pdf],o.name,{type:"application/pdf"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:o.name.replace(/\.pdf$/,"")}).catch(()=>{});return}
+  const a=document.createElement("a"),u=URL.createObjectURL(o.pdf);a.href=u;a.download=o.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function skZoom(p,o){const src=await skStitch(o);const can=!!(navigator.canShare&&navigator.canShare({files:[new File([o.pdf],o.name,{type:"application/pdf"})]}));
+  openZoom(src,"Scheda di "+p.name,{label:can?"Condividi":"Scarica",run:()=>skShare(o)})}
 function skShowPdf(p,o){const file=new File([o.pdf],o.name,{type:"application/pdf"}),canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
   sheet(`<h3>Scheda di ${esc(String(p.name).split(" ")[0])}</h3><p class="ev-sub">${o.imgs.length} ${o.imgs.length>1?"pagine":"pagina"} · creata il ${esc(skWhen(o.at))}${o.by?" da "+esc(o.by):""} · ${o.shared===false?"salvata solo su questo dispositivo":"la vedono solo i mister dell'annata"}, nessuna notifica.</p>
     <div class="skp-pages">${o.imgs.map((u,i)=>`<img class="cvp-img" src="${u}" alt="Pagina ${i+1} della scheda">`).join("")}</div>
@@ -2587,6 +2599,16 @@ function plToggle(w,open){const rm=reducedM()||!document.body.animate;
   if(open){if(others.length){others.forEach(x=>hide(x,()=>{}));setTimeout(()=>flip(()=>{others.forEach(x=>setOpen(x,false));setOpen(w,true)},()=>reveal(w)),rm?0:190)}
     else flip(()=>setOpen(w,true),()=>reveal(w))}
   else hide(w,()=>flip(()=>setOpen(w,false)))}
+/* schermo largo: a destra l'elenco delle schede giocatore (solo mister); aprendo un giocatore l'elenco scende in basso */
+function rosaSide(){if(!canEdit||FAM||!S.players.length)return "";
+  const ord=ROLES.flatMap(r=>S.players.filter(p=>p.role===r).sort((a,b)=>a.num-b.num));
+  const st=p=>{const sk=p.sk||{},m=sk.pdf,n=(sk.evals||[]).length;
+    return m?`PDF del ${skWhen(m.at).replace(/ alle.*/,"")}${m.by?" · "+esc(m.by):""}`:n?`${n} ${n>1?"valutazioni":"valutazione"} · PDF da creare`:"Da compilare"};
+  return `<aside class="rsk" aria-label="Schede giocatore"><h4>Schede giocatore <span>${ord.length}</span></h4><div class="rsk-list">${ord.map(p=>`<button type="button" class="rsk-row" data-rsk="${esc(p.id)}" style="--rc:${RCOL[p.role]}">${jersey(p)}<span><b>${nameHTML(p.name)}</b><small class="${p.sk&&p.sk.pdf?"ok":""}">${st(p)}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join("")}</div></aside>`}
+/* sposta l'elenco sotto il resoconto aperto (o lo riporta in alto) */
+function rskPlace(){const a=document.querySelector(".rsk");if(!a||getComputedStyle(a).position!=="fixed")return;
+  const d=document.querySelector("main.ros3 .plw.open .pl-det"),top=88;
+  a.style.top=(d?top+Math.round(d.getBoundingClientRect().height)+14:top)+"px";a.classList.toggle("low",!!d)}
 function vRosa(){
   const g=goalsMap();
   const groups=ROLES.map(r=>({r,ps:S.players.filter(p=>p.role===r).sort((a,b)=>a.num-b.num)})).filter(x=>x.ps.length);
@@ -2639,7 +2661,7 @@ function bindRosa(){
   document.querySelectorAll("[data-pl]").forEach(card=>{
     const w=card.closest(".plw"), id=card.dataset.pl;let st=null;
     const toggle=()=>{if(w.classList.contains("swiped")){closeAll(null);return}
-      const was=w.classList.contains("open");plToggle(w,!was);plOpen=was?null:id};
+      const was=w.classList.contains("open");plToggle(w,!was);plOpen=was?null:id;[40,240,520].forEach(t=>setTimeout(rskPlace,t))};
     card.onkeydown=k=>{if(k.key==="Enter"||k.key===" "){k.preventDefault();toggle()}};
     card.onpointerdown=e=>{st={x:e.clientX,y:e.clientY,base:w.classList.contains("swiped")?-W:0,mode:null,id:e.pointerId,lx:e.clientX,lt:performance.now(),v:0}};
     card.onpointermove=e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
@@ -3243,7 +3265,8 @@ function trapScroll(el){if(!el||el._trap)return;el._trap=1;
   el.addEventListener("touchmove",ev=>{if(!on()||ev.touches.length>1)return;const y=ev.touches[0].clientY,dy=y0-y,max=el.scrollHeight-el.clientHeight;
     /* niente da scorrere in quella direzione: il gesto si ferma qui invece di passare alla pagina */
     if(max<=0||(dy<0&&el.scrollTop<=0)||(dy>0&&el.scrollTop>=max-1))ev.preventDefault()},{passive:false})}
-function bindTraps(){document.querySelectorAll(".hside,main.ros3 .pl-det-in").forEach(trapScroll)}
+function bindTraps(){document.querySelectorAll(".hside,main.ros3 .pl-det-in,.rsk-list").forEach(trapScroll);
+  document.querySelectorAll("[data-rsk]").forEach(b=>b.onclick=()=>openScheda(b.dataset.rsk));rskPlace()}
 function bind(){bindPushAsk();bindTodo();bindTraps();
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(dragJustEnded)return;if(b.dataset.tab===tab){window.scrollTo({top:0,behavior:"smooth"});return}goTab(b.dataset.tab)});
   const sv=$("#save");if(sv)sv.onclick=save;

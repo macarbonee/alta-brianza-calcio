@@ -2463,3 +2463,27 @@ body{min-height:100vh;min-height:100dvh}
 .sk-cc{display:block;width:100%;min-width:0;box-sizing:border-box;margin-top:10px;font:500 14px/1.45 var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 12px;resize:none;overflow:hidden}
 .sk-cc:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
 .sk-cc::placeholder{color:var(--muted)}
+/* visore: tasto Condividi/Scarica sopra l'immagine (schede giocatore) */
+.pz-share{position:absolute;z-index:2;left:50%;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+/* Rosa su schermo largo: elenco delle schede giocatore a destra */
+.rsk{display:none}
+@media (min-width:1160px) and (orientation: landscape){
+  .rsk{display:flex;flex-direction:column;position:fixed;z-index:5;right:max(24px,env(safe-area-inset-right,0px));top:88px;bottom:16px;width:calc(var(--rz) - 48px);
+    padding:14px 8px 8px;box-sizing:border-box;border-radius:22px;border:1px solid var(--glass-line);background:var(--glass);box-shadow:var(--shadow);
+    transition:top .55s cubic-bezier(.22,1,.36,1);animation:hsIn .45s cubic-bezier(.22,1,.36,1) both}
+  .rsk h4{display:flex;justify-content:space-between;align-items:center;margin:0 10px 8px;font:800 11px var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .rsk-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:2px}
+  .rsk-list::-webkit-scrollbar{display:none}
+  .rsk-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border:0;border-radius:14px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .15s}
+  .rsk-row:hover,.rsk-row:focus-visible{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .rsk-row .jersey{width:38px;height:38px;flex:none}
+  .rsk-row>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .rsk-row b{font:500 15px/1.2 var(--f-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rsk-row b .sur{font-weight:800}
+  .rsk-row small{font:600 12px var(--f-ui);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rsk-row small.ok{color:var(--win,#22b36b)}
+  .rsk-row svg{flex:none;color:var(--muted)}
+  /* con l'elenco a destra il resoconto del giocatore sta in alto, l'elenco scende sotto */
+  #app:has(.rsk) main.ros3 .plw .pl-det{top:88px;translate:0 0;max-height:62dvh}
+  #app:has(.rsk) main.ros3 .pl-det-in{max-height:62dvh}
+}
