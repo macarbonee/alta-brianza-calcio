@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796611254";
+const APP_V="1796611727";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1588,8 +1588,8 @@ function drTeam(dw,id){return drTeams(dw).find(t=>t.id===id)||DR_DEF_TEAMS.find(
 function drShade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return "#"+[f(n>>16),f((n>>8)&255),f(n&255)].map(v=>v.toString(16).padStart(2,"0")).join("")}
 function drLight(hex){const n=parseInt(hex.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>165}
 function drName(it,dw){if(it.t==="txt")return "Testo";if(it.label)return it.label;if(it.t==="p")return it.team==="gk"?"Portiere":it.team==="j"?"Jolly":"Giocatore "+drTeam(dw,it.team).name.replace(/^Squadra /,"squadra ");return it.t==="a"?DR_NAMES[it.kind]:DR_NAMES[it.t]||""}
-function drWave(x1,y1,x2,y2){const L=Math.hypot(x2-x1,y2-y1);if(L<3)return `M${x1} ${y1}L${x2} ${y2}`;const ux=(x2-x1)/L,uy=(y2-y1)/L,nx=-uy,ny=ux,end=Math.max(0,L-2.6);
-  let d=`M${x1.toFixed(2)} ${y1.toFixed(2)}`;for(let s=0.6;s<=end;s+=0.6){const a=Math.sin(s/2.4*Math.PI*2)*0.9;d+=`L${(x1+ux*s+nx*a).toFixed(2)} ${(y1+uy*s+ny*a).toFixed(2)}`}return d+`L${x2.toFixed(2)} ${y2.toFixed(2)}`}
+function drWave(x1,y1,x2,y2,w){w=w||1;const k=1+(w-1)*.6,L=Math.hypot(x2-x1,y2-y1);if(L<3)return `M${x1} ${y1}L${x2} ${y2}`;const ux=(x2-x1)/L,uy=(y2-y1)/L,nx=-uy,ny=ux,end=Math.max(0,L-2.6*Math.sqrt(w));
+  let d=`M${x1.toFixed(2)} ${y1.toFixed(2)}`;for(let s=0.6*k;s<=end;s+=0.6*k){const a=Math.sin(s/(2.4*k)*Math.PI*2)*0.9*k;d+=`L${(x1+ux*s+nx*a).toFixed(2)} ${(y1+uy*s+ny*a).toFixed(2)}`}return d+`L${x2.toFixed(2)} ${y2.toFixed(2)}`}
 /* campo realistico (si ridisegna solo quando cambi tipo di campo) */
 function drFieldSVG(f,uid){const L='fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".42"';
   let s=`<defs><linearGradient id="gr${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9b48"/><stop offset="1" stop-color="#2f8139"/></linearGradient>
@@ -1737,7 +1737,7 @@ function drShape(it){const sc=it.s||1,x=it.x,y=it.y,sh=(rx,ry)=>`<ellipse cx="${
 const drHeight=it=>it.t==="dummy"?7.9*(it.s||1):it.t==="txt"?2*(it.s||1)*Math.min(5,String(it.text||"").split("\n").length):(it.s||1)*(it.t==="p"?(it.pose==="dive"&&it.team==="gk"?3.6:7.6):it.t==="pal"?6.6:it.t==="cone"?3.6:it.t==="goal"?3:it.t==="ball"?2.2:it.t==="cin"?2:1);
 function drLabelSVG(it){if(!it.label||it.t==="a"||it.t==="l"||it.t==="r"||it.t==="txt")return "";const w=it.label.length*.9+1.6;return `<g pointer-events="none"><rect x="${it.x-w/2}" y="${it.y+.9}" width="${w}" height="2.2" rx="1.1" fill="rgba(10,16,40,.7)"/><text x="${it.x}" y="${it.y+2.02}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="1.4" fill="#fff">${esc(it.label)}</text></g>`}
 /* frecce: dritta, ondulata (conduzione), ad arco (lancio lungo) */
-function drArrowPath(it){if(it.kind==="drib")return drWave(it.x1,it.y1,it.x2,it.y2);
+function drArrowPath(it){if(it.kind==="drib")return drWave(it.x1,it.y1,it.x2,it.y2,it.w);
   if(it.kind==="long"){const mx=(it.x1+it.x2)/2,my=(it.y1+it.y2)/2,L=Math.hypot(it.x2-it.x1,it.y2-it.y1),nx=-(it.y2-it.y1)/(L||1),ny=(it.x2-it.x1)/(L||1),k=-.3*L;return `M${it.x1} ${it.y1}Q${(mx+nx*k).toFixed(2)} ${(my+ny*k).toFixed(2)} ${it.x2} ${it.y2}`}
   return `M${it.x1} ${it.y1}L${it.x2} ${it.y2}`}
 /* nello spazio libero il riquadro segue la prospettiva: lati orizzontali e lati che vanno verso il punto di fuga */
@@ -1754,10 +1754,11 @@ function drSnapLine(x1,y1,x2,y2,field){const ang=v=>Math.atan2(v[1],v[0]),dd=(p,
   return null}
 function drItemSVG(it,i,sel,uid,dw){const S2=sel===i;
   const hnd=(r)=>S2?`<circle data-h="${i}:1" cx="${it.x1}" cy="${it.y1}" r="${r}" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/><circle data-h="${i}:2" cx="${it.x2}" cy="${it.y2}" r="${r}" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/>`:"";
-  if(it.t==="a"){const col=DR_ACOL[it.kind]||"#fff",d=drArrowPath(it),w=S2?.8:.6;
-    if(it.kind==="shot"){/* tiro: doppia linea con punta piena */const L=Math.hypot(it.x2-it.x1,it.y2-it.y1)||1,ux=(it.x2-it.x1)/L,uy=(it.y2-it.y1)/L,nx=-uy*.42,ny=ux*.42,ex=it.x2-ux*2.2,ey=it.y2-uy*2.2,f=v=>v.toFixed(2);
-      return `<g data-i="${i}"><path d="M${f(it.x1+nx)} ${f(it.y1+ny)}L${f(ex+nx)} ${f(ey+ny)}M${f(it.x1-nx)} ${f(it.y1-ny)}L${f(ex-nx)} ${f(ey-ny)}" stroke="${col}" stroke-width="${w*.75}" stroke-linecap="round" fill="none"/><path d="M${f(it.x2)} ${f(it.y2)}L${f(ex+nx*2.6)} ${f(ey+ny*2.6)}L${f(ex-nx*2.6)} ${f(ey-ny*2.6)}Z" fill="${col}"/><path d="${d}" stroke="transparent" stroke-width="3.2" fill="none"/>${hnd(1.5)}</g>`}
-    return `<g data-i="${i}"><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${it.kind==="run"?'stroke-dasharray="1.3 .9"':""} stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah${it.kind}${uid})"/><path d="${it.kind==="long"?d:`M${it.x1} ${it.y1}L${it.x2} ${it.y2}`}" stroke="transparent" stroke-width="3.2" fill="none"/>${hnd(1.5)}</g>`}
+  if(it.t==="a"){const col=DR_ACOL[it.kind]||"#fff",d=drArrowPath(it),aw=it.w||1,w=(S2?.8:.6)*aw;
+    if(it.kind==="shot"){/* tiro: doppia linea con punta piena */const L=Math.hypot(it.x2-it.x1,it.y2-it.y1)||1,ux=(it.x2-it.x1)/L,uy=(it.y2-it.y1)/L,nx=-uy*.42*aw,ny=ux*.42*aw,hs=Math.sqrt(aw),ex=it.x2-ux*2.2*hs,ey=it.y2-uy*2.2*hs,hx=-uy*.42*2.6*hs,hy=ux*.42*2.6*hs,f=v=>v.toFixed(2);
+      return `<g data-i="${i}"><path d="M${f(it.x1+nx)} ${f(it.y1+ny)}L${f(ex+nx)} ${f(ey+ny)}M${f(it.x1-nx)} ${f(it.y1-ny)}L${f(ex-nx)} ${f(ey-ny)}" stroke="${col}" stroke-width="${w*.75}" stroke-linecap="round" fill="none"/><path d="M${f(it.x2)} ${f(it.y2)}L${f(ex+hx)} ${f(ey+hy)}L${f(ex-hx)} ${f(ey-hy)}Z" fill="${col}"/><path d="${d}" stroke="transparent" stroke-width="3.2" fill="none"/>${hnd(1.5)}</g>`}
+    /* punta: cresce meno della linea (radice dello spessore) */const mk=aw===1?`ah${it.kind}${uid}`:`ahw${i}${uid}`,ms=(4.2/Math.sqrt(aw)).toFixed(2),md=aw===1?"":`<defs><marker id="${mk}" viewBox="0 0 10 10" refX="${Math.min(7,Math.max(2,7-6*(1-1/aw))).toFixed(1)}" refY="5" markerWidth="${ms}" markerHeight="${ms}" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
+    return `<g data-i="${i}">${md}<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${it.kind==="run"?`stroke-dasharray="${(1.3*aw).toFixed(2)} ${(.9*aw).toFixed(2)}"`:""} stroke-linecap="round" stroke-linejoin="round" marker-end="url(#${mk})"/><path d="${it.kind==="long"?d:`M${it.x1} ${it.y1}L${it.x2} ${it.y2}`}" stroke="transparent" stroke-width="3.2" fill="none"/>${hnd(1.5)}</g>`}
   if(it.t==="l")return `<g data-i="${i}"><path d="M${it.x1} ${it.y1}L${it.x2} ${it.y2}" stroke="#fff" stroke-width="${S2?.35:.25}" stroke-dasharray=".9 .7" stroke-linecap="round"/><path d="M${it.x1} ${it.y1}L${it.x2} ${it.y2}" stroke="transparent" stroke-width="2.6"/>${hnd(1.3)}</g>`;
   if(it.t==="r"){const q=drRectPts(it,dw),d="M"+q.map(p=>p.map(v=>v.toFixed(2)).join(" ")).join("L")+"Z";
     return `<g data-i="${i}"><path d="${d}" fill="${it.fill||"rgba(255,255,255,.04)"}" ${it.fill?'fill-opacity=".3"':""} stroke="#fff" stroke-width="${S2?.35:.25}" stroke-dasharray=".9 .7" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="transparent" stroke-width="2.6"/>${hnd(1.3)}</g>`}
@@ -1822,6 +1823,7 @@ function openDrill(ref){
     return `${ps?`<span class="dr-seg">${pb("stand","Fermo",ps==="stand")}${pb("run","In corsa",ps==="run")}${pb("drib","Conduzione",ps==="drib")}${it.team==="gk"?pb("diveL","Tuffo ←",ps==="dive"&&(it.dv||1)<0)+pb("diveR","Tuffo →",ps==="dive"&&(it.dv||1)>0):""}</span>`:""}
       ${(it&&it.t==="cin")||(!it&&tool==="cin")?`<span class="dr-fills dr-cins" aria-label="Colore dei cinesini">${!it?'<em>Colore</em>':""}${DR_CIN.map(c=>`<button type="button" class="${(it?(it.c||DR_CIN[0]):drCin)===c?"on":""}" data-dra="${it?"cin":"cinT"}:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
       ${it&&it.t==="r"?`<span class="dr-fills" aria-label="Colore del riquadro"><button type="button" class="${it.fill?"":"on"}" data-dra="fill:" title="Vuoto" aria-label="Vuoto"><i class="none"></i></button>${DR_FILLS.map(c=>`<button type="button" class="${it.fill===c?"on":""}" data-dra="fill:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
+      ${it&&it.t==="a"?`<span class="dr-seg dr-size" aria-label="Spessore della freccia"><button type="button" data-dra="thinner" aria-label="Più sottile" ${(it.w||1)<=.5?"disabled":""}>−</button><b>Spessore ${Math.round((it.w||1)*100)}%</b><button type="button" data-dra="thicker" aria-label="Più spessa" ${(it.w||1)>=2.5?"disabled":""}>+</button></span>`:""}
       ${it&&it.x!=null?`<span class="dr-seg dr-size"><button type="button" data-dra="smaller" aria-label="Rimpicciolisci">−</button><b>${Math.round((it.s||1)*100)}%</b><button type="button" data-dra="bigger" aria-label="Ingrandisci">+</button></span>`:""}
       ${it&&DR_ROT.has(it.t)?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it?`<button type="button" class="btn dr-act" data-dra="ren">${it.t==="txt"?"Modifica testo":"Rinomina"}</button>`+'<button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
       <button type="button" class="btn dr-act" data-dra="undo" ${undo.length?"":"disabled"}>Annulla</button>${D().draw.items.length?'<button type="button" class="btn dr-act" data-dra="clear">Svuota</button>':""}`};
@@ -1922,6 +1924,7 @@ function openDrill(ref){
         else if(a==="stand"){delete it.pose;delete it.dv}else if(a==="run"||a==="drib"){it.pose=a;delete it.dv}else if(a==="diveL"||a==="diveR"){it.pose="dive";it.dv=a==="diveL"?-1:1}
         else if(a.startsWith("cin:")){it.c=a.slice(4);if(it.c===DR_CIN[0])delete it.c;drCin=a.slice(4);toolsUI()}
         else if(a.startsWith("fill:")){const c=a.slice(5);if(c)it.fill=c;else delete it.fill}
+        else if(a==="thicker"||a==="thinner"){it.w=Math.max(.5,Math.min(2.5,Math.round(((it.w||1)+(a==="thicker"?.25:-.25))*100)/100));if(it.w===1)delete it.w}
         else if(a==="bigger")it.s=Math.min(it.t==="goal"?4:2,Math.round(((it.s||1)+(it.t==="goal"&&(it.s||1)>=2?.25:.15))*100)/100);
         else if(a==="smaller")it.s=Math.max(.5,Math.round(((it.s||1)-.15)*100)/100);
         else if(a==="num"){const n=+it.n||0;if(n>=11)delete it.n;else it.n=n?n+1:nextNum(it.team)}
