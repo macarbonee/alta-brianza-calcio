@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796670078";
+const APP_V="1796670187";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2409,7 +2409,7 @@ async function skCanvases(p){
   const newPage=(first)=>{const cv=document.createElement("canvas");cv.width=W;cv.height=H;g=cv.getContext("2d");pages.push(cv);
     g.fillStyle="#fff";g.fillRect(0,0,W,H);
     if(first){/* copertina: fascia blu con il nome in grande */
-      const hh=M(92),gr=g.createLinearGradient(0,0,W,hh);gr.addColorStop(0,"#2648c9");gr.addColorStop(.6,"#132a7a");gr.addColorStop(1,NAVY);g.fillStyle=gr;g.fillRect(0,0,W,hh);
+      const hh=M(80),gr=g.createLinearGradient(0,0,W,hh);gr.addColorStop(0,"#2648c9");gr.addColorStop(.6,"#132a7a");gr.addColorStop(1,NAVY);g.fillStyle=gr;g.fillRect(0,0,W,hh);
       g.save();g.globalAlpha=.08;g.fillStyle="#fff";for(let i=0;i<7;i++){g.beginPath();g.moveTo(M(120+i*16),0);g.lineTo(M(150+i*16),0);g.lineTo(M(90+i*16),hh);g.lineTo(M(60+i*16),hh);g.closePath();g.fill()}g.restore();
       g.fillStyle=GOLD;g.fillRect(0,hh,W,M(1.4));
       if(logo){const lh=M(19),lw=lh*logo.width/logo.height;g.drawImage(logo,M(14),M(12),lw,lh)}
@@ -2417,59 +2417,59 @@ async function skCanvases(p){
       txt("SCHEDA GIOCATORE",M(14)+M(19)*(logo?logo.width/logo.height:0)+M(5),M(29.5),F(700,22,"d"),"#fff",{ls:M(.3)});
       txt("STAGIONE",M(196),M(17),F(700,7.5),"#f1d39c",{al:"right",ls:M(.6)});txt(S.stagione||"",M(196),M(27),F(700,19,"d"),"#fff",{al:"right"});
       /* maglietta come nella Rosa (rossa per i portieri), con il numero */
-      if(jsy){const js=M(40),jx=M(16),jy=M(43);
+      if(jsy){const js=M(38),jx=M(16),jy=M(36);
         /* bagliore sottile che segue il contorno della maglia */
         g.save();g.shadowColor="rgba(255,255,255,.95)";g.shadowBlur=M(1.6);for(let i=0;i<3;i++)g.drawImage(jsy,jx,jy,js,js);g.restore();g.drawImage(jsy,jx,jy,js,js);
         const gk=p.role==="Portiere",n=String(p.num||"");g.font=`800 ${js*(n.length>1?.36:.42)}px Outfit, system-ui, sans-serif`;g.textAlign="center";g.textBaseline="middle";
         g.lineJoin="round";g.lineWidth=js*.032;g.strokeStyle=gk?"#5c0d09":"#0b1650";g.strokeText(n,jx+js*.5,jy+js*.565);g.fillStyle="#fff";g.fillText(n,jx+js*.5,jy+js*.565)}
       /* foto del ragazzo, se c'è, in un cerchio a destra */
-      if(photo){const cx=M(170),cy=M(62),r=M(15);g.save();g.beginPath();g.arc(cx,cy,r+M(1),0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();
+      if(photo){const cx=M(170),cy=M(55),r=M(15);g.save();g.beginPath();g.arc(cx,cy,r+M(1),0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();
         const k=Math.max(2*r/photo.width,2*r/photo.height);g.drawImage(photo,cx-photo.width*k/2,cy-photo.height*k/2,photo.width*k,photo.height*k);g.restore()}
-      txt(f.first,M(60),M(58),F(400,20),"#fff");txt(f.last.toUpperCase(),M(60),M(70),F(800,24),"#fff");
-      g.font=F(700,9);const pill=`#${p.num} · ${f.main}`,pw=g.measureText(pill).width+M(8);rr(M(60),M(75),pw,M(7.5),M(3.75));g.fillStyle="rgba(255,255,255,.16)";g.fill();txt(pill,M(64),M(80.3),F(700,9),"#fff");
-      if(!photo)txt(String(p.num||""),M(198),M(86),F(700,70,"d"),"rgba(255,255,255,.10)",{al:"right"});
-      y=M(104)}
+      txt(f.first,M(60),M(50),F(400,20),"#fff");txt(f.last.toUpperCase(),M(60),M(62),F(800,24),"#fff");
+      g.font=F(700,9);const pill=`#${p.num} · ${f.main}`,pw=g.measureText(pill).width+M(8);rr(M(60),M(66.5),pw,M(7.5),M(3.75));g.fillStyle="rgba(255,255,255,.16)";g.fill();txt(pill,M(64),M(71.8),F(700,9),"#fff");
+      if(!photo)txt(String(p.num||""),M(198),M(76),F(700,62,"d"),"rgba(255,255,255,.10)",{al:"right"});
+      y=M(91)}
     else{g.fillStyle=NAVY;g.fillRect(0,0,W,M(14));g.fillStyle=GOLD;g.fillRect(0,M(14),W,M(.8));
       txt(`SCHEDA GIOCATORE · ${p.name.toUpperCase()}`,M(14),M(9.2),F(700,8.5),"#fff",{ls:M(.5)});txt(S.stagione||"",M(196),M(9.2),F(700,8.5),"#f1d39c",{al:"right"});y=M(26)}};
   const need=h=>{if(y+h>H-M(18))newPage(false)};
   const title=(t,sub,x0,noAdv)=>{if(x0==null)need(M(16));const x=M(x0==null?14:x0);g.fillStyle=BLUE;rr(x,y-M(5),M(1.6),M(7),M(.8));g.fill();txt(t.toUpperCase(),x+M(4.5),y+M(1),F(800,11.5),INK,{ls:M(.25)});if(sub)txt(sub,M(196),y+M(1),F(500,7.5),MUTE,{al:"right"});if(!noAdv)y+=M(9)};
   newPage(true);
   /* indicatori */
-  const stat=(x,w,lab,big,small,pct,col)=>{rr(M(x),y,M(w),M(30),M(4));g.fillStyle=SOFT;g.fill();
-    txt(lab.toUpperCase(),M(x+5),y+M(8),F(700,7),MUTE,{ls:M(.35)});txt(big,M(x+5),y+M(21),F(800,20),col||INK);if(small){g.font=F(800,20);const bw=g.measureText(big).width;txt(small,M(x+5)+bw+M(1.5),y+M(21),F(600,10),MUTE)}
-    if(pct!=null){const cx=M(x+w-9.5),cy=y+M(19),r=M(5.6);g.lineWidth=M(2.2);g.strokeStyle=LINE;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();g.strokeStyle=col||BLUE;g.lineCap="round";g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,pct));g.stroke();g.lineCap="butt";txt(Math.round(pct*100)+"%",cx,cy+M(.3),F(800,5.4),INK,{al:"center",bl:"middle"})}};
+  const stat=(x,w,lab,big,small,pct,col)=>{rr(M(x),y,M(w),M(27),M(4));g.fillStyle=SOFT;g.fill();
+    txt(lab.toUpperCase(),M(x+5),y+M(7.5),F(700,7),MUTE,{ls:M(.35)});txt(big,M(x+5),y+M(19.5),F(800,20),col||INK);if(small){g.font=F(800,20);const bw=g.measureText(big).width;txt(small,M(x+5)+bw+M(1.5),y+M(19.5),F(600,10),MUTE)}
+    if(pct!=null){const cx=M(x+w-9.5),cy=y+M(17),r=M(5.6);g.lineWidth=M(2.2);g.strokeStyle=LINE;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();g.strokeStyle=col||BLUE;g.lineCap="round";g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,pct));g.stroke();g.lineCap="butt";txt(Math.round(pct*100)+"%",cx,cy+M(.3),F(800,5.4),INK,{al:"center",bl:"middle"})}};
   const rc=v=>v==null?MUTE:v<=3?"#2f9e5a":v<=5?"#c99a1e":v<=7?"#e07a1f":"#d0412f";
   title("Presenze e carico");
   stat(14,43,"Convocazioni",f.c.tot?String(f.c.yes):"—",f.c.tot?`/ ${f.c.tot}`:"",f.c.tot?f.c.yes/f.c.tot:null,BLUE);
   stat(60,43,"Allenamenti",f.a.tot?String(f.a.pres):"—",f.a.tot?`/ ${f.a.tot}`:"",f.a.tot?f.a.pres/f.a.tot:null,"#2f9e5a");
   stat(106,43,"RPE medio",f.a.rpe==null?"—":f.a.rpe.toFixed(1),"",null,rc(f.a.rpe));
   stat(152,44,"RPE squadra",f.tr==null?"—":f.tr.toFixed(1),"",null,rc(f.tr));
-  y+=M(40);
+  y+=M(35);
   /* dati anagrafici in griglia */
   title("Dati anagrafici");
   const cells=[["Nome",f.first||"—"],["Cognome",f.last||"—"],["Data di nascita",skDate(sk.birth)],["Ruolo principale",f.main],["Ruoli alternativi",f.alt],["Piede preferito",sk.foot||"—"]];
   cells.forEach(([l,v],i)=>{const cx=M(14+(i%3)*61),cy=y+Math.floor(i/3)*M(17);txt(l.toUpperCase(),cx,cy,F(700,6.8),MUTE,{ls:M(.35)});
     const L=wrap(v,F(600,10.5),M(56));txt(L[0]+(L.length>1?"…":""),cx,cy+M(6.5),F(600,10.5),INK);g.fillStyle=LINE;g.fillRect(cx,cy+M(10),M(56),M(.3))});
-  y+=M(38);
+  y+=M(33);
   /* valutazioni: radar + dettaglio per area */
   const avg=(e,items)=>{if(!e)return null;const v=items.map(([k])=>+(e.v||{})[k]||0).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
   if(cur){
-    need(M(104));title("Valutazione tecnica",e1?`${skDate(e0.date)} → ${skDate(e1.date)} · ${skMonths(e0.date,e1.date)} mesi`:`al ${skDate(e0.date)}`);
-    need(M(86));const top=y;
+    need(M(96));title("Valutazione tecnica",e1?`${skDate(e0.date)} → ${skDate(e1.date)} · ${skMonths(e0.date,e1.date)} mesi`:`al ${skDate(e0.date)}`);
+    need(M(84));const top=y;
     /* radar delle 15 voci */
-    const all=SK_CATS.flatMap(([,it])=>it),cx=M(58),cy=top+M(40),R=M(30),N=all.length,ang=i=>-Math.PI/2+i*2*Math.PI/N;
+    const all=SK_CATS.flatMap(([,it])=>it),cx=M(58),cy=top+M(37),R=M(28),N=all.length,ang=i=>-Math.PI/2+i*2*Math.PI/N;
     g.strokeStyle=LINE;g.lineWidth=M(.3);for(let l=1;l<=5;l++){g.beginPath();all.forEach((_,i)=>{const a=ang(i),rr2=R*l/5;g[i?"lineTo":"moveTo"](cx+Math.cos(a)*rr2,cy+Math.sin(a)*rr2)});g.closePath();g.stroke()}
     all.forEach((_,i)=>{const a=ang(i);g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);g.stroke()});
     const poly=(e,fill,stroke,dash)=>{g.beginPath();all.forEach(([k],i)=>{const a=ang(i),v=(+(e.v||{})[k]||0)/5*R;g[i?"lineTo":"moveTo"](cx+Math.cos(a)*v,cy+Math.sin(a)*v)});g.closePath();g.fillStyle=fill;g.fill();g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=M(.9);g.lineJoin="round";g.stroke();g.setLineDash([])};
     if(e1)poly(e0,"rgba(240,138,36,.16)","#f08a24",[M(1.4),M(1)]);poly(cur,"rgba(42,75,208,.24)",BLUE);
     all.forEach(([,l],i)=>{const a=ang(i),lx=cx+Math.cos(a)*(R+M(4)),ly=cy+Math.sin(a)*(R+M(4));txt(l,lx,ly,F(500,5.6),MUTE,{al:Math.abs(Math.cos(a))<.2?"center":Math.cos(a)>0?"left":"right",bl:"middle"})});
     /* medie per area */
-    SK_CATS.forEach(([t,items],k)=>{const x=M(112),yy=top+M(6)+k*M(25),a1=avg(cur,items),a0=e1?avg(e0,items):null;rr(x,yy,M(84),M(21),M(4));g.fillStyle=SOFT;g.fill();
+    SK_CATS.forEach(([t,items],k)=>{const x=M(112),yy=top+M(4)+k*M(24),a1=avg(cur,items),a0=e1?avg(e0,items):null;rr(x,yy,M(84),M(21),M(4));g.fillStyle=SOFT;g.fill();
       txt(t.toUpperCase(),x+M(5),yy+M(7.5),F(700,7),MUTE,{ls:M(.35)});txt(skLevel(a1),x+M(5),yy+M(17),F(800,11),INK);
       g.fillStyle=LINE;rr(x+M(44),yy+M(13.4),M(34),M(2.6),M(1.3));g.fill();if(a1!=null){g.fillStyle=BLUE;rr(x+M(44),yy+M(13.4),M(34)*a1/5,M(2.6),M(1.3));g.fill()}
       if(a0!=null&&a1!=null){const d=a1-a0;const w2=skTrend(d),s2=(w2==="In crescita"?"▲ ":w2==="In calo"?"▼ ":"")+w2.toLowerCase();txt(s2,x+M(79),yy+M(8),F(700,7),w2==="In crescita"?"#2f9e5a":w2==="In calo"?"#d0412f":MUTE,{al:"right"})}});
-    if(e1){const ly=top+M(82);g.fillStyle=BLUE;g.fillRect(M(30),ly-M(2),M(5),M(2));txt(`Attuale (${skDate(e1.date)})`,M(37),ly,F(500,6.5),MUTE);g.strokeStyle="#f08a24";g.setLineDash([M(1.4),M(1)]);g.lineWidth=M(.9);g.beginPath();g.moveTo(M(76),ly-M(1));g.lineTo(M(81),ly-M(1));g.stroke();g.setLineDash([]);txt(`Prima (${skDate(e0.date)})`,M(83),ly,F(500,6.5),MUTE)}
-    y=top+M(90);
+    if(e1){const ly=top+M(77);g.fillStyle=BLUE;g.fillRect(M(30),ly-M(2),M(5),M(2));txt(`Attuale (${skDate(e1.date)})`,M(37),ly,F(500,6.5),MUTE);g.strokeStyle="#f08a24";g.setLineDash([M(1.4),M(1)]);g.lineWidth=M(.9);g.beginPath();g.moveTo(M(76),ly-M(1));g.lineTo(M(81),ly-M(1));g.stroke();g.setLineDash([]);txt(`Prima (${skDate(e0.date)})`,M(83),ly,F(500,6.5),MUTE)}
+    y=top+M(84);
     /* andamento delle tre aree in tutte le valutazioni */
     const ACOL=[BLUE,"#f08a24","#1f9d6b"];
     if(ev.length>1){title("Andamento per area",`${ev.length} valutazioni`);need(M(58));const t3=y,cx0=M(26),cw=M(160),ch=M(40),cy0=t3+M(2);
