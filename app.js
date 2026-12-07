@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796668217";
+const APP_V="1796669245";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1621,6 +1621,10 @@ const DR_MORE_COL=["#8e44d6","#ff8c1a","#14a3b8","#e84393","#5d6d7e","#8bc34a","
 const DR_ACOL={pass:"#46c8ff",run:"#ff8a3d",drib:"#ffe14d",long:"#c58bff",shot:"#ff4d5e"};
 /* colori delle frecce: nere di default, il colore si sceglie */
 const DR_ARC=["#14171c","#ffffff","#46c8ff","#ffe14d","#ff8a3d","#ff4d5e","#c58bff","#3ddc84"];let drArc=DR_ARC[0];
+/* spessore delle frecce: 50% se non scelto */
+const DR_AW=.5,drAW=it=>it.w!=null?it.w:DR_AW;
+/* coni: arancioni di default, colore a scelta come i cinesini */
+const DR_CONE=["#ff7a12","#ffcf1a","#e2382c","#2f6fe0","#1f9d6b","#f4f4f6"];let drCone=DR_CONE[0];
 const DR_CIN=["#ffcf1a","#ff7a12","#e2382c","#2f6fe0","#1f9d6b","#f4f4f6"];let drCin=DR_CIN[0];
 const DR_FILLS=["#ffffff","#ffe14d","#46c8ff","#ff8a3d","#ff4d5e","#3ddc84","#c58bff"];
 const DR_VP=[50,-124];/* punto di fuga dello spazio libero */
@@ -1640,8 +1644,8 @@ function drTeam(dw,id){return drTeams(dw).find(t=>t.id===id)||DR_DEF_TEAMS.find(
 function drShade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return "#"+[f(n>>16),f((n>>8)&255),f(n&255)].map(v=>v.toString(16).padStart(2,"0")).join("")}
 function drLight(hex){const n=parseInt(hex.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>165}
 function drName(it,dw){if(it.t==="txt")return "Testo";if(it.label)return it.label;if(it.t==="p")return it.team==="gk"?"Portiere":it.team==="j"?"Jolly":"Giocatore "+drTeam(dw,it.team).name.replace(/^Squadra /,"squadra ");return it.t==="a"?DR_NAMES[it.kind]:DR_NAMES[it.t]||""}
-function drWave(x1,y1,x2,y2,w){w=w||1;const k=1+(w-1)*.6,L=Math.hypot(x2-x1,y2-y1);if(L<3)return `M${x1} ${y1}L${x2} ${y2}`;const ux=(x2-x1)/L,uy=(y2-y1)/L,nx=-uy,ny=ux,end=Math.max(0,L-2.6*Math.sqrt(w));
-  let d=`M${x1.toFixed(2)} ${y1.toFixed(2)}`;for(let s=0.6*k;s<=end;s+=0.6*k){const a=Math.sin(s/(2.4*k)*Math.PI*2)*0.9*k;d+=`L${(x1+ux*s+nx*a).toFixed(2)} ${(y1+uy*s+ny*a).toFixed(2)}`}return d+`L${x2.toFixed(2)} ${y2.toFixed(2)}`}
+function drWave(x1,y1,x2,y2,w){w=w||DR_AW;const k=.55+w*.45,L=Math.hypot(x2-x1,y2-y1);if(L<3)return `M${x1} ${y1}L${x2} ${y2}`;const ux=(x2-x1)/L,uy=(y2-y1)/L,nx=-uy,ny=ux,end=Math.max(0,L-3.3*w-.6);
+  let d=`M${x1.toFixed(2)} ${y1.toFixed(2)}`;/* passo fine: onda morbida, non a zig-zag */for(let s=0.2*k;s<=end;s+=0.2*k){const a=Math.sin(s/(2.4*k)*Math.PI*2)*0.9*k;d+=`L${(x1+ux*s+nx*a).toFixed(2)} ${(y1+uy*s+ny*a).toFixed(2)}`}return d+`L${x2.toFixed(2)} ${y2.toFixed(2)}`}
 /* campo realistico (si ridisegna solo quando cambi tipo di campo) */
 /* dentro il rettangolo verde in prospettiva dello spazio libero */
 function drOnPitch(x,y){if(y<7||y>61)return false;const t=(y-7)/54,l=16-14*t,r=84+14*t;return x>=l&&x<=r}
@@ -1773,7 +1777,7 @@ function drGoal(it){const sc=it.s||1,a=((it.rot??90)%360)*Math.PI/180,fx=Math.co
     <path d="M${p(P1)}L${p(T1)}L${p(T2)}L${p(P2)}" stroke="#fff" stroke-width=".45" fill="none" stroke-linejoin="round"/>`}
 function drShape(it){const sc=it.s||1,x=it.x,y=it.y,sh=(rx,ry)=>`<ellipse cx="${x}" cy="${y}" rx="${rx*sc}" ry="${ry*sc}" fill="#000" opacity=".25"/>`,g=inner=>`<g transform="translate(${x} ${y}) scale(${sc})">${inner}</g>`;
   if(it.t==="ball")return sh(1.1,.4)+g(`<circle cx="0" cy="-1" r="1" fill="#fff" stroke="#9aa0ad" stroke-width=".12"/><path d="M-.25 -1.35l.5 0l.17 .45l-.42 .3l-.42 -.3z" fill="#1c1c22"/><path d="M-.85 -1.25l.3 .15M.85 -1.25l-.3 .15M-.5 -.25l.2 -.3M.5 -.25l-.2 -.3" stroke="#1c1c22" stroke-width=".2"/><circle cx="-.35" cy="-1.4" r=".35" fill="#fff" opacity=".6"/>`);
-  if(it.t==="cone")return sh(1.5,.5)+g(`<path d="M0 -3.4L1.25 -.05Q0 .45 -1.25 -.05Z" fill="#ff7a12"/><path d="M-.62 -1.7Q0 -1.45 .62 -1.7L.8 -1.2Q0 -.9 -.8 -1.2Z" fill="#fff"/><path d="M0 -3.4L1.25 -.05Q.6 .25 .3 .25Z" fill="#000" opacity=".15"/>`);
+  if(it.t==="cone"){const cc=it.c||DR_CONE[0],st=cc==="#f4f4f6"?"#e2382c":"#fff";return sh(1.5,.5)+g(`<path d="M0 -3.4L1.25 -.05Q0 .45 -1.25 -.05Z" fill="${cc}"/><path d="M-.62 -1.7Q0 -1.45 .62 -1.7L.8 -1.2Q0 -.9 -.8 -1.2Z" fill="${st}"/><path d="M0 -3.4L1.25 -.05Q.6 .25 .3 .25Z" fill="#000" opacity=".15"/>`)}
   if(it.t==="cin"){/* cinesino: conetto basso e largo, con il buco in cima, del colore scelto */const C=it.c||DR_CIN[0];return sh(1.45,.5)+g(`<path d="M-1.35 -.05L-.42 -1.75Q0 -1.88 .42 -1.75L1.35 -.05Q0 .48 -1.35 -.05Z" fill="${C}"/><path d="M.15 -1.8L.42 -1.75L1.35 -.05Q.95 .2 .55 .28Z" fill="#000" opacity=".14"/><ellipse cx="0" cy="-1.76" rx=".42" ry=".13" fill="${drShade(C,.5)}"/><path d="M-1.35 -.05Q0 .48 1.35 -.05" fill="none" stroke="${drShade(C,.85)}" stroke-width=".15"/>`)}
   if(it.t==="pal")return sh(1,.38)+g(`<ellipse cx="0" cy="0" rx=".85" ry=".3" fill="#2a2a30"/>${[0,1,2,3,4,5].map(k=>`<rect x="-.2" y="${-6.2+k*1.02}" width=".4" height="1.04" fill="${k%2?"#ffd21a":"#e0362b"}"/>`).join("")}<ellipse cx="0" cy="-6.2" rx=".2" ry=".08" fill="#fff" opacity=".6"/>`);
   if(it.t==="pia")return `<ellipse cx="${x}" cy="${y+.08}" rx="${1.4*sc}" ry="${.55*sc}" fill="#000" opacity=".2"/>`+g(`<ellipse cx="0" cy="0" rx="1.35" ry=".52" fill="#e2382c"/><ellipse cx="0" cy="-.05" rx=".9" ry=".33" fill="#f26a5f"/>`);
@@ -1791,8 +1795,8 @@ function drShape(it){const sc=it.s||1,x=it.x,y=it.y,sh=(rx,ry)=>`<ellipse cx="${
 const drHeight=it=>it.t==="dummy"?7.9*(it.s||1):it.t==="txt"?2*(it.s||1)*Math.min(5,String(it.text||"").split("\n").length):(it.s||1)*(it.t==="p"?(it.pose==="dive"&&it.team==="gk"?3.6:7.6):it.t==="pal"?6.6:it.t==="cone"?3.6:it.t==="goal"?3:it.t==="ball"?2.2:it.t==="cin"?2:1);
 function drLabelSVG(it){if(!it.label||it.t==="a"||it.t==="l"||it.t==="r"||it.t==="txt")return "";const w=it.label.length*.9+1.6;return `<g pointer-events="none"><rect x="${it.x-w/2}" y="${it.y+.9}" width="${w}" height="2.2" rx="1.1" fill="rgba(10,16,40,.7)"/><text x="${it.x}" y="${it.y+2.02}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="1.4" fill="#fff">${esc(it.label)}</text></g>`}
 /* frecce: dritta, ondulata (conduzione), ad arco (lancio lungo) */
-function drArrowPath(it){if(it.kind==="drib")return drWave(it.x1,it.y1,it.x2,it.y2,it.w);
-  if(it.kind==="long"){const mx=(it.x1+it.x2)/2,my=(it.y1+it.y2)/2,L=Math.hypot(it.x2-it.x1,it.y2-it.y1),nx=-(it.y2-it.y1)/(L||1),ny=(it.x2-it.x1)/(L||1),k=-.3*L;return `M${it.x1} ${it.y1}Q${(mx+nx*k).toFixed(2)} ${(my+ny*k).toFixed(2)} ${it.x2} ${it.y2}`}
+function drArrowPath(it){if(it.kind==="drib")return drWave(it.x1,it.y1,it.x2,it.y2,drAW(it));
+  if(it.kind==="long"){const mx=(it.x1+it.x2)/2,my=(it.y1+it.y2)/2,L=Math.hypot(it.x2-it.x1,it.y2-it.y1),nx=-(it.y2-it.y1)/(L||1),ny=(it.x2-it.x1)/(L||1),k=-.3*L*(it.lf?-1:1);return `M${it.x1} ${it.y1}Q${(mx+nx*k).toFixed(2)} ${(my+ny*k).toFixed(2)} ${it.x2} ${it.y2}`}
   return `M${it.x1} ${it.y1}L${it.x2} ${it.y2}`}
 /* nello spazio libero il riquadro segue la prospettiva: lati orizzontali e lati che vanno verso il punto di fuga */
 function drVPx(x,y,ty){return DR_VP[0]+(x-DR_VP[0])*(ty-DR_VP[1])/(y-DR_VP[1])}
@@ -1808,10 +1812,10 @@ function drSnapLine(x1,y1,x2,y2,field){const ang=v=>Math.atan2(v[1],v[0]),dd=(p,
   return null}
 function drItemSVG(it,i,sel,uid,dw){const S2=sel===i;
   const hnd=(r)=>S2?`<circle data-h="${i}:1" cx="${it.x1}" cy="${it.y1}" r="${r}" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/><circle data-h="${i}:2" cx="${it.x2}" cy="${it.y2}" r="${r}" fill="#ffe066" stroke="#2a2100" stroke-width=".25"/>`:"";
-  if(it.t==="a"){const col=it.c||DR_ARC[0],d=drArrowPath(it),aw=it.w||1,w=(S2?.8:.6)*aw;
-    if(it.kind==="shot"){/* tiro: doppia linea con punta piena */const L=Math.hypot(it.x2-it.x1,it.y2-it.y1)||1,ux=(it.x2-it.x1)/L,uy=(it.y2-it.y1)/L,nx=-uy*.42*aw,ny=ux*.42*aw,hs=Math.sqrt(aw),ex=it.x2-ux*2.2*hs,ey=it.y2-uy*2.2*hs,hx=-uy*.42*2.6*hs,hy=ux*.42*2.6*hs,f=v=>v.toFixed(2);
+  if(it.t==="a"){const col=it.c||DR_ARC[0],d=drArrowPath(it),aw=drAW(it),w=(S2?.8:.6)*aw;
+    if(it.kind==="shot"){/* tiro: doppia linea con punta piena */const L=Math.hypot(it.x2-it.x1,it.y2-it.y1)||1,ux=(it.x2-it.x1)/L,uy=(it.y2-it.y1)/L,nx=-uy*.42*aw,ny=ux*.42*aw,hs=aw*1.25,ex=it.x2-ux*2.2*hs,ey=it.y2-uy*2.2*hs,hx=-uy*.42*2.6*hs,hy=ux*.42*2.6*hs,f=v=>v.toFixed(2);
       return `<g data-i="${i}"><path d="M${f(it.x1+nx)} ${f(it.y1+ny)}L${f(ex+nx)} ${f(ey+ny)}M${f(it.x1-nx)} ${f(it.y1-ny)}L${f(ex-nx)} ${f(ey-ny)}" stroke="${col}" stroke-width="${w*.75}" stroke-linecap="round" fill="none"/><path d="M${f(it.x2)} ${f(it.y2)}L${f(ex+hx)} ${f(ey+hy)}L${f(ex-hx)} ${f(ey-hy)}Z" fill="${col}"/><path d="${d}" stroke="transparent" stroke-width="3.2" fill="none"/>${hnd(1.5)}</g>`}
-    /* punta: cresce meno della linea (radice dello spessore) */const mk=`ahw${i}${uid}`,ms=(4.2/Math.sqrt(aw)).toFixed(2),md=`<defs><marker id="${mk}" viewBox="0 0 10 10" refX="${Math.min(7,Math.max(2,7-6*(1-1/aw))).toFixed(1)}" refY="5" markerWidth="${ms}" markerHeight="${ms}" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
+    /* punta proporzionata allo spessore: la marker si misura in spessori di linea */const mk=`ahw${i}${uid}`,ms="5.6",md=`<defs><marker id="${mk}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="${ms}" markerHeight="${ms}" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
     return `<g data-i="${i}">${md}<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${it.kind==="run"?`stroke-dasharray="${(1.3*aw).toFixed(2)} ${(.9*aw).toFixed(2)}"`:""} stroke-linecap="round" stroke-linejoin="round" marker-end="url(#${mk})"/><path d="${it.kind==="long"?d:`M${it.x1} ${it.y1}L${it.x2} ${it.y2}`}" stroke="transparent" stroke-width="3.2" fill="none"/>${hnd(1.5)}</g>`}
   if(it.t==="l")return `<g data-i="${i}"><path d="M${it.x1} ${it.y1}L${it.x2} ${it.y2}" stroke="#fff" stroke-width="${S2?.35:.25}" stroke-dasharray=".9 .7" stroke-linecap="round"/><path d="M${it.x1} ${it.y1}L${it.x2} ${it.y2}" stroke="transparent" stroke-width="2.6"/>${hnd(1.3)}</g>`;
   if(it.t==="r"){const q=drRectPts(it,dw),d="M"+q.map(p=>p.map(v=>v.toFixed(2)).join(" ")).join("L")+"Z";
@@ -1840,7 +1844,7 @@ function drToolIcon(t,col){const [k,v]=t.split(":");
   if(k==="p"){const c=col||"#2a4fd0";return `<svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="12" cy="21.5" rx="5" ry="1.4" fill="#000" opacity=".2"/><rect x="9.6" y="14" width="1.9" height="7" rx=".9" fill="#efc29a"/><rect x="12.5" y="14" width="1.9" height="7" rx=".9" fill="#efc29a"/><rect x="8.8" y="12.6" width="6.4" height="3.2" rx="1" fill="${drShade(c,.42)}"/><path d="M8.2 6.6Q12 5.4 15.8 6.6L15.4 13.2H8.6Z" fill="${c}"/><rect x="6.6" y="6.6" width="1.6" height="5.6" rx=".8" fill="${c}"/><rect x="15.8" y="6.6" width="1.6" height="5.6" rx=".8" fill="${c}"/><circle cx="12" cy="3.6" r="2.4" fill="#efc29a"/><path d="M9.6 3.4A2.4 2.4 0 0 1 14.4 3.4Q12 2.3 9.6 3.4Z" fill="#3a2618"/></svg>`}
   if(k==="move")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5v-1a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L4.6 15.6a1.6 1.6 0 0 1 2.6-1.8L8 15"/></svg>`;
   if(k==="ball")return `<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="7.5" fill="#fff" stroke="#111" stroke-width="1.4"/><path d="M10.2 9.2h3.6l1.1 3.1-2.9 2.1-2.9-2.1z" fill="#111"/></svg>`;
-  if(k==="cone")return `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l6 17H6z" fill="#ff7a12"/><path d="M9.2 11h5.6l1 3H8.2z" fill="#fff"/></svg>`;
+  if(k==="cone"){const C=col||DR_CONE[0];return `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l6 17H6z" fill="${C}" ${C==="#f4f4f6"?'stroke="#9aa0ad" stroke-width=".8"':""}/><path d="M9.2 11h5.6l1 3H8.2z" fill="${C==="#f4f4f6"?"#e2382c":"#fff"}"/></svg>`}
   if(k==="cin"){const C=col||DR_CIN[0];return `<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3.5 18L9.5 9.5Q12 8.8 14.5 9.5L20.5 18Q12 20.6 3.5 18Z" fill="${C}" ${C==="#f4f4f6"?'stroke="#9aa0ad" stroke-width=".8"':""}/><ellipse cx="12" cy="9.6" rx="2.4" ry=".8" fill="${drShade(C,.5)}"/></svg>`}
   if(k==="pal")return `<svg viewBox="0 0 24 24" width="22" height="22"><rect x="11" y="2" width="2.2" height="4.4" fill="#e0362b"/><rect x="11" y="6.4" width="2.2" height="4.4" fill="#ffd21a"/><rect x="11" y="10.8" width="2.2" height="4.4" fill="#e0362b"/><rect x="11" y="15.2" width="2.2" height="4.4" fill="#ffd21a"/><ellipse cx="12.1" cy="20.4" rx="4" ry="1.4" fill="#2a2a30"/></svg>`;
   if(k==="pia")return `<svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="12" cy="13" rx="8.5" ry="3.6" fill="#e2382c"/><ellipse cx="12" cy="12.6" rx="5.4" ry="2.2" fill="#f26a5f"/></svg>`;
@@ -1849,9 +1853,13 @@ function drToolIcon(t,col){const [k,v]=t.split(":");
   if(k==="dummy")return `<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="3.6" r="2" fill="none" stroke="#f5c518" stroke-width="1.3"/><rect x="7.6" y="5.8" width="8.8" height="8.4" rx="1" fill="#f5c518"/><g fill="#000" opacity=".3"><circle cx="9.6" cy="8" r=".5"/><circle cx="12" cy="8" r=".5"/><circle cx="14.4" cy="8" r=".5"/><circle cx="9.6" cy="10.5" r=".5"/><circle cx="12" cy="10.5" r=".5"/><circle cx="14.4" cy="10.5" r=".5"/></g><path d="M8 14.2Q8.4 18 9 21M16 14.2Q15.6 18 15 21M11 14.2V21M13 14.2V21" stroke="#f5c518" stroke-width="1.2" fill="none"/><rect x="8.4" y="20.6" width="7.2" height="1.6" rx=".4" fill="#c99a00"/></svg>`;
   if(k==="line")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.2 2" stroke-linecap="round"><path d="M3 19L21 5"/></svg>`;
   if(k==="rect")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.2 2"><rect x="3.5" y="5.5" width="17" height="13" rx="1"/></svg>`;
-  const c=col&&col!==DR_ARC[0]?col:"currentColor",dsh=v==="run"?'stroke-dasharray="3 2.4"':"",pth=v==="drib"?"M3 15c2-4 3 4 5 0s3 4 5 0 3 4 4 1":v==="long"?"M3 19Q6 5 18 7":"M3 17L17 7";
+  const c=col&&col!==DR_ARC[0]?col:"currentColor",dsh=v==="run"?'stroke-dasharray="2.6 2.2"':"";
+  /* ogni icona ha la sua punta, orientata come la fine della linea */
+  if(v==="drib")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5q1.6-3.6 3.2 0t3.2 0 3.2 0 3.2 0"/><path d="M16.4 8.6L21.8 12.5 16.4 16.4Z" fill="${c}" stroke-width="1.2"/></svg>`;
+  if(v==="long")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19.5Q5.5 5.5 16.6 6.4"/><path d="M15.9 2.9L21.6 7 16.2 10.3Z" fill="${c}" stroke-width="1.2"/></svg>`;
+  const pth="M4 19L15.6 8.3";
   if(v==="shot")return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round"><path d="M3 15.5L14 7.6M4.6 18L15.6 10"/><path d="M19.5 5.5l-6.6 .9 4.7 4.7z" fill="${c}" stroke-linejoin="round"/></svg>`;
-  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${pth}" ${dsh}/><path d="M13 6.5l5 .2-.6 4.9"/></svg>`}
+  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="${pth}" ${dsh}/><path d="M13.3 5.9L20.3 3.9 18.4 10.9Z" fill="${c}" stroke-width="1.2"/></svg>`}
 /* editor di un esercizio: il campo è disegnato una volta sola, gli oggetti si aggiornano a parte (meno scatti) */
 function openDrill(ref){
   const D=()=>ref.get();if(!D()||!canEdit||FAM)return;
@@ -1871,15 +1879,17 @@ function openDrill(ref){
   const schedule=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;items()})};
   const teamsUI=()=>{const dw=D().draw;return `<div class="dr-teams"><span class="dr-tl">Squadre</span>${drTeams(dw).map(t=>`<span class="dr-tchip" style="--tc:${t.c}"><i></i>${esc(t.name)}${drTeams(dw).length>1?`<button type="button" data-tdel="${t.id}" aria-label="Elimina ${esc(t.name)}">×</button>`:""}</span>`).join("")}<button type="button" class="dr-tadd" id="dr_tadd">+ Squadra</button></div>`};
   const toolList=()=>[["move","Sposta"],...drTeams(D().draw).map(t=>["p:"+t.id,t.name,t.c]),...DR_OBJ];
-  const toolsUI=()=>{const w=ov.querySelector(".dr-tools");if(!w)return;w.innerHTML=toolList().map(([k,l,c])=>`<button type="button" class="dr-tool ${tool===k?"on":""}" data-drt="${k}" title="${esc(l)}">${drToolIcon(k,k==="cin"?drCin:k.startsWith("a:")?drArc:c)}<span>${esc(l)}</span></button>`).join("");
+  const toolsUI=()=>{const w=ov.querySelector(".dr-tools");if(!w)return;w.innerHTML=toolList().map(([k,l,c])=>`<button type="button" class="dr-tool ${tool===k?"on":""}" data-drt="${k}" title="${esc(l)}">${drToolIcon(k,k==="cin"?drCin:k==="cone"?drCone:k.startsWith("a:")?drArc:c)}<span>${esc(l)}</span></button>`).join("");
     w.querySelectorAll("[data-drt]").forEach(b=>b.onclick=()=>{const k=b.dataset.drt;tool=tool===k&&k!=="move"?"move":k;if(tool!=="move")sel=null;toolsUI();items()})};
   const selBar=()=>{const it=sel!=null&&D().draw.items[sel];
     const ps=it&&it.t==="p"?(it.pose==="dive"&&it.team!=="gk"?"stand":it.pose||"stand"):"",pb=(k,l,on)=>`<button type="button" class="${on?"on":""}" data-dra="${k}">${l}</button>`;
     return `${ps?`<span class="dr-seg">${pb("stand","Fermo",ps==="stand")}${pb("run","In corsa",ps==="run")}${pb("drib","Conduzione",ps==="drib")}${it.team==="gk"?pb("diveL","Tuffo ←",ps==="dive"&&(it.dv||1)<0)+pb("diveR","Tuffo →",ps==="dive"&&(it.dv||1)>0):""}</span>`:""}
+      ${(it&&it.t==="cone")||(!it&&tool==="cone")?`<span class="dr-fills dr-cins" aria-label="Colore dei coni">${!it?'<em>Colore</em>':""}${DR_CONE.map(c=>`<button type="button" class="${(it?(it.c||DR_CONE[0]):drCone)===c?"on":""}" data-dra="${it?"cone":"coneT"}:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
       ${(it&&it.t==="cin")||(!it&&tool==="cin")?`<span class="dr-fills dr-cins" aria-label="Colore dei cinesini">${!it?'<em>Colore</em>':""}${DR_CIN.map(c=>`<button type="button" class="${(it?(it.c||DR_CIN[0]):drCin)===c?"on":""}" data-dra="${it?"cin":"cinT"}:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
       ${it&&it.t==="r"?`<span class="dr-fills" aria-label="Colore del riquadro"><button type="button" class="${it.fill?"":"on"}" data-dra="fill:" title="Vuoto" aria-label="Vuoto"><i class="none"></i></button>${DR_FILLS.map(c=>`<button type="button" class="${it.fill===c?"on":""}" data-dra="fill:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
       ${(it&&it.t==="a")||(!it&&tool&&tool.startsWith("a:"))?`<span class="dr-fills dr-cins dr-arcs" aria-label="Colore della freccia">${!it?'<em>Colore</em>':""}${DR_ARC.map((c,k)=>`<button type="button" class="${(it?(it.c||DR_ARC[0]):drArc)===c?"on":""}" data-dra="${it?"arc":"arcT"}:${c}" aria-label="${["Nero","Bianco","Azzurro","Giallo","Arancione","Rosso","Viola","Verde"][k]}"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
-      ${it&&it.t==="a"?(()=>{const v=Math.round((it.w||1)*100),c=it.c&&it.c!==DR_ARC[0]?it.c:"var(--ink)";return `<label class="dr-seg dr-thk" style="--ac:${c};--p:${((v-50)/2).toFixed(1)}%"><span>Spessore</span><input type="range" data-drw min="50" max="250" step="5" value="${v}" aria-label="Spessore della freccia"><b>${v}%</b></label>`})():""}
+      ${it&&it.t==="a"&&it.kind==="long"?`<span class="dr-seg"><button type="button" data-dra="flip" aria-label="Curva dall'altra parte"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17Q12 3 20 17"/><path d="M4 7Q12 21 20 7" opacity=".45"/></svg><span>Inverti curva</span></button></span>`:""}
+      ${it&&it.t==="a"?(()=>{const v=Math.round(drAW(it)*100),c=it.c&&it.c!==DR_ARC[0]?it.c:"var(--ink)";return `<label class="dr-seg dr-thk" style="--ac:${c};--p:${((v-25)/2.25).toFixed(1)}%"><span>Spessore</span><input type="range" data-drw min="25" max="250" step="5" value="${v}" aria-label="Spessore della freccia"><b>${v}%</b></label>`})():""}
       ${it&&it.x!=null?`<span class="dr-seg dr-size"><button type="button" data-dra="smaller" aria-label="Rimpicciolisci">−</button><b>${Math.round((it.s||1)*100)}%</b><button type="button" data-dra="bigger" aria-label="Ingrandisci">+</button></span>`:""}
       ${it&&DR_ROT.has(it.t)?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it?`<button type="button" class="btn dr-act" data-dra="ren">${it.t==="txt"?"Modifica testo":"Rinomina"}</button>`+'<button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
       <span class="hist dr-hist"><button type="button" data-dra="undo" aria-label="Annulla" title="Annulla" ${undo.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" data-dra="redo" aria-label="Ripeti" title="Ripeti" ${redo.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>${D().draw.items.length?'<button type="button" class="btn dr-act" data-dra="clear">Svuota</button>':""}`};
@@ -1970,6 +1980,7 @@ function openDrill(ref){
     const adb=ov.querySelector("#dr_adddraw");if(adb)adb.onclick=()=>{delete D().nodraw;commit();const st=ov.scrollTop;draw();ov.scrollTop=st};
     const sbEl=ov.querySelector(".dr-selbar");if(sbEl)sbEl.onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,its=D().draw.items;
       if(a.startsWith("cinT:")){drCin=a.slice(5);toolsUI();items();return}
+      if(a.startsWith("coneT:")){drCone=a.slice(6);toolsUI();items();return}
       if(a.startsWith("arcT:")){drArc=a.slice(5);toolsUI();items();return}
       if(a==="undo"||a==="redo"){const from=a==="undo"?undo:redo,to=a==="undo"?redo:undo;if(!from.length)return;to.push(JSON.stringify(D().draw));if(to.length>40)to.shift();redoBak=null;D().draw=JSON.parse(from.pop());sel=null;field();ov.querySelector(".dr-teams").outerHTML=teamsUI();bindTeams();toolsUI()}
       else if(a==="clear"){if(!b.dataset.c){b.dataset.c=1;b.textContent="Tocca di nuovo per svuotare";return}snap();D().draw.items=[];sel=null}
@@ -1980,9 +1991,11 @@ function openDrill(ref){
         else if(a==="rot")it.rot=(((it.rot??90)+45)%360);
         else if(a==="stand"){delete it.pose;delete it.dv}else if(a==="run"||a==="drib"){it.pose=a;delete it.dv}else if(a==="diveL"||a==="diveR"){it.pose="dive";it.dv=a==="diveL"?-1:1}
         else if(a.startsWith("arc:")){const c=a.slice(4);if(c===DR_ARC[0])delete it.c;else it.c=c;drArc=c;toolsUI()}
+        else if(a.startsWith("cone:")){it.c=a.slice(5);if(it.c===DR_CONE[0])delete it.c;drCone=a.slice(5);toolsUI()}
         else if(a.startsWith("cin:")){it.c=a.slice(4);if(it.c===DR_CIN[0])delete it.c;drCin=a.slice(4);toolsUI()}
         else if(a.startsWith("fill:")){const c=a.slice(5);if(c)it.fill=c;else delete it.fill}
-        else if(a==="thicker"||a==="thinner"){it.w=Math.max(.5,Math.min(2.5,Math.round(((it.w||1)+(a==="thicker"?.25:-.25))*100)/100));if(it.w===1)delete it.w}
+        else if(a==="thicker"||a==="thinner"){it.w=Math.max(.25,Math.min(2.5,Math.round((drAW(it)+(a==="thicker"?.25:-.25))*100)/100));if(it.w===DR_AW)delete it.w}
+        else if(a==="flip"){if(it.lf)delete it.lf;else it.lf=1}
         else if(a==="bigger")it.s=Math.min(it.t==="goal"?4:2,Math.round(((it.s||1)+(it.t==="goal"&&(it.s||1)>=2?.25:.15))*100)/100);
         else if(a==="smaller")it.s=Math.max(.5,Math.round(((it.s||1)-.15)*100)/100);
         else if(a==="num"){const n=+it.n||0;if(n>=11)delete it.n;else it.n=n?n+1:nextNum(it.team)}
@@ -1990,8 +2003,8 @@ function openDrill(ref){
       items();commit()};
     /* spessore freccia: cursore da trascinare; mentre trascini si ridisegna solo il campo */
     if(sbEl){sbEl.addEventListener("input",ev=>{const r=ev.target.closest("[data-drw]");if(!r||sel==null)return;const it=D().draw.items[sel];if(!it||it.t!=="a")return;
-        if(!r.dataset.s){r.dataset.s=1;snap()}const v=+r.value;if(v===100)delete it.w;else it.w=v/100;
-        const lb=r.closest(".dr-thk");lb.style.setProperty("--p",((v-50)/2).toFixed(1)+"%");lb.querySelector("b").textContent=v+"%";
+        if(!r.dataset.s){r.dataset.s=1;snap()}const v=+r.value;if(v===DR_AW*100)delete it.w;else it.w=v/100;
+        const lb=r.closest(".dr-thk");lb.style.setProperty("--p",((v-25)/2.25).toFixed(1)+"%");lb.querySelector("b").textContent=v+"%";
         const g2=ov.querySelector(".dr-items");if(g2)g2.innerHTML=drItemsInner(D().draw,{sel,preview,guide,uid:"ed"})});
       sbEl.addEventListener("change",ev=>{if(!ev.target.closest("[data-drw]"))return;items();commit()})}
     const bd=ov.querySelector(".dr-board"),isv=ov.querySelector(".dr-items");if(isv){
@@ -2014,7 +2027,7 @@ function openDrill(ref){
       if(dt){const k=tool.startsWith("a:")?{t:"a",kind:tool.slice(2),...(drArc!==DR_ARC[0]?{c:drArc}:{})}:{t:tool==="line"?"l":"r"};preview={...k,x1:P.x,y1:P.y,x2:P.x,y2:P.y};drag={mode:"draw"};capture();return}
       if(tool==="move"){if(sel!=null){sel=null;items()}return}
       /* posa un elemento */
-      snap();const it=tool.startsWith("p:")?{t:"p",team:tool.slice(2),x:P.x,y:P.y,rot:90,v:Math.floor(Math.random()*DR_LOOKS.length)}:tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:90}:tool==="txt"?{t:"txt",x:P.x,y:P.y,text:""}:tool==="cin"&&drCin!==DR_CIN[0]?{t:"cin",x:P.x,y:P.y,c:drCin}:{t:tool,x:P.x,y:P.y};
+      snap();const it=tool.startsWith("p:")?{t:"p",team:tool.slice(2),x:P.x,y:P.y,rot:90,v:Math.floor(Math.random()*DR_LOOKS.length)}:tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:90}:tool==="txt"?{t:"txt",x:P.x,y:P.y,text:""}:tool==="cin"&&drCin!==DR_CIN[0]?{t:"cin",x:P.x,y:P.y,c:drCin}:tool==="cone"&&drCone!==DR_CONE[0]?{t:"cone",x:P.x,y:P.y,c:drCone}:{t:tool,x:P.x,y:P.y};
       D().draw.items.push(it);sel=D().draw.items.length-1;items();popEl(ov.querySelector(`.dr-items [data-i="${sel}"]`));commit();if(it.t==="txt")editText(sel,true)};
     isv.onpointermove=ev=>{if(!drag)return;const P=pt(ev),its=D().draw.items;
       if(drag.mode==="maybe"){if(Math.hypot(P.x-drag.sx,P.y-drag.sy)>1.6){const k=tool.startsWith("a:")?{t:"a",kind:tool.slice(2),...(drArc!==DR_ARC[0]?{c:drArc}:{})}:{t:tool==="line"?"l":"r"};preview={...k,x1:drag.sx,y1:drag.sy,x2:P.x,y2:P.y};drag={mode:"draw"};schedule()}return}

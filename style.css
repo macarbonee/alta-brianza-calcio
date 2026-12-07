@@ -2454,3 +2454,8 @@ body{min-height:100vh;min-height:100dvh}
 @media (min-width:1160px) and (orientation: landscape){
   .hside,main.ros3 .pl-det-in{overscroll-behavior:contain}
 }
+/* partitella in orizzontale: giocatori grandi come in Tattica */
+@media (min-width:600px) and (orientation: landscape){
+  .pt-pitch .tok{--tk:clamp(56px,12.5cqw,76px)}
+}
+.dr-seg [data-dra="flip"]{display:inline-flex;align-items:center;gap:8px;padding:0 14px}
