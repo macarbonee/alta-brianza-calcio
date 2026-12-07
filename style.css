@@ -2354,14 +2354,11 @@ header.top .wrap{max-width:none}
   .pitch.hz{--pw:min(calc(100vw - var(--lz) - 24px),1300px,calc((100dvh - 72px - 24px - env(safe-area-inset-top,0px)) * 1.75));margin-left:calc((100% - var(--pw)) / 2 + var(--lz) / 2)}
   main.wrap.home3{--ex:max(0px,(100vw - var(--lz) - var(--rz) - 760px) / 2);max-width:none;margin:0;padding-left:calc(var(--lz) + 12px + var(--ex));padding-right:calc(var(--rz) + 12px + var(--ex))}
   .td-inl{display:none}
-  /* griglia a due colonne: la seconda resta libera per la colonna fissa di destra */
+  /* colonna destra dentro la pagina (griglia a due colonne): scorre con essa e si ferma sotto l'intestazione con sticky, senza script */
   main.wrap.home3{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--rz) - 48px);column-gap:36px;row-gap:0;padding-right:calc(24px + var(--ex))}
   main.wrap.home3>*{grid-column:1;margin-bottom:26px;min-width:0}
-  /* la pagina non scorre: scorrono il contenitore dell'app (centro) e la colonna di destra, separati, anche insieme con due dita */
-  html,body{height:100%;overflow:hidden}
-  #app{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
-  .hside{--ex:max(0px,(100vw - var(--lz) - var(--rz) - 760px) / 2);display:flex;flex-direction:column;gap:14px;position:fixed;z-index:4;top:88px;right:calc(max(24px,env(safe-area-inset-right,0px)) + var(--ex));width:calc(var(--rz) - 48px);max-height:calc(100dvh - 104px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;padding-bottom:8px;animation:hsIn .45s cubic-bezier(.22,1,.36,1) both}
-  main.ros3 .pl-det-in{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  main.wrap.home3>.hside{grid-column:2;align-self:start;margin:0}
+  .hside{display:flex;flex-direction:column;gap:14px;position:sticky;z-index:4;top:calc(env(safe-area-inset-top,0px) + 88px);max-height:calc(100dvh - 104px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:8px}
   .hside::-webkit-scrollbar{display:none}
 }
 @keyframes hsIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
