@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796670293";
+const APP_V="1796670392";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2470,18 +2470,7 @@ async function skCanvases(p){
       if(a0!=null&&a1!=null){const d=a1-a0;const w2=skTrend(d),s2=(w2==="In crescita"?"▲ ":w2==="In calo"?"▼ ":"")+w2.toLowerCase();txt(s2,x+M(79),yy+M(8),F(700,7),w2==="In crescita"?"#2f9e5a":w2==="In calo"?"#d0412f":MUTE,{al:"right"})}});
     if(e1){const ly=top+M(77);g.fillStyle=BLUE;g.fillRect(M(30),ly-M(2),M(5),M(2));txt(`Attuale (${skDate(e1.date)})`,M(37),ly,F(500,6.5),MUTE);g.strokeStyle="#f08a24";g.setLineDash([M(1.4),M(1)]);g.lineWidth=M(.9);g.beginPath();g.moveTo(M(76),ly-M(1));g.lineTo(M(81),ly-M(1));g.stroke();g.setLineDash([]);txt(`Prima (${skDate(e0.date)})`,M(83),ly,F(500,6.5),MUTE)}
     y=top+M(84);
-    /* andamento delle tre aree in tutte le valutazioni */
     const ACOL=[BLUE,"#f08a24","#1f9d6b"];
-    if(ev.length>1){title("Andamento per area",`${ev.length} valutazioni`);need(M(48));const t3=y,cx0=M(26),cw=M(160),ch=M(30),cy0=t3+M(2);
-      g.strokeStyle=LINE;g.lineWidth=M(.3);for(let l=1;l<=5;l++){const yy=cy0+ch-(l-1)/4*ch;g.beginPath();g.moveTo(cx0,yy);g.lineTo(cx0+cw,yy);g.stroke();if(l%2)txt(["Da sviluppare","","Nella media","","Eccellente"][l-1],cx0-M(2),yy,F(600,5.8),MUTE,{al:"right",bl:"middle"})}
-      const X=i=>cx0+(ev.length===1?cw/2:i*cw/(ev.length-1));
-      ev.forEach((e,i)=>txt(skDate(e.date),X(i),cy0+ch+M(5),F(600,6.3),MUTE,{al:i===0?"left":i===ev.length-1?"right":"center"}));
-      SK_CATS.forEach(([t,items],k)=>{const pts=ev.map((e,i)=>[X(i),avg(e,items)]).filter(p2=>p2[1]!=null);g.strokeStyle=ACOL[k];g.lineWidth=M(.9);g.lineJoin="round";g.beginPath();
-        pts.forEach(([x,v],i)=>{const yy=cy0+ch-(v-1)/4*ch;g[i?"lineTo":"moveTo"](x,yy)});g.stroke();
-        pts.forEach(([x,v])=>{const yy=cy0+ch-(v-1)/4*ch;g.beginPath();g.arc(x,yy,M(1.4),0,7);g.fillStyle="#fff";g.fill();g.lineWidth=M(.7);g.stroke()})});
-      SK_CATS.forEach(([t],k)=>{const lx=M(26+k*45);g.fillStyle=ACOL[k];rr(lx,cy0+ch+M(9),M(6),M(2.2),M(1.1));g.fill();txt(t,lx+M(8),cy0+ch+M(10.8),F(600,7),INK)});
-      y=cy0+ch+M(20)}
-    /* ogni valutazione nella sua scheda completa, dalla meno recente alla più recente */
     /* ogni valutazione: per ogni area i pallini e sotto, ben in vista, il commento a parole; niente medie in numeri */
     ev.forEach((e,ri)=>{const n=ri+1,cw=M(58);
       const com=SK_CATS.map((_,k)=>{const tx=String((e.c||{})[SK_CK[k]]||"").trim();return tx?wrap(tx,F(500,7.8),cw-M(13)):[]});
@@ -2498,6 +2487,17 @@ async function skCanvases(p){
         if(cl){const by=t2+M(50);rr(x+M(3),by,w-M(6),ch,M(3));g.fillStyle=n===ev.length?"#eef2ff":SOFT;g.fill();g.fillStyle=ACOL[k];rr(x+M(3),by,M(1.2),ch,M(.6));g.fill();
           if(com[k].length)com[k].forEach((l,i)=>txt(l,x+M(6.5),by+M(5.6)+i*M(4.2),F(500,7.8),INK));else txt("—",x+M(6.5),by+M(6),F(500,8),MUTE)}});
       y=t2+bh+M(7)});
+    /* andamento delle tre aree, sotto le valutazioni (se non ci sta, passa alla pagina dopo) */
+    if(ev.length>1){title("Andamento per area",`${ev.length} valutazioni`);need(M(48));const t3=y,cx0=M(26),cw=M(160),ch=M(30),cy0=t3+M(2);
+      g.strokeStyle=LINE;g.lineWidth=M(.3);for(let l=1;l<=5;l++){const yy=cy0+ch-(l-1)/4*ch;g.beginPath();g.moveTo(cx0,yy);g.lineTo(cx0+cw,yy);g.stroke();if(l%2)txt(["Da sviluppare","","Nella media","","Eccellente"][l-1],cx0-M(2),yy,F(600,5.8),MUTE,{al:"right",bl:"middle"})}
+      const X=i=>cx0+(ev.length===1?cw/2:i*cw/(ev.length-1));
+      ev.forEach((e,i)=>txt(skDate(e.date),X(i),cy0+ch+M(5),F(600,6.3),MUTE,{al:i===0?"left":i===ev.length-1?"right":"center"}));
+      SK_CATS.forEach(([t,items],k)=>{const pts=ev.map((e,i)=>[X(i),avg(e,items)]).filter(p2=>p2[1]!=null);g.strokeStyle=ACOL[k];g.lineWidth=M(.9);g.lineJoin="round";g.beginPath();
+        pts.forEach(([x,v],i)=>{const yy=cy0+ch-(v-1)/4*ch;g[i?"lineTo":"moveTo"](x,yy)});g.stroke();
+        pts.forEach(([x,v])=>{const yy=cy0+ch-(v-1)/4*ch;g.beginPath();g.arc(x,yy,M(1.4),0,7);g.fillStyle="#fff";g.fill();g.lineWidth=M(.7);g.stroke()})});
+      SK_CATS.forEach(([t],k)=>{const lx=M(26+k*45);g.fillStyle=ACOL[k];rr(lx,cy0+ch+M(9),M(6),M(2.2),M(1.1));g.fill();txt(t,lx+M(8),cy0+ch+M(10.8),F(600,7),INK)});
+      y=cy0+ch+M(20)}
+    /* ogni valutazione nella sua scheda completa, dalla meno recente alla più recente */
   }else{title("Valutazione tecnica");txt("Nessuna valutazione inserita.",M(14),y+M(4),F(500,9),MUTE);y+=M(14)}
   /* note in due colonne, dopo tutte le valutazioni */
   [[SK_NOTES[0],SK_NOTES[1]],[SK_NOTES[2],SK_NOTES[3]]].forEach(pair=>{const Ls=pair.map(([k])=>{const tx=String(sk[k]||"").trim()||"—";return {k,tx,L:wrap(tx,F(400,9),M(80))}});
