@@ -2259,3 +2259,20 @@ button.skd{touch-action:manipulation}
 .da-hero h2::after{content:"";display:block;width:64px;height:5px;border-radius:3px;margin-top:10px;background:linear-gradient(90deg,#f1d39c,#c9a46a)}
 @media (prefers-reduced-motion:no-preference){.da-view.m-first .da-hero h2::after{animation:daBar .7s .3s cubic-bezier(.2,.8,.2,1) both}}
 @keyframes daBar{from{width:0}}
+/* targhetta "Archivio esercizi" nella sezione allenamenti, ben in vista */
+.dr-archbtn{position:relative;overflow:hidden;margin-top:14px;padding:16px 18px;gap:14px;border:0;border-radius:22px;color:#fff;text-align:left;background:linear-gradient(135deg,#2f55e4 0%,#1a2f8f 62%,#0f1d5c 100%);box-shadow:0 16px 34px -16px rgba(26,47,143,.7)}
+.dr-archbtn::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 26px,transparent 26px 52px);pointer-events:none}
+.dr-archbtn .dab-ic{flex:none;width:66px;position:relative}
+.dr-archbtn .dab-ic .fo-svg{width:66px;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+.dr-archbtn .dab-ic .fo-front,.dr-archbtn .dab-ic .fo-p1,.dr-archbtn .dab-ic .fo-p2{transform-box:view-box;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.dr-archbtn .dab-ic .fo-front{transform-origin:60px 86px}
+.dr-archbtn:hover .fo-front{transform:perspective(200px) rotateX(-28deg) scaleY(.92)}
+.dr-archbtn:hover .fo-p1{transform:translateY(-8px) rotate(-3deg)}
+.dr-archbtn span{position:relative}
+.dr-archbtn em{font-style:normal;font:800 10.5px var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:#f6d28f}
+.dr-archbtn b{font:700 28px/1 var(--f-display,Antonio,sans-serif);text-transform:uppercase;letter-spacing:.02em;color:#fff;margin:2px 0 3px;text-shadow:0 2px 10px rgba(5,12,50,.35)}
+.dr-archbtn small{color:#c7d0f5;font-weight:600}
+.dr-archbtn i{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;font-size:22px;line-height:1;flex:none}
+@media (prefers-reduced-motion:no-preference){.dr-archbtn i{animation:dabNudge 2.6s 1s ease-in-out 2}}
+@keyframes dabNudge{0%,100%{transform:none}50%{transform:translateX(4px)}}
+.dr-archbtn b{white-space:nowrap;font-size:clamp(22px,6.6vw,30px)}
