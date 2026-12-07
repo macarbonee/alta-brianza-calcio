@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796667804";
+const APP_V="1796668217";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -3183,7 +3183,18 @@ function bindPushAsk(){const y=$("#paYes"),n=$("#paNo");if(!y)return;
   const gone=()=>{try{localStorage.setItem("ab-push-ask","1")}catch(_){}const c=$(".push-ask");if(c){c.style.transition="opacity .25s,transform .25s";c.style.opacity=0;c.style.transform="scale(.97)";setTimeout(()=>{const y0=scrollY;render();scrollTo(0,y0)},260)}};
   n.onclick=gone;y.onclick=async()=>{y.disabled=true;const ok=await pushSub(true).catch(()=>false);toast(ok?"Notifiche attivate":"Notifiche non attivate");gone()}}
 /* colonna di destra della Home: parte alla stessa altezza del tasto "+ Impegno" (anche con l'avviso delle notifiche sopra) */
-function bind(){bindPushAsk();bindTodo();
+/* colonne laterali (schermo largo): quello che si scorre sopra di loro muove solo loro, mai la pagina,
+   anche se un attimo prima stavi scorrendo la colonna centrale; se non hanno niente da scorrere, non si muove nulla */
+function trapScroll(el){if(!el||el._trap)return;el._trap=1;
+  const on=()=>WIDE()&&getComputedStyle(el).position!=="static";
+  el.addEventListener("wheel",ev=>{if(!on()||ev.ctrlKey)return;ev.preventDefault();
+    const k=ev.deltaMode===1?32:ev.deltaMode===2?el.clientHeight:1;el.scrollTop+=ev.deltaY*k},{passive:false});
+  let y0=0;el.addEventListener("touchstart",ev=>{y0=ev.touches[0].clientY},{passive:true});
+  el.addEventListener("touchmove",ev=>{if(!on()||ev.touches.length>1)return;const y=ev.touches[0].clientY,dy=y0-y,max=el.scrollHeight-el.clientHeight;
+    /* niente da scorrere in quella direzione: il gesto si ferma qui invece di passare alla pagina */
+    if(max<=0||(dy<0&&el.scrollTop<=0)||(dy>0&&el.scrollTop>=max-1))ev.preventDefault()},{passive:false})}
+function bindTraps(){document.querySelectorAll(".hside,main.ros3 .pl-det-in").forEach(trapScroll)}
+function bind(){bindPushAsk();bindTodo();bindTraps();
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(dragJustEnded)return;if(b.dataset.tab===tab){window.scrollTo({top:0,behavior:"smooth"});return}goTab(b.dataset.tab)});
   const sv=$("#save");if(sv)sv.onclick=save;
   const pm=$("#prevM"),nm=$("#nextM");
