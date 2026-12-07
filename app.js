@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796648626";
+const APP_V="1796649830";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -518,12 +518,13 @@ function render(){
     <div class="brand"><h1>Alta Brianza Calcio</h1><p>${sub}</p></div>
   </div></header>`;
   const rest=`
-  <main class="wrap ${anim}">
+  <main class="wrap ${anim}${tab==="squadra"?" home3":""}">
     ${body}
   </main>
+  ${tab==="squadra"?homeSide():""}
   ${dirty&&saveFailed?`<div class="savebar"><div class="in">Modifiche non salvate <button class="btn bib small" id="save" ${saving?"disabled":""}>${saving?'<span class="spin" aria-hidden="true"></span>':""}Salva</button></div></div>`:""}
   <nav class="tabbar" aria-label="Sezioni"><div class="in"><span class="glass" id="glass" aria-hidden="true"></span>
-    ${ORDER.map(t=>`<button data-tab="${t}" ${t===tab?'aria-current="page"':""}>${ICON[t]}${{squadra:"Home",partite:"Partite",allenamenti:"Allenam.",rosa:"Rosa",tattica:"Tattica",giocatore:"Giocatore"}[t]}</button>`).join("")}
+    ${ORDER.map(t=>`<button data-tab="${t}" ${t===tab?'aria-current="page"':""}>${ICON[t]}${{squadra:"Home",partite:"Partite",allenamenti:`<span class="tb-s">Allenam.</span><span class="tb-l">Allenamenti</span>`,rosa:"Rosa",tattica:"Tattica",giocatore:"Giocatore"}[t]}</button>`).join("")}
   </div></nav>`;
   /* l'intestazione resta ferma: si ridisegna solo se cambia (niente sfarfallio di logo e scritta) */
   const H=app.querySelector("header.top");
@@ -546,6 +547,8 @@ function vSquadra(){
     hero=`<section><h2>Prossimo impegno ${canEdit?'<button class="btn small primary addbtn" data-add="event">+ Impegno</button>':""}</h2>${heroCard(nx,true)}${kidConvHTML(nx)}
 ${queue(upcoming.slice(1,4))}</section>`;
   }
+  /* da fare (solo mister): sul telefono subito dopo il prossimo impegno; su schermo largo sta nella colonna di destra */
+  {const td=todoHTML();if(td)hero+=`<section class="td-inl"><h2>Da fare</h2>${td}</section>`}
   const askPush=pushState()==="default"&&(()=>{try{return !localStorage.getItem("ab-push-ask")}catch(_){return false}})();
   hero=(askPush?`<div class="card push-ask"><span class="pa-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><div><b>Attiva le notifiche</b><small>Ti avvisiamo quando escono le convocazioni.</small></div><div class="pa-b"><button class="btn small" id="paNo">Non ora</button><button class="btn small primary" id="paYes">Attiva</button></div></div>`:"")+hero;
   return hero+vCal()+`
@@ -625,6 +628,44 @@ function heroCard(e,tappable,full){
       <div class="countdown">${days===0?(played(e)?"Oggi · finale":"Oggi"):played(e)?"Finale":days<0?"Conclusa":days===1?"Domani":"Tra "+days+" giorni"}</div>
     </div>`;
 }
+/* ---------- DA FARE (mister) e colonna di destra su schermo largo ---------- */
+const GG3=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
+const shortDay=k=>{const d=pd(k);return `${GG3[d.getDay()]} ${d.getDate()}`};
+function todoList(){if(!canEdit||FAM)return [];const out=[],T=pd(todayISO),dd=k=>Math.round((pd(k)-T)/864e5);
+  /* risultati mancanti */
+  S.events.filter(e=>e.type==="partita"&&!played(e)&&e.date<todayISO&&dd(e.date)>=-21).forEach(e=>out.push({k:"res",id:e.id,t:`Risultato vs ${e.opponent}`,a:"Inserisci",o:e.date}));
+  /* presenze e RPE degli allenamenti appena fatti */
+  S.events.filter(e=>e.type!=="partita"&&trDone(e)&&dd(e.date)>=-10&&!(e.att&&Object.keys(e.att).length)).forEach(e=>out.push({k:"att",id:e.id,t:`Presenze e RPE di ${shortDay(e.date)}`,a:"Inserisci",o:e.date}));
+  /* prossima partita entro una settimana: convocazioni e formazione */
+  const nm=S.events.filter(e=>e.type==="partita"&&!played(e)&&e.date>=todayISO&&dd(e.date)<=7).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  if(nm){if(!(nm.cv&&nm.cv.p))out.push({k:"cv",id:nm.id,t:`Convocazioni vs ${nm.opponent}`,a:"Pubblica",o:nm.date});
+    if(!(S.tactics&&S.tactics[nm.id]))out.push({k:"tac",id:nm.id,t:`Formazione vs ${nm.opponent}`,a:"Prepara",o:nm.date})}
+  /* schede degli allenamenti dei prossimi giorni */
+  S.events.filter(e=>e.type!=="partita"&&!trDone(e)&&dd(e.date)<=7&&!(e.plan||[]).length).forEach(e=>out.push({k:"plan",id:e.id,t:`Scheda allenamento di ${shortDay(e.date)}`,a:"Prepara",o:e.date}));
+  return out.sort((a,b)=>a.o.localeCompare(b.o)).slice(-6)}
+function todoHTML(){const L=todoList();if(!L.length)return "";
+  return `<div class="card td-card">${L.map(x=>`<button type="button" class="td-row" data-todo="${x.k}:${esc(x.id)}"><i class="td-dot ${x.k}" aria-hidden="true"></i><span>${esc(x.t)}</span><em>${x.a}</em></button>`).join("")}</div>`}
+function bindTodo(){document.querySelectorAll("[data-todo]").forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.todo.split(/:(.*)/s);
+  if(k==="tac"){goTab("tattica");return}
+  if(k==="att"||k==="plan"){openTrain(id,b);return}
+  openEvent(id,b)})}
+function homeSide(){const T=pd(todayISO);
+  const nm=S.events.filter(e=>e.type==="partita"&&!played(e)&&e.date>=todayISO).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
+  const results=sorted().filter(played).reverse().slice(0,5).reverse();
+  let h="";
+  if(nm){const d=pd(nm.date),days=Math.round((d-T)/864e5),yes=convSplit(nm).yes.length;
+    h+=`<button type="button" class="card hs-match" data-open="${esc(nm.id)}"><div class="hs-k"><span>Prossima partita</span><span>${nm.home?"In casa":"Trasferta"}</span></div>
+      <div class="hs-vs">${crestImg(nm.opponent,false)}<b>vs ${esc(nm.opponent)}</b></div>
+      <div class="hs-when">${esc(dayLabel(nm.date))} · ore ${esc(nm.time)}</div>
+      <div class="hs-tiles"><div><b>${days===0?"Oggi":days}</b><span>${days===0?"&nbsp;":days===1?"giorno":"giorni"}</span></div><div><b>${esc(ritrovo(nm))}</b><span>ritrovo</span></div>${!FAM?`<div><b>${yes}</b><span>convocati</span></div>`:""}</div>
+      ${kidConvHTML(nm,"hs-kc")}</button>`;
+    if(!FAM&&canEdit){const pub=!!(nm.cv&&nm.cv.p),pct=S.players.length?Math.round(yes/S.players.length*100):0;
+      h+=`<div class="card hs-cv"><h4>Convocazioni <span class="${pub?"ok":"no"}">${pub?"Pubblicate":"Da pubblicare"}</span></h4><div class="hs-bar"><i style="width:${pct}%"></i></div><div class="hs-row"><span>Convocati</span><em>${yes} di ${S.players.length}</em></div></div>`}}
+  if(results.length)h+=`<div class="card"><h4>Forma · ultime ${results.length}</h4><div class="hs-form">${results.map(e=>`<span class="res ${res(e)}" title="${esc(matchTitle(e))}">${res(e)}</span>`).join("")}</div></div>`;
+  if(!FAM){const g=goalsMap(),top=Object.entries(g).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    if(top.length)h+=`<div class="card"><h4>Marcatori</h4>${top.map(([id,n],i)=>`<div class="hs-sc"><i>${i+1}</i><span>${nameHTML(pname(id))}</span><b>${n}</b></div>`).join("")}</div>`}
+  const td=todoHTML();if(td)h+=`<div class="hs-td"><h4>Da fare · mister</h4>${td}</div>`;
+  return h?`<aside class="hside" aria-label="Riepilogo">${h}</aside>`:""}
 /* ritrovo: un'ora prima del calcio d'inizio (come nel PDF delle convocazioni) */
 function ritDefault(e){const [h,m]=String(e.time||"").split(":").map(Number);if(isNaN(h))return "";const t=(h*60+(m||0)-60+1440)%1440;
   return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
@@ -3129,7 +3170,7 @@ addEventListener("resize",()=>placeGlass(null));
 function bindPushAsk(){const y=$("#paYes"),n=$("#paNo");if(!y)return;
   const gone=()=>{try{localStorage.setItem("ab-push-ask","1")}catch(_){}const c=$(".push-ask");if(c){c.style.transition="opacity .25s,transform .25s";c.style.opacity=0;c.style.transform="scale(.97)";setTimeout(()=>{const y0=scrollY;render();scrollTo(0,y0)},260)}};
   n.onclick=gone;y.onclick=async()=>{y.disabled=true;const ok=await pushSub(true).catch(()=>false);toast(ok?"Notifiche attivate":"Notifiche non attivate");gone()}}
-function bind(){bindPushAsk();
+function bind(){bindPushAsk();bindTodo();
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(dragJustEnded)return;if(b.dataset.tab===tab){window.scrollTo({top:0,behavior:"smooth"});return}goTab(b.dataset.tab)});
   const sv=$("#save");if(sv)sv.onclick=save;
   const pm=$("#prevM"),nm=$("#nextM");
