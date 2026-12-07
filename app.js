@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796611161";
+const APP_V="1796611254";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1626,32 +1626,10 @@ function drHair(H,C,r1,r2,col){const dx=C[0]-H[0],dy=C[1]-H[1],d=Math.hypot(dx,d
   const ux=dx/d,uy=dy/d,a=(d*d+r1*r1-r2*r2)/(2*d),h=Math.sqrt(Math.max(0,r1*r1-a*a)),px=H[0]+ux*a,py=H[1]+uy*a,
     P1=[px-uy*h,py+ux*h],P2=[px+uy*h,py-ux*h],l1=a<0?1:0,l2=(d-a)<0?1:0;
   return `<path d="M${f(P1[0])} ${f(P1[1])}A${r1} ${r1} 0 ${l1} 0 ${f(P2[0])} ${f(P2[1])}A${r2} ${r2} 0 ${l2} 0 ${f(P1[0])} ${f(P1[1])}Z" fill="${col}"/>`}
-/* giocatori 3D: modello umano ricostruito e renderizzato in 24 direzioni per ogni posa (img/pl), divisa colorata per squadra */
-const DR_ATL={"stand":{"w":65,"h":185,"n":24,"ax":[32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6],"ay":179.7,"top":0.7},"run":{"w":146,"h":173,"n":24,"ax":[73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4],"ay":164.7,"top":0.7},"drib":{"w":138,"h":194,"n":24,"ax":[69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0],"ay":180.7,"top":0.7},"stand_gk":{"w":65,"h":185,"n":24,"ax":[32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6,32.6],"ay":179.7,"top":0.7},"run_gk":{"w":146,"h":173,"n":24,"ax":[73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4,73.4],"ay":164.7,"top":0.7},"drib_gk":{"w":138,"h":194,"n":24,"ax":[69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0,69.0],"ay":180.7,"top":0.7},"diveR_gk":{"w":246,"h":145,"n":24,"ax":[123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1,123.1],"ay":125.3,"top":0.7},"diveL_gk":{"w":245,"h":147,"n":24,"ax":[122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7,122.7],"ay":127.0,"top":0.7}};
-const DR_ATI={},DR_FRC={};let drUse=null;
-function drAtl(key){let a=DR_ATI[key];if(a)return a.ok?a:null;a=DR_ATI[key]={ok:false};let n=0;const done=()=>{if(++n<2)return;a.ok=true;document.dispatchEvent(new Event("drspr"))};
-  a.b=new Image();a.k=new Image();a.b.onload=a.k.onload=done;a.b.onerror=a.k.onerror=()=>{};a.b.src="img/pl/"+key+"_b.webp";a.k.src="img/pl/"+key+"_k.webp";return null}
-function drAtlWait(keys){return Promise.all(keys.map(k=>{drAtl(k);const a=DR_ATI[k];return a.ok?1:new Promise(r=>{const t=setTimeout(r,5000);const f=()=>{if(a.ok){clearTimeout(t);document.removeEventListener("drspr",f);r()}};document.addEventListener("drspr",f)})}))}
-function drFrame(key,f,col){const id=key+f+col;if(DR_FRC[id])return DR_FRC[id];const a=drAtl(key);if(!a)return null;const m=DR_ATL[key];
-  const cv=document.createElement("canvas");cv.width=m.w;cv.height=m.h;const g=cv.getContext("2d");g.drawImage(a.k,f*m.w,0,m.w,m.h,0,0,m.w,m.h);
-  const im=g.getImageData(0,0,m.w,m.h),d=im.data,n=parseInt(col.slice(1),16),cr=(n>>16)/255*1.22,cg=((n>>8)&255)/255*1.22,cb=(n&255)/255*1.22;
-  for(let i=0;i<d.length;i+=4){const l=d[i];d[i]=Math.min(255,l*cr);d[i+1]=Math.min(255,l*cg);d[i+2]=Math.min(255,l*cb)}
-  g.putImageData(im,0,0);g.globalCompositeOperation="destination-over";g.drawImage(a.b,f*m.w,0,m.w,m.h,0,0,m.w,m.h);
-  return DR_FRC[id]=cv.toDataURL("image/png")}
-function drPKey(it){const gk=it.team==="gk",pose=it.pose||"stand";if(pose==="dive"&&gk){let a=(it.rot??90)*Math.PI/180;if(Math.abs(Math.cos(a))>.85)a+=Math.cos(a)>0?Math.PI/4:-Math.PI/4;return (((it.dv||1)*(Math.sin(a)>=0?1:-1))>0?"diveR":"diveL")+"_gk"}
-  return (pose==="run"||pose==="drib"?pose:"stand")+(gk?"_gk":"")}
-function drPerson(it,dw){const key=drPKey(it),m=DR_ATL[key];let a=(it.rot??90);
-  if(key.startsWith("dive")){const r=a*Math.PI/180;if(Math.abs(Math.cos(r))>.85)a+=Math.cos(r)>0?45:-45}
-  const f=((Math.round(a/15)%24)+24)%24,col=drTeam(dw,it.team).c,href=drFrame(key,f,col);if(!href)return drPersonVec(it,dw);
-  const S=it.s||1,u=7.4*S/(DR_ATL.stand.ay-DR_ATL.stand.top),id="pl_"+key+f+col.slice(1);
-  let ref;if(drUse){if(!drUse.has(id))drUse.set(id,`<image id="${id}" href="${href}" width="${m.w}" height="${m.h}"/>`);ref=`<use href="#${id}"/>`}else ref=`<image href="${href}" width="${m.w}" height="${m.h}"/>`;
-  const sw=(key.startsWith("dive")?3.2:key.startsWith("stand")?1.2:1.9)*S;
-  return `<ellipse cx="${it.x}" cy="${it.y}" rx="${sw}" ry="${.42*S}" fill="#000" opacity=".3"/><g transform="translate(${it.x} ${it.y}) scale(${u.toFixed(4)}) translate(${-m.ax[f]} ${-m.ay})">${ref}</g>`}
 /* carnagione e capelli: ogni giocatore ne riceve una quando lo metti, così la squadra non sembra fatta di cloni */
-let drGid=0;
-const DR_LOOKS=[["#e2ac88","#4a2e1c"],["#f3cba8","#b8874d"],["#d9a07a","#1e140d"],["#c08660","#2b1d14"],["#8d5a3b","#141012"],["#f1c7a3","#6b4423"],["#e2ad86","#141012"]];
-function drPersonVec(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T.c,dark=drShade(shirt,.72),shorts=drShade(shirt,.9),sock=drShade(shirt,.96),
-    LK=DR_LOOKS[(it.v||0)%DR_LOOKS.length],skin=LK[0],skinD=drShade(skin,.84),hair=LK[1],boot="#e8eaee",glove="#eef1f6",fg=drLight(shirt)?"#2a2100":"#fff";
+const DR_LOOKS=[["#eab48f","#3b2717"],["#f3cba8","#b8874d"],["#d9a07a","#1e140d"],["#c08660","#2b1d14"],["#8d5a3b","#141012"],["#f1c7a3","#6b4423"],["#e2ad86","#141012"]];
+function drPerson(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T.c,dark=drShade(shirt,.72),shorts=gk?"#23262f":drShade(shirt,.36),sock=gk?"#23262f":drShade(shirt,.92),
+    LK=DR_LOOKS[(it.v||0)%DR_LOOKS.length],skin=LK[0],skinD=drShade(skin,.84),hair=LK[1],boot="#16171c",glove="#eef1f6",fg=drLight(shirt)?"#2a2100":"#fff";
   let pose=it.pose||"stand";if(pose==="dive"&&!gk)pose="stand";const P=DR_POSES[pose]||DR_POSES.stand,R=Math.PI/180;
   let a=(it.rot??90)*R;/* in tuffo di profilo si vedrebbe di scorcio: lo giro di 3/4 */if(pose==="dive"&&Math.abs(Math.cos(a))>.85)a+=Math.cos(a)>0?Math.PI/4:-Math.PI/4;
   const fx=Math.cos(a),fz=Math.sin(a),rx=-fz,rz=fx;
@@ -1663,13 +1641,13 @@ function drPersonVec(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T
   const add=(p,v,l)=>[p[0]+v[0]*l,p[1]+v[1]*l,p[2]+v[2]*l],mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
   let pts=[];/* tutti i punti passano per tf (inclinazione, tuffo) e poi per la proiezione */
   const leg=(side,[h,k,ab])=>{const hip=[side*.36,3.5,0],kn=add(hip,dir(side,ab,h),1.62),an=add(kn,dir(side,ab*.5,h-k),1.52),toe=add(an,dir(side,0,h-k+90),.62),heel=add(an,dir(side,0,h-k-90),.14);return {hip,kn,an,toe,heel}};
-  const arm=(side,[sh,el,ab])=>{const s0=[side*.66,5.3,0],e=add(s0,dir(side,ab,sh),1.22),w=add(e,dir(side,ab*.6,sh+el),1.12),h=add(w,dir(side,ab*.6,sh+el),.2);return {s0,e,w,h}};
+  const arm=(side,[sh,el,ab])=>{const s0=[side*.74,5.5,0],e=add(s0,dir(side,ab,sh),1.22),w=add(e,dir(side,ab*.6,sh+el),1.12),h=add(w,dir(side,ab*.6,sh+el),.2);return {s0,e,w,h}};
   /* la gamba destra (lato +x) va avanti in corsa e tocca la palla in conduzione; il braccio opposto va avanti */
   const LR=leg(1,P.L[0]),LL=leg(-1,P.L[1]),AR=arm(1,P.A[0]),AL=arm(-1,P.A[1]);
   const W=p=>{const q=tf(p);return {x:q[0]*rx+q[2]*fx,y:q[1],z:q[0]*rz+q[2]*fz}},S2=w=>[+(w.x).toFixed(3),+(-w.y+w.z*.22).toFixed(3)];
   const parts=[],push=(z,s)=>parts.push([z,s]);
   /* luce da in alto a sinistra: ogni pezzo ha il suo lato in ombra e un contorno sottile */
-  const OUT='',f3=v=>v.toFixed(3),PT=p=>f3(p[0])+" "+f3(p[1]);
+  const OUT='stroke="rgba(18,16,24,.3)" stroke-width=".04" stroke-linejoin="round"',f3=v=>v.toFixed(3),PT=p=>f3(p[0])+" "+f3(p[1]);
   const limb=(A,B,r0,rm,r1,col,bias=0,sh=.17)=>{const a2=W(A),b2=W(B),pa=S2(a2),pb=S2(b2),z=(a2.z+b2.z)/2+bias,dx=pb[0]-pa[0],dy=pb[1]-pa[1],L=Math.hypot(dx,dy);
     if(L<.03){const r=Math.max(r0,r1);return {z,s:`<circle cx="${f3(pa[0])}" cy="${f3(pa[1])}" r="${r}" fill="${col}" ${OUT}/>`}}
     const ux=dx/L,uy=dy/L,nx=-uy,ny=ux,rq=2*rm-(r0+r1)/2,rad=t=>(1-t)*(1-t)*r0+2*t*(1-t)*rq+t*t*r1,N=8,Lp=[],Rp=[],Sh=[];
@@ -1677,43 +1655,35 @@ function drPersonVec(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T
     for(let i=0;i<=N;i++){const t=i/N,r=rad(t),cx=pa[0]+dx*t,cy=pa[1]+dy*t;Lp.push([cx+nx*r,cy+ny*r]);Rp.push([cx-nx*r,cy-ny*r]);Sh.push([cx+sg*nx*r*.15,cy+sg*ny*r*.15])}
     const cap=(c,r,s1)=>{const o=[];for(let k=1;k<6;k++){const th=k*Math.PI/6;o.push([c[0]+s1*r*(nx*Math.cos(th)+ux*Math.sin(th)),c[1]+s1*r*(ny*Math.cos(th)+uy*Math.sin(th))])}return o};
     const poly=[...Lp,...cap(pb,r1,1),...Rp.slice().reverse(),...cap(pa,r0,-1)],side=sg>0?Lp:Rp;
-    /* volume: sfumatura dal lato in luce al lato in ombra, più due filetti chiari che seguono il muscolo */
-    const gid="lg"+(drGid++),mi=Math.floor(N/2),cm=[pa[0]+dx*.5,pa[1]+dy*.5],rr2=rad(.5),g1=[cm[0]-sg*nx*rr2,cm[1]-sg*ny*rr2],g2=[cm[0]+sg*nx*rr2,cm[1]+sg*ny*rr2];
-    const fl=(o,a0,a1)=>{const q=[];for(let i=0;i<=6;i++){const t=a0+(a1-a0)*i/6,r=rad(t)*o*(1-.25*Math.sin(Math.PI*i/6)),cx=pa[0]+dx*t,cy=pa[1]+dy*t;q.push([cx-sg*nx*r,cy-sg*ny*r])}return q};
-    void mi;return {z,s:`<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${f3(g1[0])}" y1="${f3(g1[1])}" x2="${f3(g2[0])}" y2="${f3(g2[1])}"><stop offset="0" stop-color="${drShade(col,1.12)}"/><stop offset=".5" stop-color="${col}"/><stop offset="1" stop-color="${drShade(col,.74)}"/></linearGradient>
-      <path d="M${poly.map(PT).join("L")}Z" fill="url(#${gid})" ${OUT}/>${L>.35&&sh>0?"":""}`}};
+    return {z,s:`<path d="M${poly.map(PT).join("L")}Z" fill="${col}" ${OUT}/><path d="M${side.map(PT).join("L")}L${Sh.slice().reverse().map(PT).join("L")}Z" fill="#000" opacity="${sh}"/>`}};
   const trunkZ=W([0,4.5,0]).z;
   /* gambe: coscia, calzettone fino al ginocchio, scarpa con suola, pantaloncino sopra */
   [LR,LL].forEach(L=>{const zc=W(mix(L.hip,L.an,.5)).z;
-    const th=limb(L.hip,L.kn,.33,.3,.19,skin,-.01),so=limb(mix(L.kn,L.an,.1),L.an,.2,.235,.13,sock,-.01),
-      bt=limb(L.heel,L.toe,.15,.14,.1,boot,0,.12),sl=limb(mix(L.heel,L.toe,.25),mix(L.heel,L.toe,.62),.035,.035,.035,"#e9ecf2",0,0),
-      shs=limb(L.hip,mix(L.hip,L.kn,.5),.36,.36,.35,shorts,-.01,.2),band=limb(mix(L.kn,L.an,.1),mix(L.kn,L.an,.16),.205,.205,.205,drShade(sock,.75),0,0);
-    const sole=limb(mix(L.heel,L.toe,.05),mix(L.heel,L.toe,.95),.05,.05,.04,"#9aa0ab",0,0);push(zc-.01,th.s+so.s+sole.s+bt.s+shs.s)});
+    const th=limb(L.hip,L.kn,.31,.29,.2,skin,-.01),so=limb(mix(L.kn,L.an,.1),L.an,.2,.225,.13,sock,-.01),
+      bt=limb(L.heel,L.toe,.15,.15,.11,boot,0,.1),sl=limb(mix(L.heel,L.toe,.25),mix(L.heel,L.toe,.62),.035,.035,.035,"#e9ecf2",0,0),
+      shs=limb(L.hip,mix(L.hip,L.kn,.46),.37,.36,.34,shorts,-.01,.2),band=limb(mix(L.kn,L.an,.1),mix(L.kn,L.an,.16),.205,.205,.205,drShade(sock,.75),0,0);
+    push(zc-.01,th.s+so.s+bt.s+shs.s)});
   /* busto e pantaloncini: involucro dei punti di spalle, petto, vita e bacino, con il lato in ombra */
   const hullP=ps=>{ps=ps.map(p=>S2(W(p))).sort((u,v)=>u[0]-v[0]||u[1]-v[1]);const cr=(o,a2,b2)=>(a2[0]-o[0])*(b2[1]-o[1])-(a2[1]-o[1])*(b2[0]-o[0]);const lo=[],up=[];
     for(const p of ps){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(const p of ps.slice().reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
     return lo.slice(0,-1).concat(up.slice(0,-1))};
   const clipX=(poly,x0)=>{const o=[];for(let i=0;i<poly.length;i++){const a2=poly[i],b2=poly[(i+1)%poly.length],ia=a2[0]>=x0,ib=b2[0]>=x0;if(ia)o.push(a2);if(ia!==ib){const t=(x0-a2[0])/(b2[0]-a2[0]);o.push([x0,a2[1]+(b2[1]-a2[1])*t])}}return o};
-  const shaded=(poly,col,k=.16)=>{const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]),mn=Math.min(...xs),mx=Math.max(...xs),my=Math.min(...ys),My=Math.max(...ys),gid="tg"+(drGid++);void k;
-    return `<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${f3(mn)}" y1="${f3(my)}" x2="${f3(mx)}" y2="${f3(My)}"><stop offset="0" stop-color="${drShade(col,1.12)}"/><stop offset=".45" stop-color="${col}"/><stop offset="1" stop-color="${drShade(col,.72)}"/></linearGradient><path d="M${poly.map(PT).join("L")}Z" fill="url(#${gid})" ${OUT}/>`};
-  /* filetti chiari sulla maglia, sul lato che si vede */
-  const fside=fz>=0?1:-1,curve=(pts3)=>pts3.map(p=>S2(W(p)));
-  const shirtLines=[[[.62,5.35,.3],[.45,4.9,.36],[.2,4.4,.35],[.05,3.95,.32]],[[-.55,5.2,.33],[-.35,4.75,.36],[-.12,4.3,.35]],[[.7,4.9,.3],[.6,4.4,.3],[.52,3.95,.3]],[[-.3,5.5,.28],[.05,5.0,.36],[.4,4.55,.35],[.62,4.1,.31]]]
-    .map(l=>"M"+curve(l.map(p=>[p[0],p[1],p[2]*fside])).map(PT).join("L")).join("");
+  const shaded=(poly,col,k=.16)=>{const xs=poly.map(p=>p[0]),mn=Math.min(...xs),mx=Math.max(...xs),sh=clipX(poly,mn+(mx-mn)*.62);
+    return `<path d="M${poly.map(PT).join("L")}Z" fill="${col}" ${OUT}/>${sh.length>2?`<path d="M${sh.map(PT).join("L")}Z" fill="#000" opacity="${k}"/>`:""}`};
   const ring=(y,hw,hd)=>{const o=[];for(let k=0;k<12;k++){const t=k/12*Math.PI*2;o.push([Math.cos(t)*hw,y,Math.sin(t)*hd])}return o};
-  const pelvis=hullP([...ring(3.98,.56,.3),...ring(3.32,.58,.32)]),torso=hullP([...ring(5.6,.42,.22),...ring(5.5,.8,.29),...ring(5.05,.74,.35),...ring(4.35,.57,.31),...ring(3.86,.58,.3)]);
-  const nkF=S2(W([0,5.64,.15])),nkL=S2(W([-.15,5.64,.12])),nkR=S2(W([.15,5.64,.12])),nkB=S2(W([0,5.5,.22]));
+  const pelvis=hullP([...ring(3.98,.57,.3),...ring(3.3,.62,.33)]),torso=hullP([...ring(5.62,.5,.24),...ring(5.42,.8,.3),...ring(5.0,.76,.36),...ring(4.4,.64,.33),...ring(3.86,.6,.31)]);
+  const nkF=S2(W([0,5.66,.16])),nkL=S2(W([-.2,5.68,.1])),nkR=S2(W([.2,5.68,.1])),nkB=S2(W([0,5.45,.24]));
   push(trunkZ,shaded(pelvis,shorts,.2)+shaded(torso,shirt)+(fz>-.15?`<path d="M${PT(nkL)}L${PT(nkB)}L${PT(nkR)}" fill="none" stroke="${dark}" stroke-width=".09" stroke-linejoin="round"/><path d="M${PT(nkL)}L${PT(nkB)}L${PT(nkR)}Q${PT(nkF)} ${PT(nkL)}Z" fill="${skinD}"/>`:""));
   /* braccia: spalla e manica, braccio, avambraccio, mano (guanto e maniche lunghe per il portiere) */
   [AR,AL].forEach(A=>{const zc=W(A.e).z;
-    const up=limb(A.s0,A.e,.2,.2,.15,gk?shirt:skin,.03),sl=limb(mix(A.s0,A.e,-.12),mix(A.s0,A.e,gk?1:.48),.26,.24,.21,shirt,.03,.2),fa=limb(A.e,A.w,gk?.17:.15,gk?.17:.16,gk?.15:.105,gk?shirt:skin,.03),
+    const up=limb(A.s0,A.e,.19,.18,.14,gk?shirt:skin,.03),sl=limb(A.s0,mix(A.s0,A.e,gk?1:.52),.25,.23,.2,shirt,.03,.2),fa=limb(A.e,A.w,gk?.17:.14,gk?.17:.15,gk?.15:.1,gk?shirt:skin,.03),
       hd=limb(A.w,A.h,gk?.2:.11,gk?.22:.12,gk?.2:.1,gk?glove:skin,.03,.1);
     push(zc+.03,up.s+sl.s+fa.s+hd.s)});
   /* collo e testa: ombra sul lato destro, viso solo dove si vede, capelli come calotta */
-  const hc=W([0,6.24,.04]),hp=S2(hc),neck=limb([0,5.45,0],[0,5.9,.02],.17,.16,.16,skinD,0,.12);
-  const loc=(x,y,z)=>{const q=W([x,6.24+y*.88,.04+z*.88]);return {p:S2(q),z:q.z-hc.z}};
+  const hc=W([0,6.42,.04]),hp=S2(hc),neck=limb([0,5.5,0],[0,6.05,0],.17,.16,.16,skinD,0,.12);
+  const loc=(x,y,z)=>{const q=W([x,6.42+y,.04+z]);return {p:S2(q),z:q.z-hc.z}};
   /* capelli: calotta sulla sfera della testa (sopra e dietro), proiettata come il resto del corpo; la parte che finisce dietro va sul bordo */
-  const hairPath=(()=>{const HC=[0,6.3,.02],R2=.5,h=[0,.848,-.53],u1=[1,0,0],u2=[0,-.53,-.848],ca=Math.cos(76*Math.PI/180),sa=Math.sin(76*Math.PI/180),
+  const hairPath=(()=>{const HC=[0,6.42,.04],R2=.53,h=[0,.848,-.53],u1=[1,0,0],u2=[0,-.53,-.848],ca=Math.cos(76*Math.PI/180),sa=Math.sin(76*Math.PI/180),
       w0=W(HC),c0=S2(w0),wv=p=>{const q=W(p);return [q.x-w0.x,q.y-w0.y,q.z-w0.z]},vis=n=>n[1]*.215+n[2]*.977,hw=wv(h.map((v,j)=>HC[j]+v)),B=[];
     for(let k=0;k<48;k++){const th=k/48*Math.PI*2,dv=[0,1,2].map(j=>ca*h[j]+sa*(Math.cos(th)*u1[j]+Math.sin(th)*u2[j]));B.push({p:S2(W(dv.map((v,j)=>HC[j]+v*R2))),v:vis(wv(dv.map((v,j)=>HC[j]+v)))>=0})}
     const nv=B.filter(b=>b.v).length;
@@ -1726,29 +1696,20 @@ function drPersonVec(it,dw){const T=drTeam(dw,it.team),gk=it.team==="gk",shirt=T
     let d=aS-aE;while(d<=0)d+=Math.PI*2;const dir=inCap(aE+d/2)?1:-1,span=dir>0?d:Math.PI*2-d,arc=[];
     for(let k=1;k<16;k++){const ps=aE+dir*span*k/16;arc.push([c0[0]+Math.cos(ps)*R2,c0[1]+Math.sin(ps)*R2])}
     return `<path d="M${run.concat(arc).map(P).join("L")}Z" fill="${hair}"/>`})();
-  /* viso: occhi con bianco e iride, sopracciglia, naso con ombra, labbra, mento e zigomi; ogni dettaglio solo se è girato verso chi guarda */
-  let face="";const fv=(x,y,z)=>{const q=loc(x,y,z);return q};
-  [[.18],[-.18]].forEach(([ex])=>{const e=fv(ex,.05,.43),b=fv(ex*1.05,.18,.43),o=fv(ex*1.6,.05,.4);if(e.z>.05){const sq=Math.max(.35,Math.min(1,e.z*2.2));
-    face+=`<ellipse cx="${f3(e.p[0])}" cy="${f3(e.p[1])}" rx="${f3(.075*sq)}" ry=".045" fill="#fbf7f2"/><circle cx="${f3(e.p[0]+(o.p[0]-e.p[0])*-.15)}" cy="${f3(e.p[1])}" r=".034" fill="#4a3020"/><circle cx="${f3(e.p[0])}" cy="${f3(e.p[1])}" r=".016" fill="#120a06"/>
-      <path d="M${f3(e.p[0]-.08*sq)} ${f3(e.p[1]-.02)}q${f3(.08*sq)} -.05 ${f3(.16*sq)} 0" fill="none" stroke="${drShade(skin,.55)}" stroke-width=".02"/>
-      <path d="M${f3(b.p[0]-.09*sq)} ${f3(b.p[1]+.015)}q${f3(.09*sq)} -.05 ${f3(.18*sq)} -.005" fill="none" stroke="${hair}" stroke-width=".04" stroke-linecap="round"/>`}});
-  [[.5],[-.5]].forEach(([ex])=>{const e=fv(ex,-.02,-.03);if(e.z>.1)face+=`<ellipse cx="${f3(e.p[0])}" cy="${f3(e.p[1])}" rx=".08" ry=".13" fill="${skin}" ${OUT}/><path d="M${f3(e.p[0])} ${f3(e.p[1]-.07)}q.04 .07 0 .13" fill="none" stroke="${skinD}" stroke-width=".025"/>`});
-  const nT=fv(0,.0,.5),nB=fv(0,-.13,.53),nL=fv(-.06,-.13,.48),nR=fv(.06,-.13,.48);
-  if(nB.z>.05){face+=`<path d="M${PT(nT.p)}L${PT(nB.p)}" stroke="${skinD}" stroke-width=".035" stroke-linecap="round" opacity=".8"/><path d="M${PT(nL.p)}Q${PT(nB.p)} ${PT(nR.p)}" fill="none" stroke="${drShade(skin,.62)}" stroke-width=".03" stroke-linecap="round"/>`}
-  const mL=fv(-.11,-.25,.43),mR=fv(.11,-.25,.43),mC=fv(0,-.25,.47),mD=fv(0,-.31,.45);
-  if(mC.z>.12)face+=`<path d="M${PT(mL.p)}Q${f3(mC.p[0])} ${f3(mC.p[1]-.03)} ${PT(mR.p)}Q${f3(mC.p[0])} ${f3(mC.p[1]+.01)} ${PT(mL.p)}Z" fill="${drShade(skin,.7)}"/><path d="M${PT(mL.p)}Q${f3(mD.p[0])} ${f3(mD.p[1]+.03)} ${PT(mR.p)}" fill="${drShade(skin,.86)}" opacity=".9"/>`;
-  [[.27],[-.27]].forEach(([ex])=>{const c=fv(ex,-.12,.38);if(c.z>.08)face+=`<ellipse cx="${f3(c.p[0])}" cy="${f3(c.p[1])}" rx=".08" ry=".05" fill="#d9776a" opacity=".22"/>`});
-  const hg="hd"+(drGid++),shadeHead=`<radialGradient id="${hg}" cx="${f3(hp[0]-.16)}" cy="${f3(hp[1]-.18)}" r=".66" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${drShade(skin,1.12)}"/><stop offset=".55" stop-color="${skin}"/><stop offset="1" stop-color="${drShade(skin,.7)}"/></radialGradient>`;
-  const jaw=fv(0,-.42,.3),jl=fv(-.3,-.3,.3),jr=fv(.3,-.3,.3);
-  const hairG="hr"+(drGid++),hairDef=`<linearGradient id="${hairG}" gradientUnits="userSpaceOnUse" x1="${f3(hp[0]-.4)}" y1="${f3(hp[1]-.5)}" x2="${f3(hp[0]+.4)}" y2="${f3(hp[1]+.3)}"><stop offset="0" stop-color="${drShade(hair,1.6)}"/><stop offset=".5" stop-color="${hair}"/><stop offset="1" stop-color="${drShade(hair,.6)}"/></linearGradient>`;
-  push(Math.max(trunkZ,hc.z)+.2,neck.s+shadeHead+hairDef+`<ellipse cx="${f3(hp[0])}" cy="${f3(hp[1]+.03)}" rx=".42" ry=".49" fill="url(#${hg})" ${OUT}/>${face}${hairPath.replace(/fill="[^"]*"/,`fill="url(#${hairG})"`).replace('/>',' stroke="rgba(0,0,0,.35)" stroke-width=".035"/>')}`);
+  let face="";
+  [[.17],[-.17]].forEach(([ex])=>{const e=loc(ex,.04,.44),b=loc(ex*1.05,.17,.43);if(e.z>.06){face+=`<ellipse cx="${f3(e.p[0])}" cy="${f3(e.p[1])}" rx=".06" ry=".055" fill="#fff"/><circle cx="${f3(e.p[0])}" cy="${f3(e.p[1])}" r=".04" fill="#2a1b12"/>`;
+    face+=`<path d="M${f3(b.p[0]-.08)} ${f3(b.p[1]+.01)}q.08 -.04 .16 0" fill="none" stroke="${hair}" stroke-width=".045" stroke-linecap="round"/>`}});
+  [[.5],[-.5]].forEach(([ex])=>{const e=loc(ex,-.02,-.02);if(e.z>.12)face+=`<ellipse cx="${f3(e.p[0])}" cy="${f3(e.p[1])}" rx=".085" ry=".13" fill="${skinD}" ${OUT}/>`});
+  const no=loc(0,-.08,.5),nb=loc(0,-.12,.47);if(no.z>.1)face+=`<path d="M${f3(no.p[0])} ${f3(no.p[1]-.08)}L${f3(nb.p[0]+(no.p[0]-hp[0])*.4)} ${f3(nb.p[1])}" stroke="${skinD}" stroke-width=".05" stroke-linecap="round"/>`;
+  const mo=loc(0,-.25,.43);if(mo.z>.25)face+=`<path d="M${f3(mo.p[0]-.09)} ${f3(mo.p[1])}q.09 .05 .18 0" fill="none" stroke="#9c5a45" stroke-width=".045" stroke-linecap="round"/>`;
+  const shadeHead=`<g opacity=".14">${drHair(hp,[hp[0]+.3,hp[1]+.22],.5,.5,"#000")}</g>`;
+  push(Math.max(trunkZ,hc.z)+.2,neck.s+`<circle cx="${f3(hp[0])}" cy="${f3(hp[1])}" r=".5" fill="${skin}" ${OUT}/>${shadeHead}${face}${hairPath.replace('/>',' stroke="rgba(0,0,0,.35)" stroke-width=".04"/>')}`);
   /* palla del giocatore in conduzione: fa parte della figura */
   if(pose==="drib"){const bw=W([.22,.5,2.15]),bp=S2({...bw,y:.5}),gp=S2({...bw,y:0}),f=v=>v.toFixed(2);
     push(bw.z,`<ellipse cx="${gp[0]}" cy="${gp[1]}" rx=".6" ry=".2" fill="#000" opacity=".25"/><circle cx="${bp[0]}" cy="${bp[1]}" r=".5" fill="#fff" stroke="#8d93a3" stroke-width=".06"/><path d="M${f(bp[0]-.14)} ${f(bp[1]-.17)}l.28 0l.09 .24-.23 .17-.23-.17z" fill="#1c1c22"/><path d="M${f(bp[0]-.46)} ${f(bp[1]-.12)}l.2 .06M${f(bp[0]+.46)} ${f(bp[1]-.12)}l-.2 .06M${f(bp[0]-.2)} ${f(bp[1]+.44)}l.08-.18M${f(bp[0]+.2)} ${f(bp[1]+.44)}l-.08-.18" stroke="#1c1c22" stroke-width=".09"/>`)}
   parts.sort((p,q)=>p[0]-q[0]);
   const pc=W([0,3.5,0]),gs=S2({x:pc.x,y:0,z:pc.z});
-  const body=parts.map(p=>p[1]).join("");
-  return `<g transform="translate(${it.x} ${it.y}) scale(${1.08*(it.s||1)})"><ellipse cx="${gs[0]}" cy="${gs[1]}" rx="${pose==="dive"?2.9:pose==="run"?1.7:1.45}" ry=".5" fill="#000" opacity=".25"/><g stroke="rgba(14,14,24,.6)" stroke-width=".1" stroke-linejoin="round">${body}</g>${body}</g>`}
+  return `<g transform="translate(${it.x} ${it.y}) scale(${1.08*(it.s||1)})"><ellipse cx="${gs[0]}" cy="${gs[1]}" rx="${pose==="dive"?2.9:pose==="run"?1.7:1.45}" ry=".5" fill="#000" opacity=".25"/>${parts.map(p=>p[1]).join("")}</g>`}
 function drFacing(it){const a=(it.rot??90)*Math.PI/180,sc=it.s||1,cx=it.x,cy=it.y,tx=cx+Math.cos(a)*2.5*sc,ty=cy+Math.sin(a)*1.05*sc,bx=Math.cos(a+Math.PI/2)*.55*sc,by=Math.sin(a+Math.PI/2)*.25*sc,mx=cx+Math.cos(a)*1.6*sc,my=cy+Math.sin(a)*.68*sc;
   return `<path d="M${tx.toFixed(2)} ${ty.toFixed(2)}L${(mx+bx).toFixed(2)} ${(my+by).toFixed(2)}L${(mx-bx).toFixed(2)} ${(my-by).toFixed(2)}Z" fill="#fff" opacity=".85"/>`}
 function drGoal(it){const sc=it.s||1,a=((it.rot??90)%360)*Math.PI/180,fx=Math.cos(a),fy=Math.sin(a),tx=-fy,ty=fx,W=3*sc,Dp=1.8*sc,Hh=2.4*sc;
@@ -1814,8 +1775,7 @@ function drSelUI(it,i,dw){if(!it)return "";const nm=esc(drName(it,dw)),w=Math.ma
     s+=`<ellipse cx="${it.x}" cy="${it.y}" rx="${4.6*sc}" ry="${1.9*sc}" fill="none" stroke="rgba(255,224,102,.55)" stroke-width=".2" pointer-events="none"/><g data-rot="${i}"><circle cx="${hx}" cy="${hy}" r="1.35" fill="#ffe066" stroke="#2a2100" stroke-width=".22"/><path d="M${hx-.55} ${hy+.1}a.6 .6 0 1 1 .3 .5" fill="none" stroke="#2a2100" stroke-width=".22"/><circle cx="${hx}" cy="${hy}" r="2.6" fill="transparent"/></g>`}
   return s}
 function drDefs(uid){return `<defs>${Object.entries(DR_ACOL).map(([k,c])=>`<marker id="ah${k}${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join("")}</defs>`}
-function drItemsInner(dw,o){const prev=drUse;drUse=new Map();try{const body=drItemsInnerRaw(dw,o);return `<defs>${[...drUse.values()].join("")}</defs>`+body}finally{drUse=prev}}
-function drItemsInnerRaw(dw,o){const uid=o.uid,items=(dw&&dw.items)||[],flat=it=>it.t==="a"||it.t==="l"||it.t==="r";
+function drItemsInner(dw,o){const uid=o.uid,items=(dw&&dw.items)||[],flat=it=>it.t==="a"||it.t==="l"||it.t==="r";
   const order=items.map((it,i)=>i).filter(i=>!flat(items[i])).sort((p,q)=>(items[p].t==="txt")-(items[q].t==="txt")||items[p].y-items[q].y);
   return drDefs(uid)+items.map((it,i)=>it.t==="r"||it.t==="l"?drItemSVG(it,i,o.sel,uid,dw):"").join("")+items.map((it,i)=>it.t==="a"?drItemSVG(it,i,o.sel,uid,dw):"").join("")
     +order.map(i=>drItemSVG(items[i],i,o.sel,uid,dw)).join("")+(o.guide?`<line x1="${o.guide[0]}" y1="${o.guide[1]}" x2="${o.guide[2]}" y2="${o.guide[3]}" stroke="#ffe066" stroke-width=".2" stroke-dasharray=".5 .6" opacity=".9" pointer-events="none"/>`:"")+(o.preview?drItemSVG(o.preview,-1,null,uid,dw):"")+(o.sel!=null&&items[o.sel]?drSelUI(items[o.sel],o.sel,dw):"")}
@@ -2012,7 +1972,7 @@ function openDrill(ref){
       const ex=d.src&&S.drills.find(x=>x.id===d.src);if(ex){Object.assign(ex,copy,{id:ex.id});toast("Esercizio aggiornato nell'archivio")}else{copy.id=drId();copy.created=Date.now();if(ABD_ME&&ABD_ME.first)copy.by=ABD_ME.first;S.drills.push(copy);d.src=copy.id;toast("Esercizio salvato nell'archivio")}
       ab.textContent="Aggiorna nell'archivio";commit(true)};
     const db=ov.querySelector("#dr_del");db.onclick=()=>{if(!db.dataset.c){db.dataset.c=1;db.textContent="Tocca di nuovo per confermare";return}ref.remove();commit(true);ov.id="";document.removeEventListener("pointerdown",onDocDown,true);ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()}};
-  draw();ovIn(ov);["stand","run","drib","stand_gk"].forEach(drAtl);const onSpr=()=>{if(!ov.isConnected){document.removeEventListener("drspr",onSpr);return}items()};document.addEventListener("drspr",onSpr);
+  draw();ovIn(ov);
   const key=ev=>{if(ev.key==="Escape"&&ov.isConnected&&!document.getElementById("sheetbg")){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
 const DR_BIN='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',DR_PEN='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
 /* targhette degli esercizi: trascinando a sinistra compaiono Modifica ed Elimina, come nella Rosa */
@@ -2127,7 +2087,7 @@ function openDrills(pickFor,after){
   draw();ovIn(ov);
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()})}
 /* PDF degli esercizi (una scheda allenamento o un singolo esercizio) */
-async function drillCanvases(o){await drAtlWait([...new Set(o.list.flatMap(d=>((d.draw||{}).items||[]).filter(x=>x.t==="p").map(drPKey)))]);
+async function drillCanvases(o){
   try{await Promise.all([...["400","600","700","800"].map(w=>document.fonts.load(`${w} 20px Sora`)),document.fonts.load("700 20px Antonio")])}catch(_){}
   const s=7.88,W=Math.round(210*s),H=Math.round(297*s),M=v=>v*s;
   const F=(w,pt,fam)=>`${w} ${pt*0.3528*s}px ${fam==="d"?"Antonio, 'Arial Narrow', sans-serif":"Sora, system-ui, sans-serif"}`;
