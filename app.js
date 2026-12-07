@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796649932";
+const APP_V="1796650180";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -3170,7 +3170,13 @@ addEventListener("resize",()=>placeGlass(null));
 function bindPushAsk(){const y=$("#paYes"),n=$("#paNo");if(!y)return;
   const gone=()=>{try{localStorage.setItem("ab-push-ask","1")}catch(_){}const c=$(".push-ask");if(c){c.style.transition="opacity .25s,transform .25s";c.style.opacity=0;c.style.transform="scale(.97)";setTimeout(()=>{const y0=scrollY;render();scrollTo(0,y0)},260)}};
   n.onclick=gone;y.onclick=async()=>{y.disabled=true;const ok=await pushSub(true).catch(()=>false);toast(ok?"Notifiche attivate":"Notifiche non attivate");gone()}}
-function bind(){bindPushAsk();bindTodo();
+/* colonna di destra della Home: parte alla stessa altezza del tasto "+ Impegno" (anche con l'avviso delle notifiche sopra) */
+let hsRaf=0;function hsPlace(){const hs=document.querySelector(".hside");if(!hs||getComputedStyle(hs).display==="none")return;
+  const ref=document.querySelector("main.home3 section h2"),hd=document.querySelector("header.top");if(!ref)return;
+  const min=(hd?hd.getBoundingClientRect().bottom:72)+16,abs=el=>{let y=0;for(;el;el=el.offsetParent)y+=el.offsetTop;return y}/* offsetTop non risente delle animazioni di entrata */,t=Math.max(min,Math.round(abs(ref)-scrollY));
+  hs.style.top=t+"px";hs.style.maxHeight=(innerHeight-t-16)+"px"}
+addEventListener("scroll",()=>{if(!hsRaf)hsRaf=requestAnimationFrame(()=>{hsRaf=0;hsPlace()})},{passive:true});addEventListener("resize",()=>hsPlace());
+function bind(){bindPushAsk();bindTodo();hsPlace();
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(dragJustEnded)return;if(b.dataset.tab===tab){window.scrollTo({top:0,behavior:"smooth"});return}goTab(b.dataset.tab)});
   const sv=$("#save");if(sv)sv.onclick=save;
   const pm=$("#prevM"),nm=$("#nextM");
