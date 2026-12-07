@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796608249";
+const APP_V="1796608577";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2450,6 +2450,24 @@ function openSkPdf(p,btn){
       bg.querySelector("#skp_go").onclick=()=>{if(canShare){navigator.share({files:[file],title:name.replace(/\.pdf$/,"")}).catch(()=>{});return}
         const a=document.createElement("a"),u=URL.createObjectURL(pdf);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}})
   }).catch(err=>{console.error(err);if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}toast("Non sono riuscito a creare il PDF")})}
+/* apertura del resoconto di un giocatore: il riquadro si rivela dall'alto e le schede sotto scivolano (solo transform, niente ricalcolo a ogni fotogramma) */
+let plAnim=false;
+function plToggle(w,open){const rm=reducedM()||!document.body.animate;
+  const others=[...document.querySelectorAll(".plw.open")].filter(x=>x!==w);
+  const flip=(change,after)=>{const all=[...document.querySelectorAll(".plw,.role-group>h3,.staff")],top0=new Map(all.map(el=>[el,el.getBoundingClientRect().top]));
+    change();if(rm){after&&after();return}
+    all.forEach(el=>{const dy=top0.get(el)-el.getBoundingClientRect().top;if(Math.abs(dy)>.5)el.animate([{transform:`translateY(${dy}px)`},{transform:"none"}],{duration:420,easing:"cubic-bezier(.22,1,.36,1)"})});after&&after()};
+  const setOpen=(x,v)=>{x.classList.toggle("open",v);const c=x.querySelector(".pl");if(c)c.setAttribute("aria-expanded",String(v))};
+  const reveal=x=>{const inn=x.querySelector(".pl-rep");if(!inn||rm)return;
+    inn.animate([{clipPath:"inset(0 0 100% 0 round 22px)",opacity:.4,transform:"translateY(-10px)"},{clipPath:"inset(0 0 0% 0 round 22px)",opacity:1,transform:"none"}],{duration:440,easing:"cubic-bezier(.22,1,.36,1)"});
+    inn.querySelectorAll(".rep-grid>div,.rep-att>div,.rg-list>div,.sk-btn").forEach((el,i)=>el.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:360,delay:90+Math.min(i,10)*40,easing:"cubic-bezier(.22,1,.36,1)",fill:"backwards"}));
+    const gb=inn.querySelector(".rg-h b");if(gb){const n=parseInt(gb.textContent)||0;if(n>0){const t0=performance.now(),st=t=>{const p=Math.min(1,(t-t0)/600);gb.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(st)};gb.textContent="0";requestAnimationFrame(st)}}};
+  const hide=(x,done)=>{const inn=x.querySelector(".pl-rep");if(!inn||rm){done();return}
+    const an=inn.animate([{clipPath:"inset(0 0 0% 0 round 22px)",opacity:1},{clipPath:"inset(0 0 100% 0 round 22px)",opacity:.3}],{duration:200,easing:"ease-in",fill:"forwards"});an.onfinish=()=>{done();an.cancel()}};
+  if(plAnim)return;plAnim=true;setTimeout(()=>plAnim=false,rm?0:260);
+  if(open){if(others.length){others.forEach(x=>hide(x,()=>{}));setTimeout(()=>flip(()=>{others.forEach(x=>setOpen(x,false));setOpen(w,true)},()=>reveal(w)),rm?0:190)}
+    else flip(()=>setOpen(w,true),()=>reveal(w))}
+  else hide(w,()=>flip(()=>setOpen(w,false)))}
 function vRosa(){
   const g=goalsMap();
   const groups=ROLES.map(r=>({r,ps:S.players.filter(p=>p.role===r).sort((a,b)=>a.num-b.num)})).filter(x=>x.ps.length);
@@ -2506,8 +2524,7 @@ function bindRosa(){
   document.querySelectorAll("[data-pl]").forEach(card=>{
     const w=card.closest(".plw"), id=card.dataset.pl;let st=null;
     const toggle=()=>{if(w.classList.contains("swiped")){closeAll(null);return}
-      const was=w.classList.contains("open");document.querySelectorAll(".plw.open").forEach(x=>{x.classList.remove("open");x.querySelector(".pl").setAttribute("aria-expanded","false")});
-      if(!was){w.classList.add("open");card.setAttribute("aria-expanded","true");plOpen=id}else plOpen=null};
+      const was=w.classList.contains("open");plToggle(w,!was);plOpen=was?null:id};
     card.onkeydown=k=>{if(k.key==="Enter"||k.key===" "){k.preventDefault();toggle()}};
     card.onpointerdown=e=>{st={x:e.clientX,y:e.clientY,base:w.classList.contains("swiped")?-W:0,mode:null,id:e.pointerId,lx:e.clientX,lt:performance.now(),v:0}};
     card.onpointermove=e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
