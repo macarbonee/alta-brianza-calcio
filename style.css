@@ -2403,3 +2403,51 @@ body{min-height:100vh;min-height:100dvh}
   .tabbar,html.pinbar .tabbar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--surface) 94%,transparent)!important}
   header.top{box-shadow:none}
 }
+
+/* ---------- schermo largo: Allenamenti, Rosa, Tattica ---------- */
+.rep-top{display:none}
+@media (min-width:1160px) and (orientation: landscape){
+  /* Allenamenti: le presenze passano nella colonna di destra */
+  main.wrap.home3 .pres-wrap{display:none}
+  .as-bars{display:flex;align-items:stretch;gap:6px;height:150px;padding-top:4px}
+  .as-bars button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;padding:0;border:0;background:none;color:inherit;cursor:pointer;font:inherit}
+  .as-bars u{display:block;width:100%;max-width:30px;border-radius:8px 8px 4px 4px;text-decoration:none;transition:filter .2s}
+  .as-bars button:hover u{filter:brightness(1.15)}
+  .as-bars b{font:800 11.5px var(--f-ui)}
+  .as-bars small{font:600 10.5px var(--f-ui);color:var(--muted);white-space:nowrap}
+  .as-list{display:flex;flex-direction:column}
+  .as-row{display:flex;align-items:center;gap:10px;padding:7px 0;font:500 14px var(--f-ui);border-top:1px solid var(--glass-line)}
+  .as-row:first-child{border-top:0}
+  .as-row i{width:4px;height:22px;border-radius:3px;flex:none;background:var(--rc)}
+  .as-row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .as-row em{font-style:normal;font:600 12px var(--f-ui);color:var(--muted)}
+  .as-row b{font:800 14px var(--f-ui);width:46px;text-align:right}
+
+  /* Rosa: il resoconto si apre a destra, centrato nello schermo; la targhetta resta al suo posto */
+  main.wrap.ros3{--ex:max(0px,(100vw - var(--lz) - var(--rz) - 760px) / 2);max-width:none;margin:0;padding-left:calc(var(--lz) + 12px + var(--ex));padding-right:calc(var(--rz) + 12px + var(--ex))}
+  main.ros3 .plw{will-change:auto;animation:none!important}
+  main.ros3 .plw.open .pl{border-radius:22px;border-bottom-width:1px;border-bottom-color:var(--glass-line);box-shadow:0 0 0 2px var(--rc),0 14px 30px -14px var(--rc)}
+  main.ros3 .plw.open .pl::after{-webkit-mask-image:none;mask-image:none}
+  main.ros3 .plw .pl-det{position:fixed;z-index:6;right:max(24px,env(safe-area-inset-right,0px));top:calc(50% + 36px);translate:0 -50%;width:calc(var(--rz) - 48px);height:auto;max-height:calc(100dvh - 120px);overflow:visible;pointer-events:none}
+  main.ros3 .plw:not(.open) .pl-det{visibility:hidden}
+  main.ros3 .plw.open .pl-det{pointer-events:auto}
+  main.ros3 .pl-det-in{max-height:calc(100dvh - 120px);overflow-y:auto;scrollbar-width:none;border-radius:22px}
+  main.ros3 .plw.open .pl-rep{border-radius:22px;border:1px solid var(--glass-line)!important;border-left:1px solid var(--glass-line)!important;padding:16px 18px 18px 23px;box-shadow:inset 5px 0 0 var(--rc),var(--shadow)}
+  main.ros3 .plw.open .pl-rep::before{display:none}
+  main.ros3 .rep-top{display:flex;align-items:center;gap:14px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--glass-line)}
+  main.ros3 .rep-top .jersey{width:62px;height:62px;flex:none}
+  main.ros3 .rep-top small{display:block;font:800 11px var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--rc)}
+  main.ros3 .rep-top .pl-name{display:block;font:400 22px/1.15 "Sora",var(--f-ui);letter-spacing:-.02em}
+  main.ros3 .rep-top .pl-name .sur{font-weight:800}
+
+  /* Tattica: campo verticale grande a sinistra (resta fermo), tutto il resto in una colonna larga a destra */
+  main.wrap.tac3{--tpw:min(calc((100dvh - 200px - env(safe-area-inset-top,0px)) * 3 / 4.3),680px);display:grid;grid-template-columns:var(--tpw) minmax(0,600px);justify-content:center;column-gap:32px;row-gap:0;max-width:none;margin:0;padding-left:calc(var(--lz) + 4px);padding-right:max(24px,env(safe-area-inset-right,0px))}
+  main.tac3>section{grid-column:2;margin-bottom:24px;min-width:0}
+  main.tac3>section.tsec-pitch{grid-column:1;grid-row:1 / span 8;position:sticky;top:calc(env(safe-area-inset-top,0px) + 88px);align-self:start;margin-bottom:0}
+  main.tac3 .pitch{width:100%;max-width:none;margin:0}
+}
+@media (min-width:1160px) and (orientation: landscape){
+  /* in Rosa l'entrata usa solo la dissolvenza: transform e filtro intrappolerebbero il resoconto fisso a destra */
+  main.ros3>section,main.ros3 .role-group,main.ros3 .players{animation-name:rosFade!important;transform:none!important;filter:none!important}
+}
+@keyframes rosFade{from{opacity:0}to{opacity:1}}

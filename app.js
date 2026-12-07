@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796651158";
+const APP_V="1796667165";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -367,10 +367,20 @@ function vAllen(){
       <div class="a-big"><b>${fatti}</b><span>Allenamenti fatti</span></div>
       <div class="a-big" style="--c:${RPEC(avgR==null?null:Math.round(avgR))}"><b class="rpe">${avgR==null?"–":avgR.toFixed(1)}</b><span>RPE medio stagione</span>${avgR!=null?`<i class="a-bar"><i style="width:${avgR*10}%"></i></i>`:""}</div>
     </div>${canEdit&&!FAM?`<button type="button" class="dr-archbtn" id="drArch"><span class="dab-ic">${drFolderSVG("#5b8cff",(S.drills||[]).length)}</span><span><em>Il metodo della squadra</em><b>Archivio esercizi</b><small>${(S.drills||[]).length?`${S.drills.length} ${S.drills.length>1?"esercizi":"esercizio"} · condiviso tra i mister`:"Crea e condividi gli esercizi con i mister"}</small></span><i>›</i></button>`:""}</section>
-  ${presSection()}
+  ${allSide()}<div class="pres-wrap">${presSection()}</div>
   ${next.length?`<section><h2>Prossimi</h2><div class="mlist">${next.map(allRow).join("")}</div></section>`:""}
   <section><h2>Svolti</h2><div class="mlist">${past.length?months(past):'<div class="card empty">Gli allenamenti svolti compariranno qui: toccali per segnare presenze e RPE.</div>'}</div></section>`;
 }
+/* schermo largo: colonna di destra con l'andamento dell'RPE e le presenze di tutti, nell'ordine della Rosa */
+function allSide(){if(FAM)return "";
+  const done=sorted().filter(e=>e.type!=="partita"&&trDone(e)).slice(-8);
+  const bars=done.map(e=>{const st=attStats(e),d=pd(e.date);return {r:st.rpe,l:`${d.getDate()}/${d.getMonth()+1}`,id:e.id}});
+  const ord=ROLES.flatMap(r=>S.players.filter(p=>p.role===r).sort((a,b)=>a.num-b.num));
+  const rows=ord.map(p=>{const a=playerAtt(p.id);return {p,a,pct:a.tot?a.pres/a.tot:null}});
+  let h="";
+  if(bars.length)h+=`<div class="card"><h4>RPE · ultimi ${bars.length} allenamenti</h4><div class="as-bars">${bars.map(x=>`<button type="button" data-open="${esc(x.id)}" aria-label="Allenamento del ${x.l}, RPE ${x.r==null?"non inserito":x.r.toFixed(1)}"><b style="color:${RPEC(x.r==null?null:Math.round(x.r))}">${x.r==null?"–":x.r.toFixed(1)}</b><u style="height:${x.r==null?6:Math.max(10,x.r*10)}%;background:${x.r==null?"var(--glass-line)":RPEC(Math.round(x.r))}"></u><small>${x.l}</small></button>`).join("")}</div></div>`;
+  if(rows.length)h+=`<div class="card"><h4>Presenze giocatori <span>${rows.length}</span></h4><div class="as-list">${rows.map(r=>`<div class="as-row" style="--rc:${RCOL[r.p.role]}"><i></i><span>${nameHTML(r.p.name)}</span><em>${r.a.pres}/${r.a.tot}</em><b style="color:${PCTC(r.pct)}">${r.pct==null?"–":Math.round(r.pct*100)+"%"}</b></div>`).join("")}</div></div>`;
+  return h?`<aside class="hside" style="grid-row:1 / span 14" aria-label="Riepilogo allenamenti">${h}</aside>`:""}
 let presOpen=false;
 const PCTC=v=>v==null?"var(--muted)":`hsl(${Math.round(Math.max(0,Math.min(1,(v-.7)/.3))*125)} 68% 44%)`; /* 100% verde, 85% giallo, 70% o meno rosso */
 function presSection(){
@@ -518,7 +528,7 @@ function render(){
     <div class="brand"><h1>Alta Brianza Calcio</h1><p>${sub}</p></div>
   </div></header>`;
   const rest=`
-  <main class="wrap ${anim}${tab==="squadra"?" home3":""}">
+  <main class="wrap ${anim}${tab==="squadra"||tab==="allenamenti"?" home3":tab==="rosa"?" ros3":tab==="tattica"?" tac3":""}">
     ${body}
   </main>
   ${dirty&&saveFailed?`<div class="savebar"><div class="in">Modifiche non salvate <button class="btn bib small" id="save" ${saving?"disabled":""}>${saving?'<span class="spin" aria-hidden="true"></span>':""}Salva</button></div></div>`:""}
@@ -2544,6 +2554,7 @@ function vRosa(){
         ${jersey(p)}<div><div class="pl-name">${nameHTML(p.name)}</div>${rolesHTML(p)}</div>${g[p.id]?`<span class="goalb ${g[p.id]===topG?"top":""}" title="Gol segnati">${g[p.id]===topG?STAR:BALL}<b>${g[p.id]}</b></span>`:""}
       </div>
       <div class="pl-det"><div class="pl-det-in"><div class="card pl-rep" style="--rc:${RCOL[p.role]}">
+        <div class="rep-top">${jersey(p)}<div><small>${esc(p.role)}</small><b class="pl-name">${nameHTML(p.name)}</b></div></div>
         <div class="rep-head">${photoBox(p,"rep-ph")}<div class="rep-pos"><small>Posizioni in campo ${canEdit?`<button class="rep-ed" data-edit-pl="${p.id}">Modifica</button>`:""}</small><div class="pchips">${posChips(p)}</div>
             ${(p.pos2||[]).length?'<span class="pleg"><i></i>principale <i class="d"></i>alternativa</span>':""}</div></div>
         ${canEdit&&!FAM?`<button type="button" class="btn primary sk-btn" data-sk="${p.id}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Scheda giocatore</span></button>`:""}
@@ -2716,7 +2727,9 @@ function hk(){return tMatch+":"+tPer}
 function hist(){return tHist[hk()]||(tHist[hk()]={p:[],f:[]})}
 function pushHist(){const h=hist();h.p.push(JSON.stringify(getT()));if(h.p.length>40)h.p.shift();h.f=[];saveHist();
   const T=getT();if(T.sug){delete T.sug;const b=document.querySelector(".sugg");if(b){b.classList.add("out");setTimeout(()=>b.remove(),260)}}}
-const HZ=()=>!!(window.matchMedia&&matchMedia("(orientation: landscape) and (min-width:600px)").matches);
+/* campo orizzontale sui tablet in orizzontale; sugli schermi larghi torna verticale, grande, con tutto il resto a destra */
+const WIDE=()=>!!(window.matchMedia&&matchMedia("(orientation: landscape) and (min-width:1160px)").matches);
+const HZ=()=>!!(window.matchMedia&&matchMedia("(orientation: landscape) and (min-width:600px)").matches)&&!WIDE();
 /* in orizzontale il campo si gira: la nostra porta a sinistra, l'attacco a destra */
 function tokXY(x,y){return HZ()?`left:${(8+y*.85).toFixed(2)}%;top:${(4+x*.92).toFixed(2)}%`:`left:${x}%;top:${100-y}%`}
 function tokPos(){return [...document.querySelectorAll("[data-slot]")].map(el=>[el.style.left,el.style.top])}
@@ -2779,7 +2792,7 @@ function vTattica(){
     <div class="mods">${Object.keys(MODULI).map(m=>`<button class="mod ${T.module===m?"on":""}" data-mod="${m}" ${can?"":"disabled"}>${miniForm(m)}<span>${m}</span></button>`).join("")}</div></section>
   <section><h2>Tempo</h2>
     <div class="tper" style="--i:${tPer}"><span class="tper-ind" aria-hidden="true"></span>${[0,1,2,3].map(i=>`<button class="${i===tPer?"on":""}" data-per="${i}"><b>${i+1}°</b><small>${TM.periods[i]?esc(TM.periods[i].module):"—"}</small></button>`).join("")}</div></section>
-  <section><h2 class="h-form">${T.sug?"Formazione":`Formazione · ${tPer+1}° tempo`}${T.sug?`<span class="sugg">Consigliata</span>`:""}${can?`<span class="hist"><button id="tUndo" aria-label="Annulla" ${H.p.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="tRedo" aria-label="Ripeti" ${H.f.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>`:""}</h2>
+  <section class="tsec-pitch"><h2 class="h-form">${T.sug?"Formazione":`Formazione · ${tPer+1}° tempo`}${T.sug?`<span class="sugg">Consigliata</span>`:""}${can?`<span class="hist"><button id="tUndo" aria-label="Annulla" ${H.p.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="tRedo" aria-label="Ripeti" ${H.f.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>`:""}</h2>
     <div class="pitch ${ed?"editing":""} ${HZ()?"hz":""}" id="pitch">
       <div class="p-crest" style="background-image:url('${L[S.team]||LOGO}')" aria-hidden="true"></div>
       <svg class="pitch-lines hz-l" viewBox="0 0 90 60" preserveAspectRatio="none" aria-hidden="true">
@@ -3599,6 +3612,7 @@ addEventListener("resize",()=>pinBar());
 try{matchMedia("(min-width:900px) and (orientation: landscape)").addEventListener("change",()=>{placeGlass(null);bindGlass()})}catch(_){}
 addEventListener("resize",()=>{clearTimeout(window._pgT);window._pgT=setTimeout(()=>placeGlass(null),120)});
 /* girando il telefono la Tattica ridisegna il campo nel verso giusto */
+try{matchMedia("(orientation: landscape) and (min-width:1160px)").addEventListener("change",()=>{if(tab!=="tattica"||!$("#pitch"))return;const y=window.scrollY;anim="";render();window.scrollTo(0,y)})}catch(_){}
 try{matchMedia("(orientation: landscape) and (min-width:600px)").addEventListener("change",m=>{if(tab!=="tattica"||!$("#pitch"))return;const y=window.scrollY;anim="";render();window.scrollTo(0,y);
   /* appena girato in orizzontale, il campo si mette tutto in vista */
   if(m.matches)setTimeout(()=>{const p=$("#pitch");if(p)p.scrollIntoView({block:"start",behavior:reducedM()?"auto":"smooth"})},120)})}catch(_){}addEventListener("orientationchange",()=>setTimeout(pinBar,300));
