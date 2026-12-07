@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796667281";
+const APP_V="1796667804";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -367,7 +367,7 @@ function vAllen(){
       <div class="a-big"><b>${fatti}</b><span>Allenamenti fatti</span></div>
       <div class="a-big" style="--c:${RPEC(avgR==null?null:Math.round(avgR))}"><b class="rpe">${avgR==null?"–":avgR.toFixed(1)}</b><span>RPE medio stagione</span>${avgR!=null?`<i class="a-bar"><i style="width:${avgR*10}%"></i></i>`:""}</div>
     </div>${canEdit&&!FAM?`<button type="button" class="dr-archbtn" id="drArch"><span class="dab-ic">${drFolderSVG("#5b8cff",(S.drills||[]).length)}</span><span><em>Il metodo della squadra</em><b>Archivio esercizi</b><small>${(S.drills||[]).length?`${S.drills.length} ${S.drills.length>1?"esercizi":"esercizio"} · condiviso tra i mister`:"Crea e condividi gli esercizi con i mister"}</small></span><i>›</i></button>`:""}</section>
-  ${allSide()}<div class="pres-wrap">${presSection()}</div>
+  <div class="pres-wrap">${presSection()}</div>
   ${next.length?`<section><h2>Prossimi</h2><div class="mlist">${next.map(allRow).join("")}</div></section>`:""}
   <section><h2>Svolti</h2><div class="mlist">${past.length?months(past):'<div class="card empty">Gli allenamenti svolti compariranno qui: toccali per segnare presenze e RPE.</div>'}</div></section>`;
 }
@@ -380,7 +380,7 @@ function allSide(){if(FAM)return "";
   let h="";
   if(bars.length)h+=`<div class="card"><h4>RPE · ultimi ${bars.length} allenamenti</h4><div class="as-bars">${bars.map(x=>`<button type="button" data-open="${esc(x.id)}" aria-label="Allenamento del ${x.l}, RPE ${x.r==null?"non inserito":x.r.toFixed(1)}"><b style="color:${RPEC(x.r==null?null:Math.round(x.r))}">${x.r==null?"–":x.r.toFixed(1)}</b><u style="height:${x.r==null?6:Math.max(10,x.r*10)}%;background:${x.r==null?"var(--glass-line)":RPEC(Math.round(x.r))}"></u><small>${x.l}</small></button>`).join("")}</div></div>`;
   if(rows.length)h+=`<div class="card"><h4>Presenze giocatori <span>${rows.length}</span></h4><div class="as-list">${rows.map(r=>`<div class="as-row" style="--rc:${RCOL[r.p.role]}"><i></i><span>${nameHTML(r.p.name)}</span><em>${r.a.pres}/${r.a.tot}</em><b style="color:${PCTC(r.pct)}">${r.pct==null?"–":Math.round(r.pct*100)+"%"}</b></div>`).join("")}</div></div>`;
-  return h?`<aside class="hside" style="grid-row:1 / span 14" aria-label="Riepilogo allenamenti">${h}</aside>`:""}
+  return h?`<aside class="hside" aria-label="Riepilogo allenamenti">${h}</aside>`:""}
 let presOpen=false;
 const PCTC=v=>v==null?"var(--muted)":`hsl(${Math.round(Math.max(0,Math.min(1,(v-.7)/.3))*125)} 68% 44%)`; /* 100% verde, 85% giallo, 70% o meno rosso */
 function presSection(){
@@ -531,6 +531,7 @@ function render(){
   <main class="wrap ${anim}${tab==="squadra"||tab==="allenamenti"?" home3":tab==="rosa"?" ros3":tab==="tattica"?" tac3":""}">
     ${body}
   </main>
+  ${tab==="squadra"?homeSide():tab==="allenamenti"?allSide():""}
   ${dirty&&saveFailed?`<div class="savebar"><div class="in">Modifiche non salvate <button class="btn bib small" id="save" ${saving?"disabled":""}>${saving?'<span class="spin" aria-hidden="true"></span>':""}Salva</button></div></div>`:""}
   <nav class="tabbar" aria-label="Sezioni"><div class="in"><span class="glass" id="glass" aria-hidden="true"></span>
     ${ORDER.map(t=>`<button data-tab="${t}" ${t===tab?'aria-current="page"':""}>${ICON[t]}${{squadra:"Home",partite:"Partite",allenamenti:`<span class="tb-s">Allenam.</span><span class="tb-l">Allenamenti</span>`,rosa:"Rosa",tattica:"Tattica",giocatore:"Giocatore"}[t]}</button>`).join("")}
@@ -558,7 +559,7 @@ ${queue(upcoming.slice(1,4))}</section>`;
   }
 
   const askPush=pushState()==="default"&&(()=>{try{return !localStorage.getItem("ab-push-ask")}catch(_){return false}})();
-  hero=(askPush?`<div class="card push-ask"><span class="pa-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><div><b>Attiva le notifiche</b><small>Ti avvisiamo quando escono le convocazioni.</small></div><div class="pa-b"><button class="btn small" id="paNo">Non ora</button><button class="btn small primary" id="paYes">Attiva</button></div></div>`:"")+homeSide(askPush?2:1)+hero;
+  hero=(askPush?`<div class="card push-ask"><span class="pa-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><div><b>Attiva le notifiche</b><small>Ti avvisiamo quando escono le convocazioni.</small></div><div class="pa-b"><button class="btn small" id="paNo">Non ora</button><button class="btn small primary" id="paYes">Attiva</button></div></div>`:"")+hero;
   return hero+vCal()+`
   <section><h2>Campionato · Risultati
     <span class="form">${results.slice(0,5).reverse().map(e=>`<span class="res ${res(e)}" title="${esc(matchTitle(e))}">${res(e)}</span>`).join("")}</span></h2>
@@ -674,7 +675,7 @@ function homeSide(row){const T=pd(todayISO);
   if(!FAM){const g=goalsMap(),top=Object.entries(g).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
     if(top.length)h+=`<div class="card"><h4>Marcatori</h4>${top.map(([id,n],i)=>`<div class="hs-sc"><i>${i+1}</i><span>${nameHTML(pname(id))}</span><b>${n}</b></div>`).join("")}</div>`}
   const td=todoHTML();if(td)h+=`<div class="hs-td"><h4>Da fare · mister</h4>${td}</div>`;
-  return h?`<aside class="hside" style="grid-row:${row||1} / span 14" aria-label="Riepilogo">${h}</aside>`:""}
+  return h?`<aside class="hside" aria-label="Riepilogo">${h}</aside>`:""}
 /* ritrovo: un'ora prima del calcio d'inizio (come nel PDF delle convocazioni) */
 function ritDefault(e){const [h,m]=String(e.time||"").split(":").map(Number);if(isNaN(h))return "";const t=(h*60+(m||0)-60+1440)%1440;
   return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`}
@@ -3183,7 +3184,31 @@ function bindPushAsk(){const y=$("#paYes"),n=$("#paNo");if(!y)return;
   const gone=()=>{try{localStorage.setItem("ab-push-ask","1")}catch(_){}const c=$(".push-ask");if(c){c.style.transition="opacity .25s,transform .25s";c.style.opacity=0;c.style.transform="scale(.97)";setTimeout(()=>{const y0=scrollY;render();scrollTo(0,y0)},260)}};
   n.onclick=gone;y.onclick=async()=>{y.disabled=true;const ok=await pushSub(true).catch(()=>false);toast(ok?"Notifiche attivate":"Notifiche non attivate");gone()}}
 /* colonna di destra della Home: parte alla stessa altezza del tasto "+ Impegno" (anche con l'avviso delle notifiche sopra) */
-function bind(){bindPushAsk();bindTodo();
+/* ---------- SCHERMO LARGO: colonne che scorrono ognuna per conto suo ----------
+   La pagina non scorre più: scorre il contenitore dell'app (colonna centrale) e, accanto, la colonna laterale.
+   Sono due zone di scorrimento separate, così con due dita si possono muovere insieme.
+   Le funzioni di scorrimento della finestra vengono girate sul contenitore, così il resto dell'app non cambia. */
+const SCR=()=>WIDE()?document.getElementById("app"):null;
+(()=>{const st=window.scrollTo.bind(window),sb=window.scrollBy.bind(window),dy=()=>document.documentElement.scrollTop||document.body.scrollTop||0;
+  const to=(el,a,b,by)=>{if(typeof a==="object"&&a)el[by?"scrollBy":"scrollTo"](a);else el[by?"scrollBy":"scrollTo"](a||0,b||0)};
+  window.scrollTo=window.scroll=function(a,b){const el=SCR();if(!el)return st(a,b);to(el,a,b,false)};
+  window.scrollBy=function(a,b){const el=SCR();if(!el)return sb(a,b);to(el,a,b,true)};
+  const y={configurable:true,get(){const el=SCR();return el?el.scrollTop:dy()}};
+  try{Object.defineProperty(window,"scrollY",y);Object.defineProperty(window,"pageYOffset",y)}catch(_){}
+  const app=document.getElementById("app");
+  if(app)app.addEventListener("scroll",()=>{if(SCR())window.dispatchEvent(new Event("scroll"))},{passive:true});
+  /* rotazione: la posizione passa da un contenitore all'altro */
+  try{matchMedia("(orientation: landscape) and (min-width:1160px)").addEventListener("change",m=>{if(!app)return;
+    if(m.matches){const v=dy();st(0,0);requestAnimationFrame(()=>app.scrollTop=v)}else{const v=app.scrollTop;app.scrollTop=0;requestAnimationFrame(()=>st(0,v))}
+    hsPlace()})}catch(_){}})();
+/* colonna laterale fissa: parte all'altezza del primo titolo della pagina (anche con l'avviso delle notifiche sopra) */
+function hsPlace(){const hs=document.querySelector(".hside");if(!hs||getComputedStyle(hs).display==="none")return;
+  const app=document.getElementById("app"),ref=document.querySelector("main.home3 section h2"),hd=document.querySelector("header.top");
+  const abs=el=>{let y=0;for(;el&&el!==app;el=el.offsetParent)y+=el.offsetTop;return y};
+  const min=(hd?hd.offsetHeight:72)+16,t=ref?Math.max(min,abs(ref)-(app?app.scrollTop:0)):min;
+  hs.style.top=t+"px";hs.style.maxHeight=`calc(100dvh - ${t+16}px)`}
+addEventListener("resize",()=>hsPlace());
+function bind(){bindPushAsk();bindTodo();hsPlace();
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(dragJustEnded)return;if(b.dataset.tab===tab){window.scrollTo({top:0,behavior:"smooth"});return}goTab(b.dataset.tab)});
   const sv=$("#save");if(sv)sv.onclick=save;
   const pm=$("#prevM"),nm=$("#nextM");
