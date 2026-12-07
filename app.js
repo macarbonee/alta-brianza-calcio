@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796670392";
+const APP_V="1796670749";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2348,6 +2348,7 @@ function openScheda(pid){
         <button type="button" class="btn sk-addev" id="sk_addev">+ ${ev.length?"Nuova valutazione":"Prima valutazione"}</button>
         <p class="sk-hint">Tocca un pallino per colorare fino a lì; tocca due volte di seguito per lasciare l'ultimo a metà. La nuova valutazione parte dai voti della precedente.</p></div>
       ${SK_NOTES.map(([k,t,ph])=>`<div class="card sk-sec"><h3 class="sk-h">${t}</h3><textarea data-sknote="${k}" rows="3" placeholder="${ph}">${esc(sk[k]||"")}</textarea></div>`).join("")}
+      <div id="sk_saved"></div>
       <div class="evo-act"><button class="btn primary cv-pdf" id="sk_pdf"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Crea PDF</span></button></div>
     </div>`;
     bindPhotos(ov);
@@ -2374,7 +2375,15 @@ function openScheda(pid){
     ov.querySelector("#sk_addev").onclick=()=>{const w=W();w.evals=w.evals||[];const last=w.evals[w.evals.length-1];w.evals.push({date:todayISO,v:last?{...last.v}:{}});commit();red();
       const evs=ov.querySelectorAll(".sk-eval");const l=evs[evs.length-1];if(l)l.scrollIntoView({block:"start",behavior:reducedM()?"auto":"smooth"})};
     ov.querySelectorAll("[data-skdel]").forEach(x=>x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent="Tocca di nuovo per eliminare";return}W().evals.splice(+x.dataset.skdel,1);commit();red()});
-    const pb=ov.querySelector("#sk_pdf");pb.onclick=()=>{commit(true);openSkPdf(P(),pb)}};
+    const pb=ov.querySelector("#sk_pdf");pb.onclick=()=>{commit(true);openSkPdf(P(),pb,showSaved)};showSaved()};
+  /* PDF già creato su questo dispositivo: si riapre come le convocazioni pubblicate */
+  const showSaved=async()=>{const box=ov.querySelector("#sk_saved"),pb=ov.querySelector("#sk_pdf");if(!box)return;const o=await LOC.get("sk:"+pid);if(!ov.isConnected)return;
+    if(!o){box.innerHTML="";return}
+    box.innerHTML=`<button type="button" class="card cv-pub sk-pub" aria-label="Apri il PDF della scheda già creato">
+      <span class="cv-pub-t"><small>PDF già creato</small><b>Creato il ${esc(skWhen(o.at))}</b><span>Tocca per aprirlo · ${o.imgs.length} ${o.imgs.length>1?"pagine":"pagina"}</span></span>
+      <span class="cv-thumb"><img src="${o.imgs[0]}" alt=""></span></button>`;
+    box.querySelector("button").onclick=()=>skShowPdf(P(),o);
+    if(pb){const sp=pb.querySelector("span");if(sp)sp.textContent="Crea di nuovo (aggiornato)"}};
   draw();ovIn(ov);
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
   const key=ev=>{if(ev.key==="Escape"&&ov.isConnected&&!document.getElementById("sheetbg")){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
@@ -2514,16 +2523,24 @@ async function skCanvases(p){
 async function skPdf(p){const cvs=await skCanvases(p),pages=[];
   for(const cv of cvs){const b=await new Promise(r=>cv.toBlob(r,"image/jpeg",.9));pages.push({jpg:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height})}
   return {cvs,pdf:pdfFromJpegs(pages),name:"Scheda-"+String(p.name||"giocatore").replace(/[^\wÀ-ÿ]+/g,"-").replace(/^-|-$/g,"")+".pdf"}}
-function openSkPdf(p,btn){
+/* PDF della scheda salvato solo su questo dispositivo (contiene note sanitarie: non va nel database) */
+const LOC={_db:null,db(){if(this._db)return this._db;this._db=new Promise((ok,ko)=>{try{const r=indexedDB.open("ab-local",1);r.onupgradeneeded=()=>r.result.createObjectStore("files");r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(x){ko(x)}});this._db.catch(()=>this._db=null);return this._db},
+  async get(k){try{const d=await this.db();return await new Promise(ok=>{const q=d.transaction("files").objectStore("files").get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(_){return null}},
+  async put(k,v){try{const d=await this.db();await new Promise((ok,ko)=>{const t=d.transaction("files","readwrite");t.objectStore("files").put(v,k);t.oncomplete=ok;t.onerror=()=>ko(t.error)});return true}catch(_){return false}},
+  async del(k){try{const d=await this.db();await new Promise(ok=>{const t=d.transaction("files","readwrite");t.objectStore("files").delete(k);t.oncomplete=ok;t.onerror=ok})}catch(_){}}};
+const skWhen=at=>{const d=new Date(at);return `${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} alle ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+function skShowPdf(p,o){const file=new File([o.pdf],o.name,{type:"application/pdf"}),canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+  sheet(`<h3>Scheda di ${esc(String(p.name).split(" ")[0])}</h3><p class="ev-sub">${o.imgs.length} ${o.imgs.length>1?"pagine":"pagina"} · creata il ${esc(skWhen(o.at))} · resta solo sul tuo dispositivo, nessuna notifica.</p>
+    <div class="skp-pages">${o.imgs.map((u,i)=>`<img class="cvp-img" src="${u}" alt="Pagina ${i+1} della scheda">`).join("")}</div>
+    <div class="sheet-actions"><span></span><div><button class="btn" id="skp_x">Chiudi</button><button class="btn primary" id="skp_go">${canShare?"Condividi":"Scarica"}</button></div></div>`,bg=>{bg.style.zIndex=60;
+    bg.querySelector("#skp_x").onclick=closeSheet;
+    bg.querySelector("#skp_go").onclick=()=>{if(canShare){navigator.share({files:[file],title:o.name.replace(/\.pdf$/,"")}).catch(()=>{});return}
+      const a=document.createElement("a"),u=URL.createObjectURL(o.pdf);a.href=u;a.download=o.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}})}
+function openSkPdf(p,btn,after){
   if(btn){btn.disabled=true;btn.dataset.l=btn.innerHTML;btn.textContent="Creo il PDF…"}
-  skPdf(p).then(({cvs,pdf,name})=>{if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}
-    const file=new File([pdf],name,{type:"application/pdf"}),canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
-    sheet(`<h3>Scheda di ${esc(String(p.name).split(" ")[0])}</h3><p class="ev-sub">${cvs.length} ${cvs.length>1?"pagine":"pagina"} · resta solo sul tuo dispositivo, nessuna notifica.</p>
-      <div class="skp-pages">${cvs.map((c,i)=>`<img class="cvp-img" src="${c.toDataURL("image/jpeg",.7)}" alt="Pagina ${i+1} della scheda">`).join("")}</div>
-      <div class="sheet-actions"><span></span><div><button class="btn" id="skp_x">Chiudi</button><button class="btn primary" id="skp_go">${canShare?"Condividi":"Scarica"}</button></div></div>`,bg=>{bg.style.zIndex=60;
-      bg.querySelector("#skp_x").onclick=closeSheet;
-      bg.querySelector("#skp_go").onclick=()=>{if(canShare){navigator.share({files:[file],title:name.replace(/\.pdf$/,"")}).catch(()=>{});return}
-        const a=document.createElement("a"),u=URL.createObjectURL(pdf);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}})
+  skPdf(p).then(async({cvs,pdf,name})=>{if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}
+    const o={pdf,name,at:Date.now(),imgs:cvs.map(c=>c.toDataURL("image/jpeg",.7))};
+    await LOC.put("sk:"+p.id,o);if(after)after();skShowPdf(p,o)
   }).catch(err=>{console.error(err);if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}toast("Non sono riuscito a creare il PDF")})}
 /* apertura del resoconto di un giocatore: il riquadro si rivela dall'alto e le schede sotto scivolano (solo transform, niente ricalcolo a ogni fotogramma) */
 let plAnim=false;
