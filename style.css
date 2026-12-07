@@ -2254,3 +2254,8 @@ button.skd{touch-action:manipulation}
 .df-cols button{width:34px;height:34px;border-radius:12px;border:0;background:var(--c);cursor:pointer;box-shadow:0 0 0 2px var(--surface),0 0 0 2px transparent;transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
 .df-cols button.on{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--c);transform:scale(1.08)}
 .df-cols button:active{transform:scale(.9)}
+/* titolo dell'archivio più evidente */
+.da-hero h2{font-size:46px;line-height:.98;letter-spacing:.015em;text-transform:uppercase;margin:6px 0 16px;text-shadow:0 2px 0 rgba(0,0,0,.18),0 10px 24px rgba(5,12,50,.35)}
+.da-hero h2::after{content:"";display:block;width:64px;height:5px;border-radius:3px;margin-top:10px;background:linear-gradient(90deg,#f1d39c,#c9a46a)}
+@media (prefers-reduced-motion:no-preference){.da-view.m-first .da-hero h2::after{animation:daBar .7s .3s cubic-bezier(.2,.8,.2,1) both}}
+@keyframes daBar{from{width:0}}
