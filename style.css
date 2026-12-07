@@ -2280,3 +2280,4 @@ button.skd{touch-action:manipulation}
 /* titoli un po' meno grandi */
 .da-hero h2{font-size:38px}
 .dr-archbtn b{font-size:clamp(20px,5.6vw,25px)}
+.dr-archbtn .dab-ic .fo-front,.dr-archbtn .dab-ic .fo-back{stroke:rgba(255,255,255,.6);stroke-width:2.2}
