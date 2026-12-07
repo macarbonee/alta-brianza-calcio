@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796611727";
+const APP_V="1796612026";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1803,9 +1803,10 @@ function openDrill(ref){
   const D=()=>ref.get();if(!D()||!canEdit||FAM)return;
   const old=$("#drOpen");if(old)old.remove();
   const ov=document.createElement("div");ov.className="evo dro";ov.id="drOpen";document.body.appendChild(ov);lockScroll(true);
-  let tool="move",sel=null,undo=[],sT=null,drag=null,preview=null,raf=0,guide=null;
+  let tool="move",sel=null,undo=[],redo=[],redoBak=null,sT=null,drag=null,preview=null,raf=0,guide=null;
   const commit=now=>{clearTimeout(sT);const run=()=>{dirty=true;autosave();ref.changed&&ref.changed()};if(now)run();else sT=setTimeout(run,450)};
-  const snap=()=>{undo.push(JSON.stringify(D().draw));if(undo.length>40)undo.shift()};
+  const snap=()=>{undo.push(JSON.stringify(D().draw));if(undo.length>40)undo.shift();redoBak=redo.length?redo:null;redo=[]};
+  /* annulla uno snap che non ha cambiato nulla, senza perdere le azioni da ripetere */const unsnap=()=>{undo.pop();if(redoBak){redo=redoBak;redoBak=null}};
   const onDocDown=ev=>{if(!ov.isConnected){document.removeEventListener("pointerdown",onDocDown,true);return}
     if(ev.target.closest(".dr-board,.dr-tools,.dr-selbar,.dr-teams,#sheetbg"))return;if(tool!=="move"||sel!=null){tool="move";sel=null;toolsUI();items()}};
   document.addEventListener("pointerdown",onDocDown,true);
@@ -1826,11 +1827,11 @@ function openDrill(ref){
       ${it&&it.t==="a"?`<span class="dr-seg dr-size" aria-label="Spessore della freccia"><button type="button" data-dra="thinner" aria-label="Più sottile" ${(it.w||1)<=.5?"disabled":""}>−</button><b>Spessore ${Math.round((it.w||1)*100)}%</b><button type="button" data-dra="thicker" aria-label="Più spessa" ${(it.w||1)>=2.5?"disabled":""}>+</button></span>`:""}
       ${it&&it.x!=null?`<span class="dr-seg dr-size"><button type="button" data-dra="smaller" aria-label="Rimpicciolisci">−</button><b>${Math.round((it.s||1)*100)}%</b><button type="button" data-dra="bigger" aria-label="Ingrandisci">+</button></span>`:""}
       ${it&&DR_ROT.has(it.t)?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it?`<button type="button" class="btn dr-act" data-dra="ren">${it.t==="txt"?"Modifica testo":"Rinomina"}</button>`+'<button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
-      <button type="button" class="btn dr-act" data-dra="undo" ${undo.length?"":"disabled"}>Annulla</button>${D().draw.items.length?'<button type="button" class="btn dr-act" data-dra="clear">Svuota</button>':""}`};
+      <span class="hist dr-hist"><button type="button" data-dra="undo" aria-label="Annulla" title="Annulla" ${undo.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" data-dra="redo" aria-label="Ripeti" title="Ripeti" ${redo.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>${D().draw.items.length?'<button type="button" class="btn dr-act" data-dra="clear">Svuota</button>':""}`};
   /* casella di testo: si scrive in un foglio con Salva/Annulla; vuota alla prima scrittura = si toglie */
   const editText=(i,isNew)=>{const it=D().draw.items[i];if(!it)return;sheet(`<h3>Casella di testo</h3><div class="field"><label>Testo sul campo</label><textarea id="dr_txt" rows="3" maxlength="140" placeholder="Es. Zona di pressing">${esc(it.text||"")}</textarea></div>
       <div class="sheet-actions"><span></span><div><button class="btn" id="dr_txx">Annulla</button><button class="btn primary" id="dr_txok">Salva</button></div></div>`,bg=>{bg.style.zIndex=70;const inp=bg.querySelector("#dr_txt");setTimeout(()=>inp.focus(),60);
-      const drop=()=>{if(isNew&&!String(it.text||"").trim()){const k=D().draw.items.indexOf(it);if(k>=0)D().draw.items.splice(k,1);undo.pop();sel=null}};
+      const drop=()=>{if(isNew&&!String(it.text||"").trim()){const k=D().draw.items.indexOf(it);if(k>=0)D().draw.items.splice(k,1);unsnap();sel=null}};
       bg.querySelector("#dr_txok").onclick=()=>{const t=inp.value.replace(/\s+$/,"");if(!isNew)snap();if(t.trim())it.text=t;else if(!isNew){const k=D().draw.items.indexOf(it);D().draw.items.splice(k,1);sel=null}closeSheet();drop();items();commit()};
       bg.querySelector("#dr_txx").onclick=()=>{closeSheet();drop();items()}})};
   const rename=i=>{const it=D().draw.items[i];if(!it)return;if(it.t==="txt"){editText(i);return}sheet(`<h3>Rinomina</h3><div class="field"><label>Nome sul campo</label><input id="dr_lab" value="${esc(it.label||"")}" placeholder="${esc(drName({...it,label:""},D().draw))}" maxlength="24" enterkeyhint="done"></div>
@@ -1883,7 +1884,7 @@ function openDrill(ref){
     /* ogni tipo di campo tiene il suo disegno: cambiando campo si parte vuoti, tornando indietro ritrovi il lavoro */
     ov.querySelectorAll("[data-drf]").forEach(b=>b.onclick=()=>{const dw=D().draw,nf=b.dataset.drf;if(nf===dw.field)return;dw.saved=dw.saved||{};
       if(dw.items.length)dw.saved[dw.field]=dw.items;else delete dw.saved[dw.field];dw.field=nf;dw.items=dw.saved[nf]||[];delete dw.saved[nf];if(!Object.keys(dw.saved).length)delete dw.saved;
-      undo=[];sel=null;ov.querySelectorAll("[data-drf]").forEach(x=>x.classList.toggle("on",x===b));field();items();commit()});
+      undo=[];redo=[];redoBak=null;sel=null;ov.querySelectorAll("[data-drf]").forEach(x=>x.classList.toggle("on",x===b));field();items();commit()});
     bindTeams();
     /* gruppi dell'esercizio: cambiando il numero la grandezza si ricalcola sui presenti, finché non la scegli tu */
     /* gruppi: quanti sono e quanti giocatori in ciascuno (all'inizio divide i presenti in parti quasi uguali) */
@@ -1914,7 +1915,7 @@ function openDrill(ref){
     const adb=ov.querySelector("#dr_adddraw");if(adb)adb.onclick=()=>{delete D().nodraw;commit();const st=ov.scrollTop;draw();ov.scrollTop=st};
     const sbEl=ov.querySelector(".dr-selbar");if(sbEl)sbEl.onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,its=D().draw.items;
       if(a.startsWith("cinT:")){drCin=a.slice(5);toolsUI();items();return}
-      if(a==="undo"){if(!undo.length)return;D().draw=JSON.parse(undo.pop());sel=null;field();ov.querySelector(".dr-teams").outerHTML=teamsUI();bindTeams();toolsUI()}
+      if(a==="undo"||a==="redo"){const from=a==="undo"?undo:redo,to=a==="undo"?redo:undo;if(!from.length)return;to.push(JSON.stringify(D().draw));if(to.length>40)to.shift();redoBak=null;D().draw=JSON.parse(from.pop());sel=null;field();ov.querySelector(".dr-teams").outerHTML=teamsUI();bindTeams();toolsUI()}
       else if(a==="clear"){if(!b.dataset.c){b.dataset.c=1;b.textContent="Tocca di nuovo per svuotare";return}snap();D().draw.items=[];sel=null}
       else if(sel!=null&&its[sel]){const it=its[sel];
         if(a==="ren"){rename(sel);return}
@@ -1968,9 +1969,9 @@ function openDrill(ref){
         if(Math.hypot(pv.x2-pv.x1,pv.y2-pv.y1)>2.5){snap();D().draw.items.push(pv);sel=D().draw.items.length-1;commit();items();
           const g3=ov.querySelector(`.dr-items [data-i="${sel}"] path`);if(g3&&g3.animate&&!reducedM()&&pv.t==="a"){const L=g3.getTotalLength?g3.getTotalLength():60;g3.animate([{strokeDasharray:`${L} ${L}`,strokeDashoffset:L},{strokeDasharray:`${L} ${L}`,strokeDashoffset:0}],{duration:320,easing:"ease-out"})}}
         else items();return}
-      if(m==="move"&&!drag.moved)undo.pop();else commit();
+      if(m==="move"&&!drag.moved)unsnap();else commit();
       drag=null;items()};
-    isv.onpointerup=up;isv.onpointercancel=()=>{if(drag&&drag.mode==="move"&&drag.moved){up();return}if(drag&&drag.mode==="move"){undo.pop()}drag=null;preview=null;items()};}
+    isv.onpointerup=up;isv.onpointercancel=()=>{if(drag&&drag.mode==="move"&&drag.moved){up();return}if(drag&&drag.mode==="move"){unsnap()}drag=null;preview=null;items()};}
     const ab=ov.querySelector("#dr_arch");if(ab)ab.onclick=()=>{S.drills=S.drills||[];const copy=JSON.parse(JSON.stringify(d));delete copy.src;
       const ex=d.src&&S.drills.find(x=>x.id===d.src);if(ex){Object.assign(ex,copy,{id:ex.id});toast("Esercizio aggiornato nell'archivio")}else{copy.id=drId();copy.created=Date.now();if(ABD_ME&&ABD_ME.first)copy.by=ABD_ME.first;S.drills.push(copy);d.src=copy.id;toast("Esercizio salvato nell'archivio")}
       ab.textContent="Aggiorna nell'archivio";commit(true)};

@@ -2294,3 +2294,7 @@ button.skd{touch-action:manipulation}
 .pl-det-in{overflow:visible}
 .pl-rep{opacity:1;transform:none;transition:none}
 .plw{will-change:transform}
+
+/* editor esercizi: frecce annulla / ripeti */
+.dr-hist{display:inline-flex;gap:8px;align-items:center}
+.dr-hist button{width:40px;height:40px}
