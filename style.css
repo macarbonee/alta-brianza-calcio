@@ -2230,15 +2230,14 @@ button.skd{touch-action:manipulation}
 .da-view .dr-st svg.on path{filter:drop-shadow(0 0 2px rgba(245,179,1,.5))}
 @media (prefers-reduced-motion:no-preference){
   /* entrata, ingresso in cartella, ritorno */
-  .da-view.m-first .da-hero{animation:daHero .6s cubic-bezier(.2,.8,.2,1) both}
   .da-view.m-first .da-hero-art .da-art-a{stroke-dashoffset:160;animation:daDraw 1.2s .35s ease-out forwards}
   .da-view.m-first .da-fold,.da-view.m-back .da-fold{animation:daTile .5s cubic-bezier(.2,.9,.25,1.15) both;animation-delay:calc(var(--i,0)*55ms + 120ms)}
   .da-view.m-back .da-hero{animation:daFromL .42s cubic-bezier(.2,.8,.2,1) both}
   .da-view.m-in>*{animation:daFromR .42s cubic-bezier(.2,.8,.2,1) both}
-  .da-view.m-in .dr-list>*,.da-view.m-first .dr-list>*{animation:daItem .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms + 140ms)}
+  .da-view.m-in .dr-list>*{animation:daItem .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms + 140ms)}
   .da-view.m-ren .dr-top h2{animation:daFlash .7s ease-out}
   .da-view.m-in .da-dot{animation:daDot .6s .25s cubic-bezier(.3,1.6,.5,1) both}
-  .da-view .dr-add .btn{animation:daItem .45s .25s both}
+  .da-view:not(.m-first) .dr-add .btn{animation:daItem .45s .25s both}
   .dr-stars button.on svg{animation:daStar .35s cubic-bezier(.3,1.6,.5,1) both}
 }
 @keyframes daHero{from{opacity:0;transform:translateY(14px) scale(.98)}}
@@ -2277,3 +2276,7 @@ button.skd{touch-action:manipulation}
 @keyframes dabNudge{0%,100%{transform:none}50%{transform:translateX(4px)}}
 .dr-archbtn b{white-space:nowrap;font-size:clamp(22px,6.6vw,30px)}
 .dr-by{font-weight:700;color:var(--accent)}
+
+/* titoli un po' meno grandi */
+.da-hero h2{font-size:38px}
+.dr-archbtn b{font-size:clamp(20px,5.6vw,25px)}
