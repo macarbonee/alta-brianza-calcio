@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796670749";
+const APP_V="1796670975";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2313,7 +2313,7 @@ function openScheda(pid){
   let sT=null,skTap=null;
   /* ogni modifica si salva da sola */
   const commit=(now)=>{clearTimeout(sT);const run=()=>{const p=P();if(!p)return;const w=p.sk||{};const sk={};
-      ["birth","foot","health","forza","miglior","obiettivi"].forEach(k=>{const v=String(w[k]||"").trim();if(v)sk[k]=w[k]});
+      ["birth","foot","health","forza","miglior","obiettivi"].forEach(k=>{const v=String(w[k]||"").trim();if(v)sk[k]=w[k]});if(w.pdf)sk.pdf=w.pdf;
       ["convY","convT","attP","attT"].forEach(k=>{if(w[k]!=null&&w[k]!==""&&!isNaN(+w[k]))sk[k]=Math.max(0,Math.round(+w[k]))});
       const ev=(w.evals||[]).filter(e=>e.date||Object.keys(e.v||{}).length||Object.keys(e.c||{}).length);if(ev.length)sk.evals=ev;
       if(Object.keys(sk).length)p.sk=sk;else delete p.sk;dirty=true;autosave()};if(now)run();else sT=setTimeout(run,500)};
@@ -2377,12 +2377,18 @@ function openScheda(pid){
     ov.querySelectorAll("[data-skdel]").forEach(x=>x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent="Tocca di nuovo per eliminare";return}W().evals.splice(+x.dataset.skdel,1);commit();red()});
     const pb=ov.querySelector("#sk_pdf");pb.onclick=()=>{commit(true);openSkPdf(P(),pb,showSaved)};showSaved()};
   /* PDF già creato su questo dispositivo: si riapre come le convocazioni pubblicate */
-  const showSaved=async()=>{const box=ov.querySelector("#sk_saved"),pb=ov.querySelector("#sk_pdf");if(!box)return;const o=await LOC.get("sk:"+pid);if(!ov.isConnected)return;
-    if(!o){box.innerHTML="";return}
+  const showSaved=async()=>{const box=ov.querySelector("#sk_saved"),pb=ov.querySelector("#sk_pdf");if(!box)return;
+    const p=P(),m=p&&p.sk&&p.sk.pdf,loc=await LOC.get("sk:"+pid);if(!ov.isConnected)return;
+    /* vale la più recente tra la copia condivisa e quella sul dispositivo */
+    const at=Math.max(m?m.at:0,loc?loc.at:0);if(!at){box.innerHTML="";return}
+    const here=loc&&loc.at===at,by=here?loc.by:m&&m.by,n=here?loc.imgs.length:m.n;
     box.innerHTML=`<button type="button" class="card cv-pub sk-pub" aria-label="Apri il PDF della scheda già creato">
-      <span class="cv-pub-t"><small>PDF già creato</small><b>Creato il ${esc(skWhen(o.at))}</b><span>Tocca per aprirlo · ${o.imgs.length} ${o.imgs.length>1?"pagine":"pagina"}</span></span>
-      <span class="cv-thumb"><img src="${o.imgs[0]}" alt=""></span></button>`;
-    box.querySelector("button").onclick=()=>skShowPdf(P(),o);
+      <span class="cv-pub-t"><small>PDF della scheda</small><b>Creato il ${esc(skWhen(at))}${by?" da "+esc(by):""}</b><span>Tocca per aprirlo · ${n} ${n>1?"pagine":"pagina"}</span></span>
+      <span class="cv-thumb">${here?`<img src="${loc.imgs[0]}" alt="">`:'<span class="spin" aria-hidden="true"></span>'}</span></button>`;
+    const b=box.querySelector("button");
+    const get=async()=>here?loc:await skFetch(P());
+    b.onclick=async()=>{if(b.dataset.busy)return;b.dataset.busy=1;try{const o=await get();if(o)skShowPdf(P(),o)}catch(x){console.error(x);toast("Non riesco a scaricare il PDF: serve la connessione")}delete b.dataset.busy};
+    if(!here)get().then(o=>{const t=b.querySelector(".cv-thumb");if(o&&t&&ov.isConnected)t.innerHTML=`<img src="${o.imgs[0]}" alt="">`}).catch(()=>{});
     if(pb){const sp=pb.querySelector("span");if(sp)sp.textContent="Crea di nuovo (aggiornato)"}};
   draw();ovIn(ov);
   ov.addEventListener("click",ev=>{if(ev.target===ov)close()});
@@ -2523,14 +2529,31 @@ async function skCanvases(p){
 async function skPdf(p){const cvs=await skCanvases(p),pages=[];
   for(const cv of cvs){const b=await new Promise(r=>cv.toBlob(r,"image/jpeg",.9));pages.push({jpg:new Uint8Array(await b.arrayBuffer()),w:cv.width,h:cv.height})}
   return {cvs,pdf:pdfFromJpegs(pages),name:"Scheda-"+String(p.name||"giocatore").replace(/[^\wÀ-ÿ]+/g,"-").replace(/^-|-$/g,"")+".pdf"}}
-/* PDF della scheda salvato solo su questo dispositivo (contiene note sanitarie: non va nel database) */
+/* PDF della scheda: copia veloce sul dispositivo + copia condivisa per i mister dell'annata
+   (cartella privata "schede": la leggono solo i mister, mai le famiglie; nessuna notifica) */
 const LOC={_db:null,db(){if(this._db)return this._db;this._db=new Promise((ok,ko)=>{try{const r=indexedDB.open("ab-local",1);r.onupgradeneeded=()=>r.result.createObjectStore("files");r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(x){ko(x)}});this._db.catch(()=>this._db=null);return this._db},
   async get(k){try{const d=await this.db();return await new Promise(ok=>{const q=d.transaction("files").objectStore("files").get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(_){return null}},
   async put(k,v){try{const d=await this.db();await new Promise((ok,ko)=>{const t=d.transaction("files","readwrite");t.objectStore("files").put(v,k);t.oncomplete=ok;t.onerror=()=>ko(t.error)});return true}catch(_){return false}},
   async del(k){try{const d=await this.db();await new Promise(ok=>{const t=d.transaction("files","readwrite");t.objectStore("files").delete(k);t.oncomplete=ok;t.onerror=ok})}catch(_){}}};
 const skWhen=at=>{const d=new Date(at);return `${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} alle ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+const SK_BUCKET="schede";
+async function skUpload(p,o,blobs){if(!SB||!navigator.onLine)return false;
+  try{const base=`${p.id}/${o.at}`,st=SB.storage.from(SK_BUCKET);
+    let r=await st.upload(`${base}/scheda.pdf`,o.pdf,{contentType:"application/pdf",upsert:true});if(r.error)throw r.error;
+    for(let i=0;i<blobs.length;i++){r=await st.upload(`${base}/p${i+1}.jpg`,blobs[i],{contentType:"image/jpeg",upsert:true});if(r.error)throw r.error}
+    const old=p.sk&&p.sk.pdf;
+    if(!p.sk)p.sk={};p.sk.pdf={at:o.at,n:blobs.length,by:ABD_ME?ABD_ME.first:""};dirty=true;autosave();
+    if(old&&old.at!==o.at){const ob=`${p.id}/${old.at}`;st.remove([`${ob}/scheda.pdf`,...Array.from({length:old.n||0},(_,i)=>`${ob}/p${i+1}.jpg`)]).catch(()=>{})}
+    return true}catch(x){console.error(x);return false}}
+/* scarica la copia condivisa (se sul dispositivo non c'è o è più vecchia) e la tiene anche qui */
+async function skFetch(p){const m=p.sk&&p.sk.pdf;if(!m||!SB)return null;const loc=await LOC.get("sk:"+p.id);if(loc&&loc.at===m.at)return loc;
+  const st=SB.storage.from(SK_BUCKET),base=`${p.id}/${m.at}`;
+  const toURL=b=>new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)});
+  const pdf=await st.download(`${base}/scheda.pdf`);if(pdf.error||!pdf.data)throw pdf.error||new Error("vuoto");
+  const imgs=[];for(let i=1;i<=(m.n||1);i++){const r=await st.download(`${base}/p${i}.jpg`);if(r.error||!r.data)throw r.error||new Error("vuoto");imgs.push(await toURL(r.data))}
+  const o={pdf:pdf.data,name:`Scheda ${p.name}.pdf`,at:m.at,imgs,by:m.by};await LOC.put("sk:"+p.id,o);return o}
 function skShowPdf(p,o){const file=new File([o.pdf],o.name,{type:"application/pdf"}),canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
-  sheet(`<h3>Scheda di ${esc(String(p.name).split(" ")[0])}</h3><p class="ev-sub">${o.imgs.length} ${o.imgs.length>1?"pagine":"pagina"} · creata il ${esc(skWhen(o.at))} · resta solo sul tuo dispositivo, nessuna notifica.</p>
+  sheet(`<h3>Scheda di ${esc(String(p.name).split(" ")[0])}</h3><p class="ev-sub">${o.imgs.length} ${o.imgs.length>1?"pagine":"pagina"} · creata il ${esc(skWhen(o.at))}${o.by?" da "+esc(o.by):""} · ${o.shared===false?"salvata solo su questo dispositivo":"la vedono solo i mister dell'annata"}, nessuna notifica.</p>
     <div class="skp-pages">${o.imgs.map((u,i)=>`<img class="cvp-img" src="${u}" alt="Pagina ${i+1} della scheda">`).join("")}</div>
     <div class="sheet-actions"><span></span><div><button class="btn" id="skp_x">Chiudi</button><button class="btn primary" id="skp_go">${canShare?"Condividi":"Scarica"}</button></div></div>`,bg=>{bg.style.zIndex=60;
     bg.querySelector("#skp_x").onclick=closeSheet;
@@ -2538,9 +2561,13 @@ function skShowPdf(p,o){const file=new File([o.pdf],o.name,{type:"application/pd
       const a=document.createElement("a"),u=URL.createObjectURL(o.pdf);a.href=u;a.download=o.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}})}
 function openSkPdf(p,btn,after){
   if(btn){btn.disabled=true;btn.dataset.l=btn.innerHTML;btn.textContent="Creo il PDF…"}
-  skPdf(p).then(async({cvs,pdf,name})=>{if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}
-    const o={pdf,name,at:Date.now(),imgs:cvs.map(c=>c.toDataURL("image/jpeg",.7))};
-    await LOC.put("sk:"+p.id,o);if(after)after();skShowPdf(p,o)
+  skPdf(p).then(async({cvs,pdf,name})=>{
+    const o={pdf,name,at:Date.now(),imgs:cvs.map(c=>c.toDataURL("image/jpeg",.7)),by:ABD_ME?ABD_ME.first:""};
+    if(btn)btn.textContent="Salvo sul giocatore…";
+    const blobs=await Promise.all(cvs.map(c=>new Promise(r=>c.toBlob(r,"image/jpeg",.8))));
+    o.shared=await skUpload(p,o,blobs);
+    await LOC.put("sk:"+p.id,o);if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}if(after)after();skShowPdf(p,o);
+    if(!o.shared)toast("Salvata solo su questo dispositivo: per condividerla con gli altri mister serve la connessione e la cartella «schede» su Supabase")
   }).catch(err=>{console.error(err);if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}toast("Non sono riuscito a creare il PDF")})}
 /* apertura del resoconto di un giocatore: il riquadro si rivela dall'alto e le schede sotto scivolano (solo transform, niente ricalcolo a ogni fotogramma) */
 let plAnim=false;
