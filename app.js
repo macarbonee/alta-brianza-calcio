@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796671816";
+const APP_V="1796726216";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2607,7 +2607,7 @@ function rosaSide(){if(!canEdit||FAM||!S.players.length)return "";
   return `<aside class="rsk" aria-label="Schede giocatore"><h4>Schede giocatore <span>${ord.length}</span></h4><div class="rsk-list">${ord.map(p=>`<button type="button" class="rsk-row" data-rsk="${esc(p.id)}" style="--rc:${RCOL[p.role]}">${jersey(p)}<span><b>${nameHTML(p.name)}</b><small class="${p.sk&&p.sk.pdf?"ok":""}">${st(p)}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join("")}</div></aside>`}
 /* sposta l'elenco sotto il resoconto aperto (o lo riporta in alto) */
 function rskPlace(){const a=document.querySelector(".rsk");if(!a||getComputedStyle(a).position!=="fixed")return;
-  const d=document.querySelector("main.ros3 .plw.open .pl-det"),top=88;
+  const d=document.querySelector("main.ros3 .plw.open .pl-det"),top=hdrB()+16;
   a.style.top=(d?top+Math.round(d.getBoundingClientRect().height)+14:top)+"px";a.classList.toggle("low",!!d)}
 function vRosa(){
   const g=goalsMap();
@@ -3265,7 +3265,10 @@ function trapScroll(el){if(!el||el._trap)return;el._trap=1;
   el.addEventListener("touchmove",ev=>{if(!on()||ev.touches.length>1)return;const y=ev.touches[0].clientY,dy=y0-y,max=el.scrollHeight-el.clientHeight;
     /* niente da scorrere in quella direzione: il gesto si ferma qui invece di passare alla pagina */
     if(max<=0||(dy<0&&el.scrollTop<=0)||(dy>0&&el.scrollTop>=max-1))ev.preventDefault()},{passive:false})}
-function bindTraps(){document.querySelectorAll(".hside,main.ros3 .pl-det-in,.rsk-list").forEach(trapScroll);
+/* fondo della striscia blu in alto (cambia con la barra di stato dell'iPad e con l'app installata): le colonne fisse partono da lì */
+function hdrB(){const h=document.querySelector("header.top");const b=h?Math.round(h.getBoundingClientRect().bottom):72;document.documentElement.style.setProperty("--hdrB",b+"px");return b}
+addEventListener("resize",()=>{hdrB();if(typeof rskPlace==="function")rskPlace()});
+function bindTraps(){hdrB();document.querySelectorAll(".hside,main.ros3 .pl-det-in,.rsk-list").forEach(trapScroll);
   document.querySelectorAll("[data-rsk]").forEach(b=>b.onclick=()=>openScheda(b.dataset.rsk));rskPlace()}
 function bind(){bindPushAsk();bindTodo();bindTraps();
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(dragJustEnded)return;if(b.dataset.tab===tab){window.scrollTo({top:0,behavior:"smooth"});return}goTab(b.dataset.tab)});
