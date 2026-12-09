@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796830604";
+const APP_V="1796830812";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -3236,23 +3236,27 @@ function goTab(t,fromX){
   pillFromX=fromX??glassX();if(t==='giocatore'){if(CUR_F)KID_GOALS={pid:null,list:null};else loadKid()}if(t==='tattica'&&tab!=='tattica'){tMatch=null;tPer=0;tFirst=true}tab=t;try{history.replaceState(null,"","#"+tab)}catch(_){location.hash=tab}
   render();window.scrollTo(0,0);autosave();
 }
+/* trascinamento della "goccia" sul menu: segue il dito senza ritardi.
+   Misure prese una volta all'inizio, un solo aggiornamento per fotogramma, niente transizioni mentre si trascina. */
 function bindGlass(){
   const bar=document.querySelector(".tabbar .in"),g=$("#glass");if(!bar||!g)return;
-  const btns=[...bar.querySelectorAll("button")];let st=null;
-  const V=SIDEBAR(),cp=e=>V?e.clientY:e.clientX,gl=()=>V?g.offsetHeight:g.offsetWidth;
-  const near=x=>{const c=x+gl()/2;let bi=0,bd=1e9;btns.forEach((b,i)=>{const d=Math.abs(gOff(b)+gLen(b)/2-c);if(d<bd){bd=d;bi=i}});return bi};
-  bar.onpointerdown=e=>{st={x:cp(e),gx:glassX(),drag:false,lx:cp(e),lt:performance.now(),cx:glassX(),id:e.pointerId}};
-  bar.onpointermove=e=>{if(!st)return;const dx=cp(e)-st.x;
-    if(!st.drag){if(Math.abs(dx)<7)return;st.drag=true;try{bar.setPointerCapture(st.id)}catch(_){}g.classList.add("lift");g.style.transition="transform .12s ease-out,box-shadow .3s"}
-    const max=(V?bar.clientHeight:bar.clientWidth)-gl()-4,x=Math.min(max,Math.max(4,st.gx+dx));
-    const now=performance.now(),v=Math.abs(cp(e)-st.lx)/Math.max(8,now-st.lt);st.lx=cp(e);st.lt=now;
-    const sx=1+Math.min(.28,v*.35);
-    g.style.transform=gTr(x,[1.1*sx,1.1/sx]);st.cx=x;
-    const i=near(x);btns.forEach((b,k)=>b.classList.toggle("hov",k===i))};
-  const end=()=>{if(!st)return;const s=st;st=null;if(!s.drag)return;
+  const btns=[...bar.querySelectorAll("button")];let st=null,raf=0;
+  const V=SIDEBAR(),cp=e=>V?e.clientY:e.clientX,tr=(p,sq)=>V?`translate3d(0,${p}px,0)${sq?` scale(${sq[1]},${sq[0]})`:""}`:`translate3d(${p}px,0,0)${sq?` scale(${sq[0]},${sq[1]})`:""}`;
+  const near=(c,M)=>{let bi=0,bd=1e9;M.cs.forEach((x,i)=>{const d=Math.abs(x-c);if(d<bd){bd=d;bi=i}});return bi};
+  const frame=()=>{raf=0;if(!st||!st.drag)return;const M=st.m,x=Math.min(M.max,Math.max(4,st.gx+st.dx));
+    const sx=1+Math.min(.22,st.v*.3);g.style.transform=tr(x,[1.08*sx,1.08/sx]);st.cx=x;
+    const i=near(x+M.gl/2,M);if(i!==st.hi){if(st.hi!=null)btns[st.hi].classList.remove("hov");btns[i].classList.add("hov");st.hi=i}};
+  bar.onpointerdown=e=>{const gl=V?g.offsetHeight:g.offsetWidth;
+    st={x:cp(e),gx:glassX(),dx:0,v:0,drag:false,lx:cp(e),lt:performance.now(),cx:glassX(),id:e.pointerId,hi:null,
+      m:{gl,max:(V?bar.clientHeight:bar.clientWidth)-gl-4,cs:btns.map(b=>(V?b.offsetTop:b.offsetLeft)+(V?b.offsetHeight:b.offsetWidth)/2)}}};
+  bar.onpointermove=e=>{if(!st)return;const c=cp(e),dx=c-st.x;
+    if(!st.drag){if(Math.abs(dx)<7)return;st.drag=true;try{bar.setPointerCapture(st.id)}catch(_){}g.style.transition="none";g.classList.add("lift")}
+    const now=performance.now();st.v=st.v*.6+.4*Math.abs(c-st.lx)/Math.max(8,now-st.lt);st.lx=c;st.lt=now;st.dx=dx;
+    if(!raf)raf=requestAnimationFrame(frame)};
+  const end=()=>{if(!st)return;const s=st;st=null;if(raf){cancelAnimationFrame(raf);raf=0}if(!s.drag)return;
     g.classList.remove("lift");g.style.transition="";btns.forEach(b=>b.classList.remove("hov"));
     dragJustEnded=true;setTimeout(()=>dragJustEnded=false,60);
-    const t=ORDER[near(s.cx)];
+    const t=ORDER[near(s.cx+s.m.gl/2,s.m)];
     if(t===tab){g.style.transform=gTr(gOff(btns[ORDER.indexOf(t)]));return}
     goTab(t,s.cx)};
   bar.onpointerup=end;bar.onpointercancel=end;

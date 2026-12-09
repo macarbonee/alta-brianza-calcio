@@ -2519,3 +2519,7 @@ body{min-height:100vh;min-height:100dvh}
   main.wrap.home3{animation-name:rosFade!important}
   main.wrap.home3>section{transform:none!important;filter:none!important}
 }
+/* menu: il dito sulla barra trascina solo la goccia, non fa scorrere la pagina (che interrompeva il gesto) */
+.tabbar .in{touch-action:none}
+.glass{backface-visibility:hidden;transform-origin:center}
+.tabbar button.hov{transition:color .15s}
