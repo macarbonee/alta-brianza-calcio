@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796726216";
+const APP_V="1796779857";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2604,7 +2604,15 @@ function rosaSide(){if(!canEdit||FAM||!S.players.length)return "";
   const ord=ROLES.flatMap(r=>S.players.filter(p=>p.role===r).sort((a,b)=>a.num-b.num));
   const st=p=>{const sk=p.sk||{},m=sk.pdf,n=(sk.evals||[]).length;
     return m?`PDF del ${skWhen(m.at).replace(/ alle.*/,"")}${m.by?" · "+esc(m.by):""}`:n?`${n} ${n>1?"valutazioni":"valutazione"} · PDF da creare`:"Da compilare"};
-  return `<aside class="rsk" aria-label="Schede giocatore"><h4>Schede giocatore <span>${ord.length}</span></h4><div class="rsk-list">${ord.map(p=>`<button type="button" class="rsk-row" data-rsk="${esc(p.id)}" style="--rc:${RCOL[p.role]}">${jersey(p)}<span><b>${nameHTML(p.name)}</b><small class="${p.sk&&p.sk.pdf?"ok":""}">${st(p)}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join("")}</div></aside>`}
+  return `<aside class="rsk" aria-label="Schede giocatore"><h4>Schede giocatore <span>${ord.length}</span></h4><div class="rsk-list">${rskRows()}</div></aside>`}
+function rskRows(){const ord=ROLES.flatMap(r=>S.players.filter(p=>p.role===r).sort((a,b)=>a.num-b.num));
+  const st=p=>{const sk=p.sk||{},m=sk.pdf,n=(sk.evals||[]).length;
+    return m?`PDF del ${skWhen(m.at).replace(/ alle.*/,"")}${m.by?" · "+esc(m.by):""}`:n?`${n} ${n>1?"valutazioni":"valutazione"} · PDF da creare`:"Da compilare"};
+  return ord.map(p=>`<button type="button" class="rsk-row" data-rsk="${esc(p.id)}" style="--rc:${RCOL[p.role]}">${jersey(p)}<span><b>${nameHTML(p.name)}</b><small class="${p.sk&&p.sk.pdf?"ok":""}">${st(p)}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join("")}
+/* in verticale: l'elenco delle schede si apre con il tasto in Rosa */
+function openRskSheet(){sheet(`<h3>Schede giocatore</h3><p class="ev-sub">Tocca un giocatore per aprire la sua scheda.</p><div class="rsk-list rsk-sheet">${rskRows()}</div>
+  <div class="sheet-actions"><span></span><div><button class="btn" id="rsk_x">Chiudi</button></div></div>`,bg=>{bg.querySelector("#rsk_x").onclick=closeSheet;
+  bg.querySelectorAll("[data-rsk]").forEach(b=>b.onclick=()=>{closeSheet();openScheda(b.dataset.rsk)})})}
 /* sposta l'elenco sotto il resoconto aperto (o lo riporta in alto) */
 function rskPlace(){const a=document.querySelector(".rsk");if(!a||getComputedStyle(a).position!=="fixed")return;
   const d=document.querySelector("main.ros3 .plw.open .pl-det"),top=hdrB()+16;
@@ -2639,6 +2647,7 @@ function vRosa(){
   return `<section><h2>Rosa · ${S.players.length} giocatori ${canEdit?'<button class="btn small primary addbtn" data-add="player">+ Giocatore</button>':""}</h2>
   ${S.players.length?`<div class="rsum">${ROLES.map(r=>{const n=S.players.filter(p=>p.role===r).length;return `<button class="rsum-t" style="--c:${RCOL[r]}" data-jump="${r}"><b>${n}</b><span>${PLUR[r]}</span></button>`}).join("")}</div>`:""}
   ${canEdit&&S.players.length?'<p class="ev-sub rhint">Tocca un giocatore per il resoconto, trascinalo verso sinistra per modificarlo.</p>':""}
+  ${canEdit&&!FAM&&S.players.length?`<button type="button" class="card rsk-open" id="rskOpen"><span class="rsk-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span><b>Schede giocatore</b><small>${S.players.filter(p=>p.sk&&p.sk.pdf).length} PDF creati su ${S.players.length}</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`:""}
   <div class="role-group">${groups.map(x=>`<h3 id="rg-${ROLEKEY[x.r]}" style="--rc:${RCOL[x.r]}"><span>${PLUR[x.r]}</span><em>${x.ps.length}</em></h3>
     <div class="players">${x.ps.map(item).join("")}</div>`).join("")}
   ${!S.players.length?'<div class="card empty">Nessun giocatore. Tocca + Giocatore per aggiungerne uno.</div>':""}
@@ -3268,7 +3277,8 @@ function trapScroll(el){if(!el||el._trap)return;el._trap=1;
 /* fondo della striscia blu in alto (cambia con la barra di stato dell'iPad e con l'app installata): le colonne fisse partono da lì */
 function hdrB(){const h=document.querySelector("header.top");const b=h?Math.round(h.getBoundingClientRect().bottom):72;document.documentElement.style.setProperty("--hdrB",b+"px");return b}
 addEventListener("resize",()=>{hdrB();if(typeof rskPlace==="function")rskPlace()});
-function bindTraps(){hdrB();document.querySelectorAll(".hside,main.ros3 .pl-det-in,.rsk-list").forEach(trapScroll);
+function bindTraps(){hdrB();document.querySelectorAll("main.ros3 .pl-det-in,aside.rsk .rsk-list").forEach(trapScroll);
+  const ro=document.getElementById("rskOpen");if(ro)ro.onclick=openRskSheet;
   document.querySelectorAll("[data-rsk]").forEach(b=>b.onclick=()=>openScheda(b.dataset.rsk));rskPlace()}
 function bind(){bindPushAsk();bindTodo();bindTraps();
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(dragJustEnded)return;if(b.dataset.tab===tab){window.scrollTo({top:0,behavior:"smooth"});return}goTab(b.dataset.tab)});

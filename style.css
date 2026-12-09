@@ -2487,3 +2487,25 @@ body{min-height:100vh;min-height:100dvh}
   #app:has(.rsk) main.ros3 .plw .pl-det{top:calc(var(--hdrB,72px) + 16px);translate:0 0;max-height:62dvh}
   #app:has(.rsk) main.ros3 .pl-det-in{max-height:62dvh}
 }
+/* colonna di destra (Home, Allenamenti): scorre con la pagina e si vede sempre intera, niente tagli */
+@media (min-width:1160px) and (orientation: landscape){
+  .hside{position:relative!important;top:auto!important;max-height:none!important;overflow:visible!important}
+}
+/* tasto Schede giocatore in Rosa (in orizzontale c'è già l'elenco a destra) */
+.rsk-open{display:flex;align-items:center;gap:14px;width:100%;margin:12px 0 0;padding:14px 16px;border-radius:20px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rsk-open .rsk-ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(140deg,#3d6bff,#1d3596)}
+.rsk-open>span:not(.rsk-ic){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rsk-open b{font:800 16px var(--f-ui)}
+.rsk-open small{font:600 12.5px var(--f-ui);color:var(--muted)}
+.rsk-open>svg{color:var(--muted);flex:none}
+@media (min-width:1160px) and (orientation: landscape){.rsk-open{display:none}}
+.rsk-sheet{display:flex;flex-direction:column;gap:2px;max-height:min(60vh,560px);overflow-y:auto;margin:6px -8px 0;overscroll-behavior:contain}
+.rsk-sheet .rsk-row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border:0;border-radius:14px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rsk-sheet .rsk-row:active{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.rsk-sheet .rsk-row .jersey{width:38px;height:38px;flex:none}
+.rsk-sheet .rsk-row>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rsk-sheet .rsk-row b{font:500 15px/1.2 var(--f-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsk-sheet .rsk-row b .sur{font-weight:800}
+.rsk-sheet .rsk-row small{font:600 12px var(--f-ui);color:var(--muted)}
+.rsk-sheet .rsk-row small.ok{color:var(--win,#22b36b)}
+.rsk-sheet .rsk-row svg{flex:none;color:var(--muted)}
