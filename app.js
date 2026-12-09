@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796779857";
+const APP_V="1796830376";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -367,7 +367,7 @@ function vAllen(){
       <div class="a-big"><b>${fatti}</b><span>Allenamenti fatti</span></div>
       <div class="a-big" style="--c:${RPEC(avgR==null?null:Math.round(avgR))}"><b class="rpe">${avgR==null?"–":avgR.toFixed(1)}</b><span>RPE medio stagione</span>${avgR!=null?`<i class="a-bar"><i style="width:${avgR*10}%"></i></i>`:""}</div>
     </div>${canEdit&&!FAM?`<button type="button" class="dr-archbtn" id="drArch"><span class="dab-ic">${drFolderSVG("#5b8cff",(S.drills||[]).length)}</span><span><em>Il metodo della squadra</em><b>Archivio esercizi</b><small>${(S.drills||[]).length?`${S.drills.length} ${S.drills.length>1?"esercizi":"esercizio"} · condiviso tra i mister`:"Crea e condividi gli esercizi con i mister"}</small></span><i>›</i></button>`:""}</section>
-  ${allSide()}<div class="pres-wrap">${presSection()}</div>
+  <div class="pres-wrap">${presSection()}</div>
   ${next.length?`<section><h2>Prossimi</h2><div class="mlist">${next.map(allRow).join("")}</div></section>`:""}
   <section><h2>Svolti</h2><div class="mlist">${past.length?months(past):'<div class="card empty">Gli allenamenti svolti compariranno qui: toccali per segnare presenze e RPE.</div>'}</div></section>`;
 }
@@ -531,7 +531,7 @@ function render(){
   <main class="wrap ${anim}${tab==="squadra"||tab==="allenamenti"?" home3":tab==="rosa"?" ros3":tab==="tattica"?" tac3":""}">
     ${body}
   </main>
-  ${tab==="rosa"?rosaSide():""}
+  ${tab==="rosa"?rosaSide():tab==="squadra"?homeSide():tab==="allenamenti"?allSide():""}
   ${dirty&&saveFailed?`<div class="savebar"><div class="in">Modifiche non salvate <button class="btn bib small" id="save" ${saving?"disabled":""}>${saving?'<span class="spin" aria-hidden="true"></span>':""}Salva</button></div></div>`:""}
   <nav class="tabbar" aria-label="Sezioni"><div class="in"><span class="glass" id="glass" aria-hidden="true"></span>
     ${ORDER.map(t=>`<button data-tab="${t}" ${t===tab?'aria-current="page"':""}>${ICON[t]}${{squadra:"Home",partite:"Partite",allenamenti:`<span class="tb-s">Allenam.</span><span class="tb-l">Allenamenti</span>`,rosa:"Rosa",tattica:"Tattica",giocatore:"Giocatore"}[t]}</button>`).join("")}
@@ -559,7 +559,7 @@ ${queue(upcoming.slice(1,4))}</section>`;
   }
 
   const askPush=pushState()==="default"&&(()=>{try{return !localStorage.getItem("ab-push-ask")}catch(_){return false}})();
-  hero=(askPush?`<div class="card push-ask"><span class="pa-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><div><b>Attiva le notifiche</b><small>Ti avvisiamo quando escono le convocazioni.</small></div><div class="pa-b"><button class="btn small" id="paNo">Non ora</button><button class="btn small primary" id="paYes">Attiva</button></div></div>`:"")+homeSide(askPush?2:1)+hero;
+  hero=(askPush?`<div class="card push-ask"><span class="pa-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><div><b>Attiva le notifiche</b><small>Ti avvisiamo quando escono le convocazioni.</small></div><div class="pa-b"><button class="btn small" id="paNo">Non ora</button><button class="btn small primary" id="paYes">Attiva</button></div></div>`:"")+hero;
   return hero+vCal()+`
   <section><h2>Campionato · Risultati
     <span class="form">${results.slice(0,5).reverse().map(e=>`<span class="res ${res(e)}" title="${esc(matchTitle(e))}">${res(e)}</span>`).join("")}</span></h2>
@@ -3277,7 +3277,12 @@ function trapScroll(el){if(!el||el._trap)return;el._trap=1;
 /* fondo della striscia blu in alto (cambia con la barra di stato dell'iPad e con l'app installata): le colonne fisse partono da lì */
 function hdrB(){const h=document.querySelector("header.top");const b=h?Math.round(h.getBoundingClientRect().bottom):72;document.documentElement.style.setProperty("--hdrB",b+"px");return b}
 addEventListener("resize",()=>{hdrB();if(typeof rskPlace==="function")rskPlace()});
-function bindTraps(){hdrB();document.querySelectorAll("main.ros3 .pl-det-in,aside.rsk .rsk-list").forEach(trapScroll);
+/* colonna destra separata: parte all'altezza del primo titolo (sotto un eventuale avviso), mai sotto la striscia blu */
+function hsTop(){const hs=document.querySelector("body .hside");if(!hs||getComputedStyle(hs).position!=="fixed")return;
+  const ref=document.querySelector("main.home3 section h2"),abs=el=>{let y=0;for(;el;el=el.offsetParent)y+=el.offsetTop;return y};
+  const t=Math.max(hdrB()+16,ref?abs(ref):0);document.documentElement.style.setProperty("--hsTop",t+"px")}
+addEventListener("resize",()=>hsTop());
+function bindTraps(){hdrB();hsTop();document.querySelectorAll("main.ros3 .pl-det-in,aside.rsk .rsk-list,aside.hside").forEach(trapScroll);
   const ro=document.getElementById("rskOpen");if(ro)ro.onclick=openRskSheet;
   document.querySelectorAll("[data-rsk]").forEach(b=>b.onclick=()=>openScheda(b.dataset.rsk));rskPlace()}
 function bind(){bindPushAsk();bindTodo();bindTraps();

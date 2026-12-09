@@ -2357,6 +2357,7 @@ header.top .wrap{max-width:none}
   /* colonna destra dentro la pagina (griglia a due colonne): scorre con essa e si ferma sotto l'intestazione con sticky, senza script */
   main.wrap.home3{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--rz) - 48px);column-gap:36px;row-gap:0;padding-right:calc(24px + var(--ex))}
   main.wrap.home3>*{grid-column:1;margin-bottom:26px;min-width:0}
+  main.wrap.home3::after{content:"";grid-column:2;grid-row:1}
   main.wrap.home3>.hside{grid-column:2;align-self:start;margin:0}
   .hside{display:flex;flex-direction:column;gap:14px;position:sticky;z-index:4;top:calc(var(--hdrB,72px) + 16px);max-height:calc(100dvh - var(--hdrB,72px) - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:8px}
   .hside::-webkit-scrollbar{display:none}
@@ -2489,7 +2490,6 @@ body{min-height:100vh;min-height:100dvh}
 }
 /* colonna di destra (Home, Allenamenti): scorre con la pagina e si vede sempre intera, niente tagli */
 @media (min-width:1160px) and (orientation: landscape){
-  .hside{position:relative!important;top:auto!important;max-height:none!important;overflow:visible!important}
 }
 /* tasto Schede giocatore in Rosa (in orizzontale c'è già l'elenco a destra) */
 .rsk-open{display:flex;align-items:center;gap:14px;width:100%;margin:12px 0 0;padding:14px 16px;border-radius:20px;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -2509,3 +2509,13 @@ body{min-height:100vh;min-height:100dvh}
 .rsk-sheet .rsk-row small{font:600 12px var(--f-ui);color:var(--muted)}
 .rsk-sheet .rsk-row small.ok{color:var(--win,#22b36b)}
 .rsk-sheet .rsk-row svg{flex:none;color:var(--muted)}
+
+/* schermo largo: la colonna di destra (Home, Allenamenti) scorre per conto suo, separata dal centro.
+   Sta ferma tra la striscia blu e il fondo dello schermo, si vede sempre intera e scorre dentro di sé. */
+@media (min-width:1160px) and (orientation: landscape){
+  aside.hside{--ex:max(0px,(100vw - var(--lz) - var(--rz) - 760px) / 2);position:fixed;z-index:4;right:calc(24px + var(--ex) + env(safe-area-inset-right,0px));width:calc(var(--rz) - 48px);
+    top:var(--hsTop,calc(var(--hdrB,72px) + 16px));bottom:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;scrollbar-width:none}
+  main.wrap.home3{animation-name:rosFade!important}
+  main.wrap.home3>section{transform:none!important;filter:none!important}
+}
