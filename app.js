@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796830376";
+const APP_V="1796830604";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -672,8 +672,6 @@ function homeSide(row){const T=pd(todayISO);
     if(!FAM&&canEdit){const pub=!!(nm.cv&&nm.cv.p),pct=S.players.length?Math.round(yes/S.players.length*100):0;
       h+=`<div class="card hs-cv"><h4>Convocazioni <span class="${pub?"ok":"no"}">${pub?"Pubblicate":"Da pubblicare"}</span></h4><div class="hs-bar"><i style="width:${pct}%"></i></div><div class="hs-row"><span>Convocati</span><em>${yes} di ${S.players.length}</em></div></div>`}}
   if(results.length)h+=`<div class="card"><h4>Forma · ultime ${results.length}</h4><div class="hs-form">${results.map(e=>`<span class="res ${res(e)}" title="${esc(matchTitle(e))}">${res(e)}</span>`).join("")}</div></div>`;
-  if(!FAM){const g=goalsMap(),top=Object.entries(g).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
-    if(top.length)h+=`<div class="card"><h4>Marcatori</h4>${top.map(([id,n],i)=>`<div class="hs-sc"><i>${i+1}</i><span>${nameHTML(pname(id))}</span><b>${n}</b></div>`).join("")}</div>`}
   const td=todoHTML();if(td)h+=`<div class="hs-td"><h4>Da fare · mister</h4>${td}</div>`;
   return h?`<aside class="hside" style="grid-row:${row||1} / span 14" aria-label="Riepilogo">${h}</aside>`:""}
 /* ritrovo: un'ora prima del calcio d'inizio (come nel PDF delle convocazioni) */
