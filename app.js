@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796932617";
+const APP_V="1796932766";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2389,11 +2389,23 @@ function openScheda(pid){
     const at=Math.max(m?m.at:0,loc?loc.at:0);if(!at){box.innerHTML="";return}
     const here=loc&&loc.at===at,by=here?loc.by:m&&m.by,n=here?loc.imgs.length:m.n;
     box.innerHTML=`<button type="button" class="card cv-pub sk-pub" aria-label="Apri il PDF della scheda già creato">
-      <span class="cv-pub-t"><small>PDF della scheda</small><b>Creato il ${esc(skWhen(at))}${by?" da "+esc(by):""}</b><span>Tocca per aprirlo · ${n} ${n>1?"pagine":"pagina"}</span></span>
+      <span class="cv-pub-t"><small>PDF della scheda</small><b>Creato il ${esc(skWhen(at))}${by?" da "+esc(by):""}</b><span>Tocca per aprirlo · tieni premuto per eliminarlo</span></span>
       <span class="cv-thumb">${here?`<img src="${loc.imgs[0]}" alt="">`:'<span class="spin" aria-hidden="true"></span>'}</span></button>`;
     const b=box.querySelector("button");
     const get=async()=>here?loc:await skFetch(P());
-    b.onclick=async()=>{if(b.dataset.busy)return;b.dataset.busy=1;try{const o=await get();if(o)await skZoom(P(),o)}catch(x){console.error(x);toast("Non riesco a scaricare il PDF: serve la connessione")}delete b.dataset.busy};
+    /* tenendo premuto: elimina il PDF (con conferma) */
+    let lp=null,long=false;const cancel=()=>{clearTimeout(lp);lp=null;b.classList.remove("press")};
+    b.addEventListener("contextmenu",ev=>ev.preventDefault());
+    b.addEventListener("pointerdown",()=>{long=false;b.classList.add("press");lp=setTimeout(()=>{long=true;cancel();if(navigator.vibrate)navigator.vibrate(12);
+      sheet(`<h3>Eliminare il PDF della scheda?</h3><p class="ev-sub">Il PDF di ${esc(String(P().name).split(" ")[0])} viene tolto per tutti i mister. Valutazioni, commenti e note restano: puoi ricrearlo quando vuoi.</p>
+        <div class="sheet-actions"><span></span><div><button class="btn" id="skd_x">Annulla</button><button class="btn danger" id="skd_ok">Elimina</button></div></div>`,bg=>{bg.style.zIndex=70;
+        bg.querySelector("#skd_x").onclick=closeSheet;
+        const ok=bg.querySelector("#skd_ok");ok.onclick=async()=>{if(!ok.dataset.c){ok.dataset.c=1;ok.textContent="Tocca di nuovo per eliminare";return}
+          ok.disabled=true;const r=await skDelete(P());closeSheet();toast(r?"PDF della scheda eliminato":"Non riesco a eliminarlo ora: serve la connessione");showSaved();
+          const pb2=ov.querySelector("#sk_pdf span");if(r&&pb2)pb2.textContent="Crea PDF"}})},550)});
+    ["pointerup","pointerleave","pointercancel"].forEach(t=>b.addEventListener(t,cancel));
+    b.addEventListener("pointermove",ev=>{if(lp&&(Math.abs(ev.movementX)>6||Math.abs(ev.movementY)>6))cancel()});
+    b.onclick=async()=>{if(long){long=false;return}if(b.dataset.busy)return;b.dataset.busy=1;try{const o=await get();if(o)await skZoom(P(),o)}catch(x){console.error(x);toast("Non riesco a scaricare il PDF: serve la connessione")}delete b.dataset.busy};
     if(!here)get().then(o=>{const t=b.querySelector(".cv-thumb");if(o&&t&&ov.isConnected)t.innerHTML=`<img src="${o.imgs[0]}" alt="">`}).catch(()=>{});
     if(pb){const sp=pb.querySelector("span");if(sp)sp.textContent="Crea di nuovo (aggiornato)"}};
   draw();ovIn(ov);
@@ -2551,6 +2563,10 @@ async function skUpload(p,o,blobs){if(!SB||!navigator.onLine)return false;
     if(!p.sk)p.sk={};p.sk.pdf={at:o.at,n:blobs.length,by:ABD_ME?ABD_ME.first:""};dirty=true;autosave();
     if(old&&old.at!==o.at){const ob=`${p.id}/${old.at}`;st.remove([`${ob}/scheda.pdf`,...Array.from({length:old.n||0},(_,i)=>`${ob}/p${i+1}.jpg`)]).catch(()=>{})}
     return true}catch(x){console.error(x);return false}}
+/* elimina il PDF della scheda: copia condivisa (per tutti i mister) e copia sul dispositivo */
+async function skDelete(p){const m=p.sk&&p.sk.pdf;
+  if(m&&SB){const b=`${p.id}/${m.at}`;try{const r=await SB.storage.from(SK_BUCKET).remove([`${b}/scheda.pdf`,...Array.from({length:m.n||0},(_,i)=>`${b}/p${i+1}.jpg`)]);if(r&&r.error)throw r.error}catch(x){console.error(x);if(navigator.onLine===false)return false}}
+  if(p.sk)delete p.sk.pdf;await LOC.del("sk:"+p.id);dirty=true;autosave();return true}
 /* scarica la copia condivisa (se sul dispositivo non c'è o è più vecchia) e la tiene anche qui */
 async function skFetch(p){const m=p.sk&&p.sk.pdf;if(!m||!SB)return null;const loc=await LOC.get("sk:"+p.id);if(loc&&loc.at===m.at)return loc;
   const st=SB.storage.from(SK_BUCKET),base=`${p.id}/${m.at}`;
