@@ -2523,3 +2523,6 @@ body{min-height:100vh;min-height:100dvh}
 .tabbar .in{touch-action:none}
 .glass{backface-visibility:hidden;transform-origin:center}
 .tabbar button.hov{transition:color .15s}
+/* scheda giocatore: commenti obbligatori */
+.sk-req{display:block;margin:14px 0 0;font:700 11.5px var(--f-ui);color:#e2564b;letter-spacing:.01em}
+.sk-cc.err{border-color:#e2564b;box-shadow:0 0 0 3px color-mix(in srgb,#e2564b 20%,transparent);background:color-mix(in srgb,#e2564b 6%,var(--bg))}

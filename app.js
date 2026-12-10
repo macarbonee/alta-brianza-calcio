@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796909032";
+const APP_V="1796932617";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2327,7 +2327,7 @@ function openScheda(pid){
       <div class="sk-eh"><span class="sk-badge">${i+1}ª valutazione${i===ev.length-1&&ev.length>1?" · attuale":""}</span>
         <label class="sk-edate"><span>del</span><input type="date" data-skdate="${i}" value="${esc(e.date||"")}"></label></div>
       ${SK_CATS.map(([t,items],ci)=>`<div class="sk-cat"><h4>${t}</h4>${items.map(([k,l])=>`<div class="sk-it"><span>${l}</span>${skDots((e.v||{})[k],k,i)}</div>`).join("")}
-        <textarea class="sk-cc" data-skc="${i}:${SK_CK[ci]}" rows="2" placeholder="Commento su ${t.toLowerCase()}: come sta andando, cosa è cambiato">${esc((e.c||{})[SK_CK[ci]]||"")}</textarea></div>`).join("")}
+        <span class="sk-req">*campo obbligatorio</span><textarea class="sk-cc" data-skc="${i}:${SK_CK[ci]}" rows="2" required aria-required="true" placeholder="Commento su ${t.toLowerCase()}: come sta andando, cosa è cambiato">${esc((e.c||{})[SK_CK[ci]]||"")}</textarea></div>`).join("")}
       ${ev.length>1?`<button type="button" class="sk-delev" data-skdel="${i}">Elimina questa valutazione</button>`:""}</div>`;
     ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="evo-in sk-in" role="dialog" aria-modal="true" aria-label="Scheda giocatore ${esc(p.name)}">
@@ -2375,7 +2375,13 @@ function openScheda(pid){
     ov.querySelector("#sk_addev").onclick=()=>{const w=W();w.evals=w.evals||[];const last=w.evals[w.evals.length-1];w.evals.push({date:todayISO,v:last?{...last.v}:{}});commit();red();
       const evs=ov.querySelectorAll(".sk-eval");const l=evs[evs.length-1];if(l)l.scrollIntoView({block:"start",behavior:reducedM()?"auto":"smooth"})};
     ov.querySelectorAll("[data-skdel]").forEach(x=>x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent="Tocca di nuovo per eliminare";return}W().evals.splice(+x.dataset.skdel,1);commit();red()});
-    const pb=ov.querySelector("#sk_pdf");pb.onclick=()=>{commit(true);openSkPdf(P(),pb,showSaved)};showSaved()};
+    const pb=ov.querySelector("#sk_pdf");pb.onclick=()=>{commit(true);
+      /* commenti obbligatori: senza tutti i commenti di tutte le valutazioni il PDF non si crea */
+      const miss=[...ov.querySelectorAll("textarea[data-skc]")].filter(t=>!t.value.trim());
+      ov.querySelectorAll("textarea[data-skc]").forEach(t=>t.classList.toggle("err",!t.value.trim()&&miss.length>0));
+      if(miss.length){toast("Compila i campi obbligatori");miss[0].scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>miss[0].focus({preventScroll:true}),350);return}
+      openSkPdf(P(),pb,showSaved)};
+    ov.querySelectorAll("textarea[data-skc]").forEach(t=>t.addEventListener("input",()=>{if(t.value.trim())t.classList.remove("err")}));showSaved()};
   /* PDF già creato su questo dispositivo: si riapre come le convocazioni pubblicate */
   const showSaved=async()=>{const box=ov.querySelector("#sk_saved"),pb=ov.querySelector("#sk_pdf");if(!box)return;
     const p=P(),m=p&&p.sk&&p.sk.pdf,loc=await LOC.get("sk:"+pid);if(!ov.isConnected)return;
