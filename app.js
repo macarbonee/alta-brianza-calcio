@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796932766";
+const APP_V="1796933057";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -528,7 +528,7 @@ function render(){
     <div class="brand"><h1>Alta Brianza Calcio</h1><p>${sub}</p></div>
   </div></header>`;
   const rest=`
-  <main class="wrap ${anim}${tab==="squadra"||tab==="allenamenti"?" home3":tab==="rosa"?" ros3":tab==="tattica"?" tac3":""}">
+  <main class="wrap ${anim}${tab==="squadra"||tab==="allenamenti"?" home3":tab==="rosa"?" ros3"+(canEdit&&!FAM&&S.players.length?" rsk3":""):tab==="tattica"?" tac3":""}">
     ${body}
   </main>
   ${tab==="rosa"?rosaSide():tab==="squadra"?homeSide():tab==="allenamenti"?allSide():""}

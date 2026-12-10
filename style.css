@@ -2426,7 +2426,7 @@ body{min-height:100vh;min-height:100dvh}
 
   /* Rosa: il resoconto si apre a destra, centrato nello schermo; la targhetta resta al suo posto */
   main.wrap.ros3{--ex:max(0px,(100vw - var(--lz) - var(--rz) - 760px) / 2);max-width:none;margin:0;padding-left:calc(var(--lz) + 12px + var(--ex));padding-right:calc(var(--rz) + 12px + var(--ex))}
-  main.ros3 .plw{will-change:auto;animation:none!important}
+  main.ros3 .plw{will-change:auto;animation-fill-mode:backwards!important}
   main.ros3 .plw.open .pl{border-radius:22px;border-bottom-width:1px;border-bottom-color:var(--glass-line);box-shadow:0 0 0 2px var(--rc),0 14px 30px -14px var(--rc)}
   main.ros3 .plw.open .pl::after{-webkit-mask-image:none;mask-image:none}
   main.ros3 .plw .pl-det{position:fixed;z-index:6;right:max(24px,env(safe-area-inset-right,0px));top:calc(50% + var(--hdrB,72px) / 2);translate:0 -50%;width:calc(var(--rz) - 48px);height:auto;max-height:calc(100dvh - var(--hdrB,72px) - 40px);overflow:visible;pointer-events:none}
@@ -2449,7 +2449,8 @@ body{min-height:100vh;min-height:100dvh}
 }
 @media (min-width:1160px) and (orientation: landscape){
   /* in Rosa l'entrata usa solo la dissolvenza: transform e filtro intrappolerebbero il resoconto fisso a destra */
-  main.ros3>section,main.ros3 .role-group,main.ros3 .players{animation-name:rosFade!important;transform:none!important;filter:none!important}
+  /* stessa entrata scorrevole delle altre sezioni, ma a fine animazione non resta nessuna trasformazione (che intrappolerebbe il riquadro fisso a destra) */
+  main.ros3>*,main.ros3 .role-group,main.ros3 .players{animation-fill-mode:backwards!important}
 }
 @keyframes rosFade{from{opacity:0}to{opacity:1}}
 @media (min-width:1160px) and (orientation: landscape){
@@ -2485,8 +2486,8 @@ body{min-height:100vh;min-height:100dvh}
   .rsk-row small.ok{color:var(--win,#22b36b)}
   .rsk-row svg{flex:none;color:var(--muted)}
   /* con l'elenco a destra il resoconto del giocatore sta in alto, l'elenco scende sotto */
-  #app:has(.rsk) main.ros3 .plw .pl-det{top:calc(var(--hdrB,72px) + 16px);translate:0 0;max-height:62dvh}
-  #app:has(.rsk) main.ros3 .pl-det-in{max-height:62dvh}
+  main.ros3.rsk3 .plw .pl-det{top:calc(var(--hdrB,72px) + 16px);translate:0 0;max-height:62dvh}
+  main.ros3.rsk3 .pl-det-in{max-height:62dvh}
 }
 /* colonna di destra (Home, Allenamenti): scorre con la pagina e si vede sempre intera, niente tagli */
 @media (min-width:1160px) and (orientation: landscape){
@@ -2516,8 +2517,6 @@ body{min-height:100vh;min-height:100dvh}
   aside.hside{--ex:max(0px,(100vw - var(--lz) - var(--rz) - 760px) / 2);position:fixed;z-index:4;right:calc(24px + var(--ex) + env(safe-area-inset-right,0px));width:calc(var(--rz) - 48px);
     top:var(--hsTop,calc(var(--hdrB,72px) + 16px));bottom:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
     padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;scrollbar-width:none}
-  main.wrap.home3{animation-name:rosFade!important}
-  main.wrap.home3>section{transform:none!important;filter:none!important}
 }
 /* menu: il dito sulla barra trascina solo la goccia, non fa scorrere la pagina (che interrompeva il gesto) */
 .tabbar .in{touch-action:none}
