@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796830812";
+const APP_V="1796909032";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -3092,7 +3092,7 @@ function editPlayer(id){
   const pvHTML=d=>`<span class="pl-wm" aria-hidden="true">${esc(d.num||"")}</span>${jersey(d)}<div><div class="pl-name">${d.name?nameHTML(d.name):"Nuovo giocatore"}</div>${rolesHTML(d)}</div>`;
   const pvCard=`<div class="card pl pv r-${ROLEKEY[p.role]||"cen"}" id="pvCard">${pvHTML(p)}</div>`;
   sheet(`<h3>${isNew?"Nuovo giocatore":"Modifica giocatore"}</h3>
-   ${isOwnerAcc()?`<div class="field">Foto<div class="ph-row"><span class="ph-prev" id="p_phv"${p.photo?` data-photo="${esc(p.photo)}"`:""}>${AVATAR}</span>
+   ${canEdit&&!FAM?`<div class="field">Foto<div class="ph-row"><span class="ph-prev" id="p_phv"${p.photo?` data-photo="${esc(p.photo)}"`:""}>${AVATAR}</span>
      <label class="btn small ph-pick">${p.photo?"Cambia foto":"Scegli foto"}<input type="file" accept="image/*" id="p_photo" hidden></label>
      <button type="button" class="btn small danger" id="p_phx"${p.photo?"":" hidden"}>Togli</button></div>
      <span class="ev-sub" style="font-weight:500">Facoltativa. La vede solo la famiglia del ragazzo, nella Rosa e nella sezione Giocatore. Chiedi prima il consenso ai genitori.</span></div>`:""}
