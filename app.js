@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1796933057";
+const APP_V="1797097217";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -276,6 +276,13 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function pd(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}
 function uid(){return "x"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+/* classifica: la riga della nostra squadra si aggiorna da sola quando si inserisce, cambia o toglie un risultato.
+   Si applica solo la differenza rispetto a prima (i risultati già presenti sono già contati nella classifica). */
+function stUpdate(e,ogf,oga){if(!e||e.type!=="partita"||/amichevol|torneo/i.test(e.note||""))return;
+  const row=(S.standings||[]).find(r=>r.team===S.team);if(!row)return;
+  const c=(gf,ga)=>gf==null||ga==null||gf===""||ga===""?null:{v:+gf>+ga?1:0,n:+gf===+ga?1:0,p:+gf<+ga?1:0,gf:+gf,gs:+ga};
+  const o=c(ogf,oga),nw=c(e.gf,e.ga);if(!o&&!nw)return;
+  ["v","n","p","gf","gs"].forEach(k=>{row[k]=Math.max(0,(+row[k]||0)-(o?o[k]:0)+(nw?nw[k]:0))})}
 function played(e){return e.type==="partita"&&e.gf!=null&&e.ga!=null&&e.gf!==""&&e.ga!==""}
 /* il giorno della partita, dall'ora del ritrovo, si possono già inserire risultato e marcatori */
 /* dall'orario del calcio d'inizio, toccando la partita si apre direttamente la schermata dei risultati */
@@ -1441,9 +1448,9 @@ function drawMatch(){
     q("#se_cancel").onclick=back;
     q("#se_ok").onclick=()=>{const h=q("#se_h").value,a=q("#se_a").value;
       if(h===""||a===""){(h===""?q("#se_h"):q("#se_a")).focus();return}
-      const [gf,ga]=e.home?[+h,+a]:[+a,+h];e.gf=gf;e.ga=ga;mScoreEdit=false;mChanged()};
+      const [gf,ga]=e.home?[+h,+a]:[+a,+h];const og=e.gf,oa=e.ga;e.gf=gf;e.ga=ga;stUpdate(e,og,oa);mScoreEdit=false;mChanged()};
     const su=q("#se_sum");if(su)su.onclick=()=>{const P=e.periods;const f=P.reduce((x,p)=>x+(+p.gf||0),0),a=P.reduce((x,p)=>x+(+p.ga||0),0);const [h,aw]=hv(e,f,a);q("#se_h").value=h;q("#se_a").value=aw};
-    const cl=q("#se_clear");if(cl)cl.onclick=()=>{if(!cl.dataset.c){cl.dataset.c=1;cl.textContent="Conferma";return}e.gf=null;e.ga=null;mScoreEdit=false;mChanged()};
+    const cl=q("#se_clear");if(cl)cl.onclick=()=>{if(!cl.dataset.c){cl.dataset.c=1;cl.textContent="Conferma";return}const og=e.gf,oa=e.ga;e.gf=null;e.ga=null;stUpdate(e,og,oa);mScoreEdit=false;mChanged()};
   }
   ov.querySelectorAll("[data-ps]").forEach(inp=>inp.onchange=()=>{const [i,side]=inp.dataset.ps.split(":");const p=e.periods[+i];
     const v=inp.value===""?null:+inp.value;const ours=(side==="h")===!!e.home;if(ours)p.gf=v;else p.ga=v;mChanged()});
@@ -1531,7 +1538,7 @@ function vPartite(){
   const ms=sorted().filter(e=>e.type==="partita");
   const nowT=new Date().toTimeString().slice(0,5);
   const past=e=>e.date<todayISO;
-  const todo=ms.filter(e=>!past(e)&&(!played(e)||e.date===todayISO)), done=ms.filter(e=>!todo.includes(e)).reverse();
+  const todo=ms.filter(e=>!past(e)&&!played(e)), done=ms.filter(e=>!todo.includes(e)).reverse(); /* appena c'è il risultato la partita conta subito, anche se è di oggi */
   const add=canEdit?'<button class="btn small primary addbtn" data-add="match">+ Partita</button>':"";
   const tally=k=>done.filter(e=>played(e)&&res(e)===k).length;
   return `${done.some(played)?`<section><h2>Bilancio</h2><div class="totals">
@@ -3087,6 +3094,7 @@ function editEvent(id,newType){
         n.scorers={};bg.querySelectorAll("[data-sc]").forEach(i=>{const k=+i.value;if(k>0)n.scorers[i.dataset.sc]=k});if(id&&e.scorers&&e.scorers[OG]>0)n.scorers[OG]=e.scorers[OG];
       }
       if(e.ser&&!isNew){n.ser=e.ser;n.serUntil=e.serUntil}
+      if(type==="partita")stUpdate(n,isNew||e.type!=="partita"?null:e.gf,isNew||e.type!=="partita"?null:e.ga);
       if(isNew)S.events.push(n);else S.events[S.events.findIndex(x=>x.id===e.id)]=n;
       /* nuova serie settimanale: copie con gli stessi dati (senza risultato) fino a fine stagione */
       if(repCb&&repCb.checked){const ds=repDates(),u=bg.querySelector("#f_until").value;if(ds.length){n.ser=uid();n.serUntil=u;S.seasonEnd=u;
