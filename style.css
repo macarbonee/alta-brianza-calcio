@@ -2525,3 +2525,7 @@ body{min-height:100vh;min-height:100dvh}
 /* scheda giocatore: commenti obbligatori */
 .sk-req{display:block;margin:14px 0 0;font:700 11.5px var(--f-ui);color:#e2564b;letter-spacing:.01em}
 .sk-cc.err{border-color:#e2564b;box-shadow:0 0 0 3px color-mix(in srgb,#e2564b 20%,transparent);background:color-mix(in srgb,#e2564b 6%,var(--bg))}
+@media (min-width:1160px) and (orientation: landscape){
+  main.ros3 .plw.open .pl-det{transition:opacity .28s ease}
+  main.ros3.pl-wait .plw.open .pl-det{opacity:0;transition:none}
+}

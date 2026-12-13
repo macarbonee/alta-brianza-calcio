@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1797097217";
+const APP_V="1797172800";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -3314,7 +3314,14 @@ function hsTop(){const hs=document.querySelector("body .hside");if(!hs||getCompu
   const ref=document.querySelector("main.home3 section h2"),abs=el=>{let y=0;for(;el;el=el.offsetParent)y+=el.offsetTop;return y};
   const t=Math.max(hdrB()+16,ref?abs(ref):0);document.documentElement.style.setProperty("--hsTop",t+"px")}
 addEventListener("resize",()=>hsTop());
-function bindTraps(){hdrB();hsTop();document.querySelectorAll("main.ros3 .pl-det-in,aside.rsk .rsk-list,aside.hside").forEach(trapScroll);
+/* Rosa su schermo largo con un giocatore già aperto: durante l'entrata della sezione il riquadro fisso
+   verrebbe trascinato dall'animazione (salto visibile). Resta nascosto finché l'entrata finisce, poi compare
+   già al suo posto; l'elenco delle schede si mette subito sotto, senza scivolare. */
+function rosaEnter(){const m=document.querySelector("main.ros3");if(!m||!WIDE())return;
+  const a=document.querySelector("aside.rsk");if(a){a.style.transition="none";rskPlace();void a.offsetHeight;requestAnimationFrame(()=>a.style.transition="")}
+  if(!m.querySelector(".plw.open")||!/\ba-(in-l|in-r|fade|open)\b/.test(m.className))return;
+  m.classList.add("pl-wait");setTimeout(()=>{m.classList.remove("pl-wait");rskPlace()},620)}
+function bindTraps(){hdrB();hsTop();rosaEnter();document.querySelectorAll("main.ros3 .pl-det-in,aside.rsk .rsk-list,aside.hside").forEach(trapScroll);
   const ro=document.getElementById("rskOpen");if(ro)ro.onclick=openRskSheet;
   document.querySelectorAll("[data-rsk]").forEach(b=>b.onclick=()=>openScheda(b.dataset.rsk));rskPlace()}
 function bind(){bindPushAsk();bindTodo();bindTraps();
