@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1797173794";
+const APP_V="1797174164";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1036,7 +1036,10 @@ function editVeo(e,after){
 /* di default tutti convocati: in e.nc restano solo gli esclusi */
 let cvT=null;
 const TICK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-function convSplit(e){const nc=new Set(e.nc||[]),all=S.players.slice().sort(bySur);return {all,yes:all.filter(p=>!nc.has(p.id)),no:all.filter(p=>nc.has(p.id))}}
+function convSplit(e){const all=S.players.slice().sort(bySur);
+  /* famiglie: valgono le convocazioni pubblicate (chi era convocato al momento della pubblicazione); gli altri sono i non convocati */
+  if(FAM){if(!(e.cv&&e.cv.p))return {all,yes:[],no:[],wait:true};const y=new Set(e.cv.yes||[]);return {all,yes:all.filter(p=>y.has(p.id)),no:all.filter(p=>!y.has(p.id))}}
+  const nc=new Set(e.nc||[]);return {all,yes:all.filter(p=>!nc.has(p.id)),no:all.filter(p=>nc.has(p.id))}}
 function convToggle(e,pid){const s=new Set(e.nc||[]);s.has(pid)?s.delete(pid):s.add(pid);const l=[...s].filter(id=>S.players.some(p=>p.id===id));if(l.length)e.nc=l;else delete e.nc;dirty=true;ncPurge(e);return !s.has(pid)}
 /* chi non è convocato esce da tutti i tempi della formazione di quella partita (il suo posto resta libero) */
 function ncPurge(e){const t=e&&(S.tactics||{})[e.id];if(!t||!e.nc||!e.nc.length)return false;const nc=new Set(e.nc);let ch=false;
@@ -1054,7 +1057,7 @@ function ncPurge(e){const t=e&&(S.tactics||{})[e.id];if(!t||!e.nc||!e.nc.length)
     if(best)sl.pid=best.p.id}));
   if(t.cap&&nc.has(t.cap)){delete t.cap;ch=true}if(t.vice&&nc.has(t.vice)){delete t.vice;ch=true}
   if(ch)dirty=true;return ch}
-function convCount(c){return FAM?`${c.yes.length}`:`${c.yes.length}<i>/${c.all.length}</i>`}
+function convCount(c){return `${c.yes.length}<i>/${c.all.length}</i>`}
 function cvRitHTML(e){const r=ritrovo(e),cus=!!(e.rit&&r!==ritDefault(e));
   return `<div class="card cv-rit"><div class="cv-rit-t"><small>Ritrovo</small><b>Ore ${esc(r||"—")}</b><span>${cus?`Scelto da te · calcio d'inizio ${esc(e.time||"")}`:"Un'ora prima del calcio d'inizio"}</span>${e.cv&&e.cv.p?'<em class="cv-rit-w" hidden>Il PDF già pubblicato ha ancora il vecchio orario: ricrealo con il tasto qui sotto.</em>':""}</div>
     <div class="cv-rit-c"><label class="cv-rit-in"><span>Cambia</span><input type="time" id="cv_rit" value="${esc(r)}" step="300" aria-label="Ora di ritrovo"></label>${cus?'<button type="button" class="cv-rit-reset" id="cv_rit0">Un\'ora prima</button>':""}</div></div>`}
@@ -1071,9 +1074,10 @@ function bindCvRit(root,e){const inp=root.querySelector("#cv_rit");if(!inp)retur
   inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();inp.blur()}});
   const r0=root.querySelector("#cv_rit0");if(r0)r0.onclick=()=>apply("")}
 function convView(e){const c=convSplit(e);if(!c.all.length)return "";
+  if(c.wait)return `<div class="card cv-card"><div class="cv-h"><span>Convocati</span></div><p class="ev-sub">Convocazioni non ancora pubblicate.</p></div>`;
   return `<div class="card cv-card"><div class="cv-h"><span>Convocati</span><b>${convCount(c)}</b></div>
     ${c.yes.length?`<ul class="cv-ul">${c.yes.map(p=>`<li><span>${nameHTML(p.name)}</span></li>`).join("")}</ul>`:'<p class="ev-sub">Nessun convocato.</p>'}
-    ${c.no.length&&!FAM?`<div class="cv-no"><div class="cv-h"><span>Non convocati</span><b>${c.no.length}</b></div><ul class="cv-ul">${c.no.map(p=>`<li><span>${nameHTML(p.name)}</span></li>`).join("")}</ul></div>`:""}</div>`}
+    ${c.no.length?`<div class="cv-no"><div class="cv-h"><span>Non convocati</span><b>${c.no.length}</b></div><ul class="cv-ul">${c.no.map(p=>`<li><span>${nameHTML(p.name)}</span></li>`).join("")}</ul></div>`:""}</div>`}
 function convEditHTML(e){const c=convSplit(e),nc=new Set(e.nc||[]);if(!c.all.length)return "";
   return `<div class="card cv-card edit"><div class="cv-h"><span>Convocati</span><b id="cvN">${convCount(c)}</b></div>
     <p class="ev-sub cv-help">Togli la spunta a chi non è convocato.</p>
@@ -1081,7 +1085,7 @@ function convEditHTML(e){const c=convSplit(e),nc=new Set(e.nc||[]);if(!c.all.len
 function bindConv(root,e0,after){root.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>{if(!canEdit)return;
   const e=S.events.find(x=>x.id===e0.id)||e0;const on=convToggle(e,b.dataset.cv);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.style.setProperty("--sc",on?"var(--win)":"var(--loss)");
   const n=root.querySelector("#cvN");if(n)n.innerHTML=convCount(convSplit(e));if(navigator.vibrate)navigator.vibrate(8);after&&after()})}
-function convRow(e){if(FAM)return e.cv&&e.cv.p?cvPubHTML(e,true):`<div class="drow cv-drow"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg></span><div><small>Convocazioni</small><div>Non ancora pubblicate</div></div></div>`;
+function convRow(e){if(FAM)return e.cv&&e.cv.p?cvPubHTML(e,true)+convView(e):`<div class="drow cv-drow"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg></span><div><small>Convocazioni</small><div>Non ancora pubblicate</div></div></div>`;
   const c=convSplit(e);if(!c.all.length)return "";
   return `<div class="drow cv-drow"><span class="dic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg></span><div><small>Convocati</small><div>${c.no.length?`${c.yes.length} su ${c.all.length}`:`Tutti (${c.all.length})`}</div>${c.no.length?`<p class="cv-out"><em>Non convocati</em>${c.no.map(p=>nameHTML(p.name)).join(", ")}</p>`:""}${e.cv&&e.cv.p?cvPubHTML(e,true):""}</div></div>`}
 function openConv(id,fromEl){
