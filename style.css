@@ -2529,3 +2529,4 @@ body{min-height:100vh;min-height:100dvh}
   main.ros3 .plw.open .pl-det{transition:opacity .28s ease}
   main.ros3.pl-wait .plw.open .pl-det{opacity:0;transition:none}
 }
+.kg-in{animation:kgIn .35s ease both}@keyframes kgIn{from{opacity:.3}to{opacity:1}}
