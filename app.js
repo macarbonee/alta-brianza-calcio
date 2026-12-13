@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1797173240";
+const APP_V="1797173623";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -2653,7 +2653,9 @@ function vRosa(){
   const byMatch=id=>S.events.filter(e=>e.type==="partita"&&(e.scorers||{})[id]>0).sort((a,b)=>a.date.localeCompare(b.date));
   const BIN='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   const PEN='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
-  const item=p=>{const ms=byMatch(p.id);const open=plOpen===p.id;
+  /* famiglie, schermo largo: il proprio ragazzo è aperto di default e resta aperto quando non c'è nessun altro selezionato */
+  const myKid=FAM&&WIDE()&&CUR_F&&S.players.some(x=>x.id===CUR_F.pid)?CUR_F.pid:null;
+  const item=p=>{const ms=byMatch(p.id);const open=plOpen===p.id||(!plOpen&&myKid===p.id);
     return `<div class="plw ${open?"open":""}" data-plw="${p.id}">
       ${canEdit?`<div class="pl-acts"><button class="pl-act" data-edit-pl="${p.id}" aria-label="Modifica ${esc(p.name)}" tabindex="-1">${PEN}<span>Modifica</span></button><button class="pl-act del" data-del-pl="${p.id}" aria-label="Elimina ${esc(p.name)}" tabindex="-1">${BIN}<span>Elimina</span></button></div>`:""}
       <div class="card pl r-${ROLEKEY[p.role]||"cen"}" data-pl="${p.id}" role="button" tabindex="0" aria-expanded="${open}">
@@ -2697,6 +2699,12 @@ function bindRosa(){
   document.querySelectorAll("[data-pl]").forEach(card=>{
     const w=card.closest(".plw"), id=card.dataset.pl;let st=null;
     const toggle=()=>{if(w.classList.contains("swiped")){closeAll(null);return}
+      const kid=FAM&&WIDE()&&CUR_F?CUR_F.pid:null,kw=kid&&document.querySelector(`.plw[data-plw="${CSS.escape(kid)}"]`);
+      if(kw){const was=w.classList.contains("open");
+        if(id===kid){if(!was)plToggle(w,true);plOpen=null}          /* il proprio ragazzo non si chiude */
+        else if(was){plToggle(kw,true);plOpen=null}                    /* chiudendo un altro, torna il proprio ragazzo */
+        else{plToggle(w,true);plOpen=id}
+        return}
       const was=w.classList.contains("open");plToggle(w,!was);plOpen=was?null:id;[40,240,520].forEach(t=>setTimeout(rskPlace,t))};
     card.onkeydown=k=>{if(k.key==="Enter"||k.key===" "){k.preventDefault();toggle()}};
     card.onpointerdown=e=>{st={x:e.clientX,y:e.clientY,base:w.classList.contains("swiped")?-W:0,mode:null,id:e.pointerId,lx:e.clientX,lt:performance.now(),v:0}};
