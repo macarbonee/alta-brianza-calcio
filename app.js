@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1797702127";
+const APP_V="1797702727";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1120,8 +1120,8 @@ function openConv(id,fromEl){
   const close=()=>{if(!ov.id)return;ov.id="";fresh();autosave();if(edit)republish();
     /* niente lavoro pesante prima di animare: sotto si aggiorna solo la riga "Convocati", il resto a fine animazione */
     const under=$("#evOpen"),rowEl=under&&under.querySelector(".cv-drow");if(rowEl){rowEl.outerHTML=convRow(e);bindCvPub(under)}
-    if(!under)lockScroll(false);
-    const done=()=>{ov.remove();const y=window.scrollY;anim="";render();window.scrollTo(0,y)};
+    const overM=!!$("#mOpen");if(!under&&!overM)lockScroll(false);
+    const done=()=>{ov.remove();const y=window.scrollY;anim="";render();window.scrollTo(0,y);if(overM&&$("#mOpen"))drawMatch()};
     if(red){done();return}
     ov.style.pointerEvents="none";
     const top=q(".cv-top"),btn=under&&under.querySelector("#evConv");
@@ -1376,6 +1376,7 @@ function matchSheetHTML(e){
     ${scoreEditor}
     <div class="card pers"><div class="pers-h"><span>Tempi</span><small>${esc(Hn)} – ${esc(An)}</small></div>${P.map(per).join("")}</div>
     ${can?convEditHTML(e):convView(e)}
+    ${canEdit&&!FAM?`<button class="btn m-info" id="m_conv"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg><span>Convocazioni e PDF</span></button>`:""}
     ${veoCard(e)}
     ${can?`<button class="btn m-info" id="m_info"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Modifica data, orario e luogo</span></button>`:""}
     ${can?`<button class="btn danger m-del" id="m_del"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg><span>Elimina partita</span></button>`:""}
@@ -1428,6 +1429,7 @@ function drawMatch(){
       setTimeout(()=>{if(mOpen!==e.id)return;if(!S.events.some(x=>x.id===e.id)){closeMatch();return}ov.dataset.drawn="";drawMatch()},300)});
     mo.observe(document.body,{childList:true});mo.observe(bg,{attributes:true,attributeFilter:["id"]})};
   /* elimina: primo tocco chiede conferma, secondo elimina; dopo 4 secondi la richiesta si annulla */
+  const mc=q("#m_conv");if(mc)mc.onclick=()=>openConv(e.id,mc);
   const md=q("#m_del");if(md)md.onclick=()=>{
     if(!md.dataset.c){md.dataset.c=1;md.classList.add("arm");md.querySelector("span").textContent="Tocca di nuovo per eliminare";clearTimeout(md._t);
       md._t=setTimeout(()=>{if(!md.isConnected)return;delete md.dataset.c;md.classList.remove("arm");md.querySelector("span").textContent="Elimina partita"},4000);return}
@@ -3060,7 +3062,8 @@ function editEvent(id,newType){
   sheet(`<h3>${isNew?"Nuovo impegno":"Modifica impegno"}</h3>
    <div class="seg"><label><input type="radio" name="type" id="ty_a" value="allenamento" ${e.type!=="partita"?"checked":""}>Allenamento</label><label><input type="radio" name="type" id="ty_p" value="partita" ${e.type==="partita"?"checked":""}>Partita</label></div>
    <label class="field">Data<input type="date" id="f_date" value="${esc(e.date)}"></label>
-   <div class="grid2"><label class="field">Dalle<input type="time" id="f_time" value="${esc(e.time)}"></label><label class="field">Alle<input type="time" id="f_end" value="${esc(e.end||"")}"></label></div>
+   <div class="grid2" id="tmTrain"><label class="field">Dalle<input type="time" id="f_time" value="${esc(e.time)}"></label><label class="field">Alle<input type="time" id="f_end" value="${esc(e.end||"")}"></label></div>
+   <div class="grid2" id="tmMatch"><label class="field">Ritrovo<input type="time" id="f_rit" value="${esc(ritrovo(e))}"></label><label class="field">Inizio partita<input type="time" id="f_kick" value="${esc(e.time)}"></label></div>
    <label class="field">Luogo<input id="f_place" value="${esc(e.place)}" placeholder="Campo comunale"></label>
    ${e.ser&&!isNew?`<div class="field rep-box"><span class="rep-info"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>Si ripete ogni ${GGF[pd(e.date).getDay()].toLowerCase()} fino al ${esc(dayLabel(e.serUntil||e.date))}</span>
      <span class="rep-q">Modifiche ed eliminazione valgono per:</span>
@@ -3082,10 +3085,15 @@ function editEvent(id,newType){
    <div class="sheet-actions">${isNew?"<span></span>":'<button class="btn danger" id="del">Elimina</button>'}<div><button class="btn" id="cancel">Annulla</button><button class="btn primary" id="ok">Fatto</button></div></div>`,
   bg=>{
     const nowT=new Date().toTimeString().slice(0,5);
-    const sync=()=>{bg.querySelector("#matchFields").hidden=!bg.querySelector("#ty_p").checked;
-      const d=bg.querySelector("#f_date").value,t=bg.querySelector("#f_time").value||"00:00";
+    const isP=()=>bg.querySelector("#ty_p").checked,fK=bg.querySelector("#f_kick"),fR=bg.querySelector("#f_rit"),fT=bg.querySelector("#f_time");
+    /* il ritrovo segue l'inizio partita (un'ora prima) finché il mister non lo cambia a mano */
+    let ritAuto=!(e.rit&&ritrovo(e)!==ritDefault(e));
+    fR.addEventListener("input",()=>{ritAuto=false});
+    fK.addEventListener("input",()=>{if(ritAuto)fR.value=ritDefault({time:fK.value})});
+    const sync=()=>{const p=isP();bg.querySelector("#matchFields").hidden=!p;bg.querySelector("#tmTrain").hidden=p;bg.querySelector("#tmMatch").hidden=!p;
+      const d=bg.querySelector("#f_date").value,t=(p?fK.value:fT.value)||"00:00";
       bg.querySelector("#resFields").hidden=!(played(e)||d<todayISO||(d===todayISO&&t<=nowT))};sync();
-    bg.querySelector("#f_date").addEventListener("change",sync);bg.querySelector("#f_time").addEventListener("change",sync);
+    bg.querySelector("#f_date").addEventListener("change",sync);fT.addEventListener("change",sync);fK.addEventListener("change",sync);
     bg.querySelectorAll('input[name=type]').forEach(r=>r.addEventListener("change",sync));
     bg.querySelector("#cancel").onclick=closeSheet;
     /* ripetizione settimanale */
@@ -3101,7 +3109,10 @@ function editEvent(id,newType){
       const v=s=>bg.querySelector(s).value.trim();
       const type=bg.querySelector("#ty_p").checked?"partita":"allenamento";
       if(!v("#f_date")){bg.querySelector("#f_date").focus();return}
-      const n={id:e.id,type,date:v("#f_date"),time:v("#f_time")||"00:00",end:v("#f_end"),place:v("#f_place"),note:v("#f_note")};
+      let n={id:e.id,type,date:v("#f_date"),time:(type==="partita"?v("#f_kick"):v("#f_time"))||"00:00",end:type==="partita"?"":v("#f_end"),place:v("#f_place"),note:v("#f_note")};
+      /* modificando un impegno si tengono convocazioni, tempi, presenze e il resto */
+      if(!isNew)n=Object.assign({},e,n);
+      if(type==="partita"){const r=v("#f_rit");if(r&&r!==ritDefault(n))n.rit=r;else delete n.rit}
       if(type==="partita"){
         n.opponent=v("#f_opp")||"Avversario";n.home=v("#f_home")==="1";
         n.gf=v("#f_gf")===""?null:+v("#f_gf");n.ga=v("#f_ga")===""?null:+v("#f_ga");
@@ -3117,12 +3128,12 @@ function editEvent(id,newType){
       /* serie esistente: le modifiche passano anche ai successivi (stesso spostamento di giorni) */
       if(e.ser&&!isNew&&scopeNext()){const shift=Math.round((pd(n.date)-pd(e.date))/864e5);
         S.events.forEach((x,i)=>{if(x.ser!==e.ser||x.id===e.id||x.date<e.date)return;const d=pd(x.date);d.setDate(d.getDate()+shift);
-          S.events[i]=Object.assign({},x,{type:n.type,time:n.time,end:n.end,place:n.place,note:n.note,date:iso(d)},n.type==="partita"?{opponent:n.opponent,home:n.home}:{})})}
+          S.events[i]=Object.assign({},x,{type:n.type,time:n.time,end:n.end,place:n.place,note:n.note,date:iso(d)},n.type==="partita"?{opponent:n.opponent,home:n.home}:{});if(n.type==="partita"){if(n.rit)S.events[i].rit=n.rit;else delete S.events[i].rit}})}
       selDay=n.date;const d=pd(n.date);calY=d.getFullYear();calM=d.getMonth();
       /* avviso alle famiglie se cambia qualcosa di importante */
       const nf=bg.querySelector("#f_notify");
-      if(nf&&nf.checked&&(n.date!==e.date||n.time!==e.time||(n.place||"")!==(e.place||""))&&n.date>=todayISO){
-        const what=n.date!==e.date?"cambio data":n.time!==e.time?"cambio orario":"cambio campo";
+      if(nf&&nf.checked&&(n.date!==e.date||n.time!==e.time||(n.rit||"")!==(e.rit||"")||(n.place||"")!==(e.place||""))&&n.date>=todayISO){
+        const what=n.date!==e.date?"cambio data":n.time!==e.time?"cambio orario":(n.rit||"")!==(e.rit||"")?"cambio orario di ritrovo":"cambio campo";
         const t=n.type==="partita"?`Partita: ${what}`:`Allenamento: ${what}`;
         const b=`${n.type==="partita"?matchTitle(n)+" · ":""}${dayLabel(n.date)} ore ${n.time}${n.place?" · "+n.place:""}${e.ser&&scopeNext()?" (anche i successivi)":""}`;
         setTimeout(()=>notifyTeam(t,b,"ev-"+n.id,false,"./?cv="+encodeURIComponent(n.id)).then(r=>toast(r&&!r.err?"Avviso inviato":"Avviso non inviato")),900)}
