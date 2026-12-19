@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1797702727";
+const APP_V="1797702809";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -3063,7 +3063,7 @@ function editEvent(id,newType){
    <div class="seg"><label><input type="radio" name="type" id="ty_a" value="allenamento" ${e.type!=="partita"?"checked":""}>Allenamento</label><label><input type="radio" name="type" id="ty_p" value="partita" ${e.type==="partita"?"checked":""}>Partita</label></div>
    <label class="field">Data<input type="date" id="f_date" value="${esc(e.date)}"></label>
    <div class="grid2" id="tmTrain"><label class="field">Dalle<input type="time" id="f_time" value="${esc(e.time)}"></label><label class="field">Alle<input type="time" id="f_end" value="${esc(e.end||"")}"></label></div>
-   <div class="grid2" id="tmMatch"><label class="field">Ritrovo<input type="time" id="f_rit" value="${esc(ritrovo(e))}"></label><label class="field">Inizio partita<input type="time" id="f_kick" value="${esc(e.time)}"></label></div>
+   <div class="grid2" id="tmMatch"><label class="field">Ritrovo<input type="time" id="f_rit" value="${esc(ritrovo(e))}"></label><label class="field">Calcio d'inizio<input type="time" id="f_kick" value="${esc(e.time)}"></label></div>
    <label class="field">Luogo<input id="f_place" value="${esc(e.place)}" placeholder="Campo comunale"></label>
    ${e.ser&&!isNew?`<div class="field rep-box"><span class="rep-info"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>Si ripete ogni ${GGF[pd(e.date).getDay()].toLowerCase()} fino al ${esc(dayLabel(e.serUntil||e.date))}</span>
      <span class="rep-q">Modifiche ed eliminazione valgono per:</span>
