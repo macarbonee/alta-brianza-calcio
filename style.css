@@ -2531,3 +2531,4 @@ body{min-height:100vh;min-height:100dvh}
 }
 .kg-in{animation:kgIn .35s ease both}@keyframes kgIn{from{opacity:.3}to{opacity:1}}
 #tmTrain[hidden],#tmMatch[hidden]{display:none}
+.m-map{text-decoration:none;justify-content:flex-start}.m-map span{flex:1;min-width:0;text-align:left;line-height:1.3}.m-map .m-map-go{opacity:.6;flex:none}
