@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1798069503";
+const APP_V="1798070238";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1964,6 +1964,7 @@ function openDrill(ref){
         <div class="sk-r dr-diff"><span>Difficoltà</span><div class="dr-stars" id="dr_stars" role="radiogroup" aria-label="Difficoltà da 1 a 5"></div></div></div>
       ${[["desc","Descrizione","Come si svolge l'esercizio: spazi, regole, numero di giocatori"],["obj","Obiettivi primari","Cosa si allena soprattutto"],["obj2","Obiettivi secondari","Cosa si allena in più"],["vars","Varianti","Come renderlo più facile o più difficile"]].map(([k,t,ph])=>`<div class="card sk-sec"><h3 class="sk-h">${t}</h3><textarea data-drn="${k}" rows="3" placeholder="${ph}">${esc(d[k]||"")}</textarea></div>`).join("")}`}
       ${ref.kind==="plan"?`<div class="evo-act dr-bottom"><button class="btn" id="dr_arch">${d.src&&(S.drills||[]).some(x=>x.id===d.src)?"Aggiorna nell'archivio":"Salva nell'archivio"}</button></div>`:""}
+      ${ref.kind==="arch"||isT||isX?`<div class="evo-act dr-bottom"><button class="btn bib dr-save" id="dr_save">Salva</button></div>`:""}
       <button type="button" class="sk-delev dr-delete" id="dr_del">${ref.kind==="arch"||isT||isX?"Elimina dall'archivio":"Togli dall'allenamento"}</button>
     </div>`;
     toolsUI();bind()};
@@ -2117,6 +2118,7 @@ function openDrill(ref){
     const ab=ov.querySelector("#dr_arch");if(ab)ab.onclick=()=>{S.drills=S.drills||[];const copy=JSON.parse(JSON.stringify(d));delete copy.src;
       const ex=d.src&&S.drills.find(x=>x.id===d.src);if(ex){Object.assign(ex,copy,{id:ex.id});toast("Esercizio aggiornato nell'archivio")}else{copy.id=drId();copy.created=Date.now();if(ABD_ME&&ABD_ME.first)copy.by=ABD_ME.first;S.drills.push(copy);d.src=copy.id;toast("Esercizio salvato nell'archivio")}
       ab.textContent="Aggiorna nell'archivio";commit(true)};
+    const sv=ov.querySelector("#dr_save");if(sv)sv.onclick=()=>{commit(true);toast(isT?"Tattica salvata":isX?"Test salvato":"Esercizio salvato");close()};
     const db=ov.querySelector("#dr_del");db.onclick=()=>{if(!db.dataset.c){db.dataset.c=1;db.textContent="Tocca di nuovo per confermare";return}ref.remove();commit(true);ov.id="";document.removeEventListener("pointerdown",onDocDown,true);ov.remove();if(!document.querySelector(".evo"))lockScroll(false);ref.back&&ref.back()}};
   draw();ovIn(ov);
   const key=ev=>{if(ev.key==="Escape"&&ov.isConnected&&!document.getElementById("sheetbg")){close();document.removeEventListener("keydown",key)}};document.addEventListener("keydown",key)}
