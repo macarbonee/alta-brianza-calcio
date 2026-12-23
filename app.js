@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1798068001";
+const APP_V="1798068899";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1633,6 +1633,17 @@ function ovOut(ov,done){if(reducedM()||!document.body.animate){done();return}ov.
 const DR_GG=["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
 const DR_FIELDS=[["full","Campo intero"],["half","Metà campo"],["free","Spazio libero"]];
 const DR_DEF_TEAMS=[{id:"a",name:"Squadra A",c:"#2a4fd0"},{id:"b",name:"Squadra B",c:"#e0453a"},{id:"gk",name:"Portieri",c:"#f5c518"},{id:"j",name:"Jolly",c:"#1f9d6b"}];
+/* tattiche: la prima squadra è la nostra (giocatori veri della rosa), la seconda gli avversari */
+const DR_TAC_TEAMS=[{id:"a",name:"Alta Brianza",c:"#2a4fd0",home:1},{id:"b",name:"Avversari",c:"#e0453a"}];
+const DR_TAC_OBJ=[["goal","Porta"],["a:pass","Passaggio"],["a:run","Corsa"],["a:drib","Conduzione"],["a:long","Lancio lungo"],["a:shot","Tiro"]];
+const DR_TEAM_COL=["#2a4fd0","#e0453a","#f5c518","#1f9d6b","#111827","#f3f4f6","#8e44d6","#ff8c1a","#14a3b8","#e84393","#5d6d7e","#795548"];
+/* cognome dal nome "Luca FERRARI" (parte in maiuscolo), altrimenti l'ultima parola */
+function tacSur(n){const w=String(n||"").trim().split(/\s+/),up=w.filter(x=>x.length>1&&x===x.toUpperCase());return (up.length?up.join(" "):w[w.length-1]||"")}
+/* da una formazione (slots della Tattica, x da sinistra e y dalla nostra porta) alle pedine sul campo orizzontale, la nostra porta a sinistra */
+function tacXY(x,y){return {x:+(13+y*.4).toFixed(2),y:+(32+(x-50)*.46).toFixed(2)}}
+function tacTok(sl,k){const pl=sl.pid&&S.players.find(p=>p.id===sl.pid),q=tacXY(sl.x,sl.y),it={t:"p",team:"a",x:q.x,y:q.y,sl:k};
+  if(pl){it.pid=pl.id;it.n=pl.num;it.label=tacSur(pl.name);if(pl.role)it.role=pl.role}else if(k===0)it.role="Portiere";return it}
+function tacNew(T){ensureTactic();const src=T&&T.slots?T:S.tactic;return {id:drId(),title:"",note:"",draw:{tac:1,field:"full",module:src.module,items:src.slots.map(tacTok)}}}
 const DR_MORE_COL=["#8e44d6","#ff8c1a","#14a3b8","#e84393","#5d6d7e","#8bc34a","#795548"];
 const DR_ACOL={pass:"#46c8ff",run:"#ff8a3d",drib:"#ffe14d",long:"#c58bff",shot:"#ff4d5e"};
 /* colori delle frecce: nere di default, il colore si sceglie */
@@ -1655,8 +1666,14 @@ function drChoose(cb){sheet(`<h3>Nuovo esercizio</h3><div class="dr-choose"><but
   bg.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>{closeSheet();setTimeout(()=>cb(b.dataset.ch==="0"),220)})})}
 function drNew(nodraw){const d={id:drId(),title:"",dur:"",desc:"",obj:"",vars:"",draw:{field:"full",items:[]}};if(nodraw)d.nodraw=1;return d}
 function drMins(list){return list.reduce((a,d)=>a+(+d.dur||0),0)}
-function drTeams(dw){return (dw&&dw.teams)||DR_DEF_TEAMS}
-function drTeam(dw,id){return drTeams(dw).find(t=>t.id===id)||DR_DEF_TEAMS.find(t=>t.id===id)||{id,name:"Squadra",c:"#2a4fd0"}}
+function drTeams(dw){return (dw&&dw.teams)||(dw&&dw.tac?DR_TAC_TEAMS:DR_DEF_TEAMS)}
+function drTeam(dw,id){return drTeams(dw).find(t=>t.id===id)||(dw&&dw.tac?DR_TAC_TEAMS:DR_DEF_TEAMS).find(t=>t.id===id)||{id,name:"Squadra",c:"#2a4fd0"}}
+/* pedina della tattica: cerchio del colore della squadra con il numero al centro, il nome sotto */
+function drToken(it,dw,S2){const T=drTeam(dw,it.team),sc=it.s||1,r=2.3*sc,cx=it.x,cy=it.y-r,fg=drLight(T.c)?"#131a33":"#fff",n=it.n!=null&&it.n!==""?String(it.n):"",f=v=>(+v).toFixed(2);
+  return `<ellipse cx="${f(cx)}" cy="${f(it.y+.15)}" rx="${f(r*.9)}" ry="${f(r*.32)}" fill="#000" opacity=".28"/>${S2?`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r+.7)}" fill="none" stroke="#ffe066" stroke-width=".4" stroke-dasharray=".9 .6"/>`:""}<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${T.c}" stroke="${drLight(T.c)?"#131a33":"#fff"}" stroke-width="${f(.32*sc)}"/>`
+    +(n?`<text x="${f(cx)}" y="${f(cy+.05)}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="${f((n.length>1?2.1:2.4)*sc)}" fill="${fg}">${esc(n)}</text>`:"")
+    +(it.role&&RCOL[it.role]?`<circle cx="${f(cx+r*.74)}" cy="${f(cy-r*.74)}" r="${f(.62*sc)}" fill="${RCOL[it.role]}" stroke="#fff" stroke-width=".18"/>`:"")
+    +(it.label?`<text x="${f(cx)}" y="${f(it.y+1.55*sc)}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="${f(1.45*sc)}" fill="#fff" stroke="#0b1430" stroke-width=".42" paint-order="stroke" stroke-linejoin="round">${esc(it.label)}</text>`:"")}
 function drShade(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*k)));return "#"+[f(n>>16),f((n>>8)&255),f(n&255)].map(v=>v.toString(16).padStart(2,"0")).join("")}
 function drLight(hex){const n=parseInt(hex.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>165}
 function drName(it,dw){if(it.t==="txt")return "Testo";if(it.label)return it.label;if(it.t==="p")return it.team==="gk"?"Portiere":it.team==="j"?"Jolly":"Giocatore "+drTeam(dw,it.team).name.replace(/^Squadra /,"squadra ");return it.t==="a"?DR_NAMES[it.kind]:DR_NAMES[it.t]||""}
@@ -1839,14 +1856,15 @@ function drItemSVG(it,i,sel,uid,dw){const S2=sel===i;
   if(it.t==="txt"){const sc=it.s||1,fs=1.7*sc,L=String(it.text||"Testo").split("\n").slice(0,5),w=Math.max(...L.map(l=>l.length))*fs*.56+fs*1.4,h=L.length*fs*1.25+fs*.8,x0=it.x-w/2,y0=it.y-h/2;
     return `<g data-i="${i}"><rect x="${x0+.25}" y="${y0+.35}" width="${w}" height="${h}" rx="${fs*.45}" fill="#000" opacity=".22"/><rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="${fs*.45}" fill="#fff" fill-opacity=".94" stroke="${S2?"#ffe066":"rgba(15,29,92,.25)"}" stroke-width="${S2?.4:.15}" ${S2?'stroke-dasharray=".9 .6"':""}/>
       ${L.map((l,k)=>`<text x="${it.x}" y="${(y0+fs*.4+fs*1.25*(k+.5)).toFixed(2)}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="${fs}" fill="#131a33">${esc(l)}</text>`).join("")}</g>`}
+  if(it.t==="p"&&dw&&dw.tac){const sc=it.s||1,r=2.3*sc;return `<g data-i="${i}">${drToken(it,dw,S2)}<circle cx="${it.x}" cy="${it.y-r}" r="${r+1}" fill="transparent"/></g>`}
   const h=drHeight(it),sc=it.s||1,ring=S2?`<ellipse cx="${it.x}" cy="${it.y}" rx="${3.2*sc}" ry="${1.3*sc}" fill="none" stroke="#ffe066" stroke-width=".35" stroke-dasharray=".9 .6"/>`:"";
   return `<g data-i="${i}">${ring}${it.t==="p"?drFacing(it)+drPerson(it,dw):drShape(it)}${drLabelSVG(it)}<rect x="${it.x-(it.t==="p"&&it.pose==="dive"?4.2:2)*sc}" y="${it.y-h-.8}" width="${(it.t==="p"&&it.pose==="dive"?8.4:4)*sc}" height="${h+1.8}" fill="transparent"/></g>`}
 /* nome (toccalo per rinominare) e maniglia gialla per ruotare */
 function drSelUI(it,i,dw){if(!it)return "";const nm=esc(drName(it,dw)),w=Math.max(8,drName(it,dw).length*1.05+5.6);
   const lab=(cx,cy)=>`<g data-lab="${i}"><rect x="${cx-w/2}" y="${cy-2.1}" width="${w}" height="2.9" rx="1.45" fill="#101736" opacity=".9"/><text x="${cx-1.2}" y="${cy-.62}" text-anchor="middle" dominant-baseline="central" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="1.7" fill="#fff">${nm}</text><path d="M${cx+w/2-2.6} ${cy-.1}l.9 -.15 1.1-1.1-.75-.75-1.1 1.1z" fill="#ffe066"/></g>`;
   if(it.x1!=null){const mx=(it.x1+it.x2)/2,my=Math.max(2.8,Math.min(it.y1,it.y2)-2);return lab(mx,my)}
-  const h=drHeight(it)*(it.t==="p"?.8:1),ly=Math.max(2.8,it.y-h-2.2);let s=lab(it.x,ly);
-  if(DR_ROT.has(it.t)){const sc=it.s||1,a=(it.rot??90)*Math.PI/180,hx=it.x+Math.cos(a)*4.6*sc,hy=it.y+Math.sin(a)*1.9*sc;
+  const tk=it.t==="p"&&dw&&dw.tac,h=tk?4.6*(it.s||1)+.6:drHeight(it)*(it.t==="p"?.8:1),ly=Math.max(2.8,it.y-h-2.2);let s=lab(it.x,ly);
+  if(DR_ROT.has(it.t)&&!tk){const sc=it.s||1,a=(it.rot??90)*Math.PI/180,hx=it.x+Math.cos(a)*4.6*sc,hy=it.y+Math.sin(a)*1.9*sc;
     s+=`<ellipse cx="${it.x}" cy="${it.y}" rx="${4.6*sc}" ry="${1.9*sc}" fill="none" stroke="rgba(255,224,102,.55)" stroke-width=".2" pointer-events="none"/><g data-rot="${i}"><circle cx="${hx}" cy="${hy}" r="1.35" fill="#ffe066" stroke="#2a2100" stroke-width=".22"/><path d="M${hx-.55} ${hy+.1}a.6 .6 0 1 1 .3 .5" fill="none" stroke="#2a2100" stroke-width=".22"/><circle cx="${hx}" cy="${hy}" r="2.6" fill="transparent"/></g>`}
   return s}
 function drDefs(uid){return `<defs>${Object.entries(DR_ACOL).map(([k,c])=>`<marker id="ah${k}${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join("")}</defs>`}
@@ -1894,13 +1912,17 @@ function openDrill(ref){
   const items=()=>{const g2=ov.querySelector(".dr-items");if(g2)g2.innerHTML=drItemsInner(D().draw,{sel,preview,guide,uid:"ed"});const sb=ov.querySelector(".dr-selbar");if(sb)sb.innerHTML=selBar();const bd=ov.querySelector(".dr-board");if(bd)bd.classList.toggle("drawing",!!(isDraw()||(tool&&tool!=="move")))};
   const field=()=>{const f=ov.querySelector(".dr-field");if(f)f.innerHTML=drFieldSVG(D().draw.field,"edf")};
   const schedule=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;items()})};
-  const teamsUI=()=>{const dw=D().draw;return `<div class="dr-teams"><span class="dr-tl">Squadre</span>${drTeams(dw).map(t=>`<span class="dr-tchip" style="--tc:${t.c}"><i></i>${esc(t.name)}${drTeams(dw).length>1?`<button type="button" data-tdel="${t.id}" aria-label="Elimina ${esc(t.name)}">×</button>`:""}</span>`).join("")}<button type="button" class="dr-tadd" id="dr_tadd">+ Squadra</button></div>`};
-  const toolList=()=>[["move","Sposta"],...drTeams(D().draw).map(t=>["p:"+t.id,t.name,t.c]),...DR_OBJ];
+  const teamsUI=()=>{const dw=D().draw;return `<div class="dr-teams"><span class="dr-tl">Squadre</span>${drTeams(dw).map(t=>`<span class="dr-tchip" style="--tc:${t.c}"><span class="dr-tren" data-tren="${t.id}" role="button" tabindex="0" title="Rinomina e colore"><i></i>${esc(t.name)}</span>${drTeams(dw).length>1&&!t.home?`<button type="button" data-tdel="${t.id}" aria-label="Elimina ${esc(t.name)}">×</button>`:""}</span>`).join("")}<button type="button" class="dr-tadd" id="dr_tadd">+ Squadra</button></div>`};
+  const toolList=()=>[["move","Sposta"],...drTeams(D().draw).map(t=>["p:"+t.id,t.name,t.c]),...(isT?DR_TAC_OBJ:DR_OBJ)];
   const toolsUI=()=>{const w=ov.querySelector(".dr-tools");if(!w)return;w.innerHTML=toolList().map(([k,l,c])=>`<button type="button" class="dr-tool ${tool===k?"on":""}" data-drt="${k}" title="${esc(l)}">${drToolIcon(k,k==="cin"?drCin:k==="cone"?drCone:k.startsWith("a:")?drArc:c)}<span>${esc(l)}</span></button>`).join("");
     w.querySelectorAll("[data-drt]").forEach(b=>b.onclick=()=>{const k=b.dataset.drt;tool=tool===k&&k!=="move"?"move":k;if(tool!=="move")sel=null;toolsUI();items()})};
   const selBar=()=>{const it=sel!=null&&D().draw.items[sel];
-    const ps=it&&it.t==="p"?(it.pose==="dive"&&it.team!=="gk"?"stand":it.pose||"stand"):"",pb=(k,l,on)=>`<button type="button" class="${on?"on":""}" data-dra="${k}">${l}</button>`;
-    return `${ps?`<span class="dr-seg">${pb("stand","Fermo",ps==="stand")}${pb("run","In corsa",ps==="run")}${pb("drib","Conduzione",ps==="drib")}${it.team==="gk"?pb("diveL","Tuffo ←",ps==="dive"&&(it.dv||1)<0)+pb("diveR","Tuffo →",ps==="dive"&&(it.dv||1)>0):""}</span>`:""}
+    const ps=it&&it.t==="p"&&!isT?(it.pose==="dive"&&it.team!=="gk"?"stand":it.pose||"stand"):"",pb=(k,l,on)=>`<button type="button" class="${on?"on":""}" data-dra="${k}">${l}</button>`;
+    const home=isT&&it&&it.t==="p"&&(drTeam(D().draw,it.team).home),pls=S.players.slice().sort((a,b)=>(+a.num||99)-(+b.num||99));
+    return `${home?`<label class="dr-seg dr-pick"><span>Giocatore</span><select data-drp aria-label="Giocatore"><option value="">—</option>${pls.map(p=>`<option value="${p.id}" ${it.pid===p.id?"selected":""}>${esc(p.num)} · ${esc(p.name)}</option>`).join("")}</select></label>`:""}
+      ${isT&&it&&it.t==="p"?`<label class="dr-seg dr-pick"><span>Ruolo</span><select data-drr aria-label="Ruolo"><option value="">—</option>${ROLES.map(r=>`<option ${it.role===r?"selected":""}>${r}</option>`).join("")}</select></label>`:""}
+      ${isT&&it&&it.t==="p"&&!home?`<label class="dr-seg dr-pick"><span>Numero</span><input data-drnum type="number" min="0" max="99" inputmode="numeric" enterkeyhint="done" value="${esc(it.n??"")}" aria-label="Numero"></label>`:""}
+      ${ps?`<span class="dr-seg">${pb("stand","Fermo",ps==="stand")}${pb("run","In corsa",ps==="run")}${pb("drib","Conduzione",ps==="drib")}${it.team==="gk"?pb("diveL","Tuffo ←",ps==="dive"&&(it.dv||1)<0)+pb("diveR","Tuffo →",ps==="dive"&&(it.dv||1)>0):""}</span>`:""}
       ${(it&&it.t==="cone")||(!it&&tool==="cone")?`<span class="dr-fills dr-cins" aria-label="Colore dei coni">${!it?'<em>Colore</em>':""}${DR_CONE.map(c=>`<button type="button" class="${(it?(it.c||DR_CONE[0]):drCone)===c?"on":""}" data-dra="${it?"cone":"coneT"}:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
       ${(it&&it.t==="cin")||(!it&&tool==="cin")?`<span class="dr-fills dr-cins" aria-label="Colore dei cinesini">${!it?'<em>Colore</em>':""}${DR_CIN.map(c=>`<button type="button" class="${(it?(it.c||DR_CIN[0]):drCin)===c?"on":""}" data-dra="${it?"cin":"cinT"}:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
       ${it&&it.t==="r"?`<span class="dr-fills" aria-label="Colore del riquadro"><button type="button" class="${it.fill?"":"on"}" data-dra="fill:" title="Vuoto" aria-label="Vuoto"><i class="none"></i></button>${DR_FILLS.map(c=>`<button type="button" class="${it.fill===c?"on":""}" data-dra="fill:${c}" aria-label="Colore"><i style="background:${c}"></i></button>`).join("")}</span>`:""}
@@ -1908,7 +1930,7 @@ function openDrill(ref){
       ${it&&it.t==="a"&&it.kind==="long"?`<span class="dr-seg"><button type="button" data-dra="flip" aria-label="Curva dall'altra parte"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17Q12 3 20 17"/><path d="M4 7Q12 21 20 7" opacity=".45"/></svg><span>Inverti curva</span></button></span>`:""}
       ${it&&it.t==="a"?(()=>{const v=Math.round(drAW(it)*100),c=it.c&&it.c!==DR_ARC[0]?it.c:"var(--ink)";return `<label class="dr-seg dr-thk" style="--ac:${c};--p:${((v-25)/2.25).toFixed(1)}%"><span>Spessore</span><input type="range" data-drw min="25" max="250" step="5" value="${v}" aria-label="Spessore della freccia"><b>${v}%</b></label>`})():""}
       ${it&&it.x!=null?`<span class="dr-seg dr-size"><button type="button" data-dra="smaller" aria-label="Rimpicciolisci">−</button><b>${Math.round((it.s||1)*100)}%</b><button type="button" data-dra="bigger" aria-label="Ingrandisci">+</button></span>`:""}
-      ${it&&DR_ROT.has(it.t)?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it?`<button type="button" class="btn dr-act" data-dra="ren">${it.t==="txt"?"Modifica testo":"Rinomina"}</button>`+'<button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
+      ${it&&DR_ROT.has(it.t)&&!(isT&&it.t==="p")?'<button type="button" class="btn dr-act" data-dra="rot">Ruota</button>':""}${it?`<button type="button" class="btn dr-act" data-dra="ren">${it.t==="txt"?"Modifica testo":"Rinomina"}</button>`+'<button type="button" class="btn dr-act dr-del" data-dra="del">Elimina</button>':""}
       <span class="hist dr-hist"><button type="button" data-dra="undo" aria-label="Annulla" title="Annulla" ${undo.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" data-dra="redo" aria-label="Ripeti" title="Ripeti" ${redo.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>${D().draw.items.length?'<button type="button" class="btn dr-act" data-dra="clear">Svuota</button>':""}`};
   /* casella di testo: si scrive in un foglio con Salva/Annulla; vuota alla prima scrittura = si toglie */
   const editText=(i,isNew)=>{const it=D().draw.items[i];if(!it)return;sheet(`<h3>Casella di testo</h3><div class="field"><label>Testo sul campo</label><textarea id="dr_txt" rows="3" maxlength="140" placeholder="Es. Zona di pressing">${esc(it.text||"")}</textarea></div>
@@ -1921,12 +1943,13 @@ function openDrill(ref){
       const save=v=>{snap();const t=String(v||"").trim();if(t)it.label=t;else delete it.label;closeSheet();items();commit()};
       bg.querySelector("#dr_labok").onclick=()=>save(inp.value);bg.querySelector("#dr_lab0").onclick=()=>save("");bg.querySelector("#dr_labx").onclick=closeSheet;
       inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();save(inp.value)}}})};
-  const draw=()=>{const d=D();if(!d){close();return}if(!d.draw)d.draw={field:"full",items:[]};
+  const draw=()=>{const d=D();if(!d){close();return}if(!d.draw)d.draw={field:"full",items:[]};if(isT&&!d.draw.tac)d.draw.tac=1;
     ov.innerHTML=`<button class="evo-back" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="evo-in drx-in" role="dialog" aria-modal="true" aria-label="${isT?"Tattica":"Esercizio"}">
       <div class="dr-top"><small>${isT?"Archivio tattiche":ref.kind==="arch"?"Archivio esercizi":"Esercizio dell'allenamento"}</small>${(ref.kind==="arch"||isT)&&FL().length?`<label class="dr-fold">${DR_FOLD_IC}<select id="dr_fold" aria-label="Cartella"><option value="">Senza cartella</option>${FL().map(f=>`<option value="${f.id}" ${d.folder===f.id?"selected":""}>${esc(f.name)}</option>`).join("")}</select></label>`:""}
         <input class="dr-title" id="dr_title" value="${esc(d.title||"")}" placeholder="${isT?"Nome della tattica":"Nome dell'esercizio"}" enterkeyhint="done"></div>
       ${d.nodraw&&!isT?`<div class="card sk-sec dr-nodraw"><p>Esercizio senza disegno.</p><button type="button" class="btn" id="dr_adddraw">+ Aggiungi un disegno</button></div>`:`<div class="card dr-card">
+        ${isT?`<div class="dr-fields dr-mods"><span class="dr-tl">Modulo</span>${Object.keys(MODULI).map(m=>`<button type="button" class="dr-fld ${d.draw.module===m?"on":""}" data-drm="${m}">${m}</button>`).join("")}</div>`:""}
         <div class="dr-fields">${DR_FIELDS.map(([k,l])=>`<button type="button" class="dr-fld ${d.draw.field===k?"on":""}" data-drf="${k}">${l}</button>`).join("")}</div>
         <div class="dr-board"><svg class="dr-field" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${drFieldSVG(d.draw.field,"edf")}</svg><svg class="dr-items" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid meet">${drItemsInner(d.draw,{sel,uid:"ed"})}</svg></div>
         <div class="dr-selbar">${selBar()}</div>
@@ -1945,8 +1968,17 @@ function openDrill(ref){
     toolsUI();bind()};
   const pt=ev=>{const svg=ov.querySelector(".dr-items");const m=svg.getScreenCTM();if(!m)return {x:0,y:0};const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(m.inverse());
     return {x:Math.round(Math.min(99,Math.max(1,q.x))*10)/10,y:Math.round(Math.min(63,Math.max(1,q.y))*10)/10}};
+  const tacPlace=(team,P)=>{const it={t:"p",team,x:P.x,y:P.y};if(drTeam(D().draw,team).home){const used=new Set(D().draw.items.filter(x=>x.t==="p"&&x.pid).map(x=>x.pid)),pl=S.players.slice().sort((a,b)=>(+a.num||99)-(+b.num||99)).find(p=>!used.has(p.id));
+      if(pl){it.pid=pl.id;it.n=pl.num;it.label=tacSur(pl.name);if(pl.role)it.role=pl.role}}else it.n=nextNum(team);return it};
   const nextNum=team=>{const used=D().draw.items.filter(x=>x.t==="p"&&x.team===team).map(x=>+x.n||0);let n=1;while(used.includes(n))n++;return n};
+  const teamSheet=id=>{const dw=D().draw,t=drTeam(dw,id);let col=t.c;
+    sheet(`<h3>Squadra</h3><div class="field"><label>Nome</label><input id="dr_tn" value="${esc(t.name)}" maxlength="24" enterkeyhint="done"></div><div class="field"><label>Colore</label><div class="df-cols">${DR_TEAM_COL.map((c,k)=>`<button type="button" class="${c===t.c?"on":""}" data-tcc="${c}" style="--c:${c}" aria-label="Colore ${k+1}"></button>`).join("")}</div></div>
+      <div class="sheet-actions"><span></span><div><button class="btn" id="dr_tnx">Annulla</button><button class="btn primary" id="dr_tnok">Salva</button></div></div>`,bg=>{bg.style.zIndex=70;const inp=bg.querySelector("#dr_tn");
+      bg.querySelectorAll("[data-tcc]").forEach(b=>b.onclick=()=>{col=b.dataset.tcc;bg.querySelectorAll("[data-tcc]").forEach(x=>x.classList.toggle("on",x===b))});
+      const save=()=>{const v=inp.value.trim()||t.name;snap();dw.teams=drTeams(dw).map(x=>x.id===id?{...x,name:v,c:col}:{...x});closeSheet();ov.querySelector(".dr-teams").outerHTML=teamsUI();bindTeams();toolsUI();items();commit()};
+      bg.querySelector("#dr_tnok").onclick=save;bg.querySelector("#dr_tnx").onclick=closeSheet;inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();save()}}})};
   const bindTeams=()=>{const wrap=ov.querySelector(".dr-teams");if(!wrap)return;
+    wrap.querySelectorAll("[data-tren]").forEach(b=>{b.onclick=()=>teamSheet(b.dataset.tren);b.onkeydown=ev=>{if(ev.key==="Enter")teamSheet(b.dataset.tren)}});
     wrap.querySelectorAll("[data-tdel]").forEach(b=>b.onclick=()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent="Elimina?";b.classList.add("c");return}
       const dw=D().draw,id=b.dataset.tdel;snap();dw.teams=drTeams(dw).filter(t=>t.id!==id).map(t=>({...t}));dw.items=dw.items.filter(it=>!(it.t==="p"&&it.team===id));
       Object.values(dw.saved||{}).forEach(arr=>{for(let k=arr.length-1;k>=0;k--)if(arr[k].t==="p"&&arr[k].team===id)arr.splice(k,1)});
@@ -1968,6 +2000,11 @@ function openDrill(ref){
       if(dw.items.length)dw.saved[dw.field]=dw.items;else delete dw.saved[dw.field];dw.field=nf;dw.items=dw.saved[nf]||[];delete dw.saved[nf];if(!Object.keys(dw.saved).length)delete dw.saved;
       undo=[];redo=[];redoBak=null;sel=null;ov.querySelectorAll("[data-drf]").forEach(x=>x.classList.toggle("on",x===b));field();items();commit()});
     bindTeams();
+    /* tattica: un modulo sposta le pedine della nostra squadra nelle posizioni del modulo, con gli stessi giocatori */
+    ov.querySelectorAll("[data-drm]").forEach(b=>b.onclick=()=>{const m=b.dataset.drm,P=MODULI[m],dw=D().draw;if(!P)return;snap();dw.module=m;
+      const home=dw.items.filter(x=>x.t==="p"&&drTeam(dw,x.team).home);const bySl=new Map(home.filter(x=>x.sl!=null).map(x=>[x.sl,x]));
+      P.forEach((q,k)=>{let it=bySl.get(k);const xy=tacXY(q[0],q[1]);if(!it){it=tacTok({x:q[0],y:q[1],pid:null},k);const free=S.players.slice().sort((a,b)=>(+a.num||99)-(+b.num||99)).find(p=>!dw.items.some(x=>x.pid===p.id));if(free){it.pid=free.id;it.n=free.num;it.label=tacSur(free.name);if(free.role)it.role=free.role}dw.items.push(it)}else{it.x=xy.x;it.y=xy.y}});
+      sel=null;ov.querySelectorAll("[data-drm]").forEach(x=>x.classList.toggle("on",x===b));items();commit()});
     /* gruppi dell'esercizio: cambiando il numero la grandezza si ricalcola sui presenti, finché non la scegli tu */
     /* gruppi: quanti sono e quanti giocatori in ciascuno (all'inizio divide i presenti in parti quasi uguali) */
     const stp=(attr,val,lab,dis)=>`<span class="rp-n"><button type="button" ${attr}=":-1" aria-label="${lab} in meno" ${dis?"disabled":""}>−</button><b>${val}</b><button type="button" ${attr}=":1" aria-label="${lab} in più">+</button></span>`;
@@ -1995,6 +2032,12 @@ function openDrill(ref){
         inp.onchange=apply;inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();inp.blur()}};inp.onfocus=()=>inp.select()});
       w.querySelectorAll("[data-sd]").forEach(b=>b.onclick=()=>{const v=L.map(x=>({...x}));v.splice(+b.dataset.sd,1);if(v.length)delete v[v.length-1].r;save(v)})};serUI();
     const adb=ov.querySelector("#dr_adddraw");if(adb)adb.onclick=()=>{delete D().nodraw;commit();const st=ov.scrollTop;draw();ov.scrollTop=st};
+    const sbC=ov.querySelector(".dr-selbar");if(sbC)sbC.onchange=ev=>{const t=ev.target,it=sel!=null&&D().draw.items[sel];if(!it)return;
+      if(t.matches("[data-drp]")){snap();const pl=S.players.find(p=>p.id===t.value);if(pl){const o=D().draw.items.find(x=>x!==it&&x.pid===pl.id);if(o){/* già in campo: si scambiano */if(it.pid){const p2=S.players.find(p=>p.id===it.pid);o.pid=p2.id;o.n=p2.num;o.label=tacSur(p2.name)}else{delete o.pid;delete o.n;delete o.label}}
+          it.pid=pl.id;it.n=pl.num;it.label=tacSur(pl.name);if(pl.role&&!it.role)it.role=pl.role}else{delete it.pid;delete it.n;delete it.label}items();commit()}
+      else if(t.matches("[data-drr]")){snap();if(t.value)it.role=t.value;else delete it.role;items();commit()}
+      else if(t.matches("[data-drnum]")){snap();const v=t.value.trim();if(v!=="")it.n=Math.max(0,Math.min(99,Math.round(+v)||0));else delete it.n;items();commit()}};
+    if(sbC)sbC.onkeydown=ev=>{if(ev.target.matches("[data-drnum]")&&ev.key==="Enter"){ev.preventDefault();ev.target.blur()}};
     const sbEl=ov.querySelector(".dr-selbar");if(sbEl)sbEl.onclick=ev=>{const b=ev.target.closest("[data-dra]");if(!b)return;const a=b.dataset.dra,its=D().draw.items;
       if(a.startsWith("cinT:")){drCin=a.slice(5);toolsUI();items();return}
       if(a.startsWith("coneT:")){drCone=a.slice(6);toolsUI();items();return}
@@ -2044,7 +2087,7 @@ function openDrill(ref){
       if(dt){const k=tool.startsWith("a:")?{t:"a",kind:tool.slice(2),...(drArc!==DR_ARC[0]?{c:drArc}:{})}:{t:tool==="line"?"l":"r"};preview={...k,x1:P.x,y1:P.y,x2:P.x,y2:P.y};drag={mode:"draw"};capture();return}
       if(tool==="move"){if(sel!=null){sel=null;items()}return}
       /* posa un elemento */
-      snap();const it=tool.startsWith("p:")?{t:"p",team:tool.slice(2),x:P.x,y:P.y,rot:90,v:Math.floor(Math.random()*DR_LOOKS.length)}:tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:90}:tool==="txt"?{t:"txt",x:P.x,y:P.y,text:""}:tool==="cin"&&drCin!==DR_CIN[0]?{t:"cin",x:P.x,y:P.y,c:drCin}:tool==="cone"&&drCone!==DR_CONE[0]?{t:"cone",x:P.x,y:P.y,c:drCone}:{t:tool,x:P.x,y:P.y};
+      snap();const it=tool.startsWith("p:")?(isT?tacPlace(tool.slice(2),P):{t:"p",team:tool.slice(2),x:P.x,y:P.y,rot:90,v:Math.floor(Math.random()*DR_LOOKS.length)}):tool==="goal"?{t:"goal",x:P.x,y:P.y,rot:90}:tool==="txt"?{t:"txt",x:P.x,y:P.y,text:""}:tool==="cin"&&drCin!==DR_CIN[0]?{t:"cin",x:P.x,y:P.y,c:drCin}:tool==="cone"&&drCone!==DR_CONE[0]?{t:"cone",x:P.x,y:P.y,c:drCone}:{t:tool,x:P.x,y:P.y};
       D().draw.items.push(it);sel=D().draw.items.length-1;items();popEl(ov.querySelector(`.dr-items [data-i="${sel}"]`));commit();if(it.t==="txt")editText(sel,true)};
     isv.onpointermove=ev=>{if(!drag)return;const P=pt(ev),its=D().draw.items;
       if(drag.mode==="maybe"){if(Math.hypot(P.x-drag.sx,P.y-drag.sy)>1.6){const k=tool.startsWith("a:")?{t:"a",kind:tool.slice(2),...(drArc!==DR_ARC[0]?{c:drArc}:{})}:{t:tool==="line"?"l":"r"};preview={...k,x1:drag.sx,y1:drag.sy,x2:P.x,y2:P.y};drag={mode:"draw"};schedule()}return}
@@ -2094,6 +2137,20 @@ const DR_STAR="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.
 const drStarsTxt=v=>true?`<span class="dr-st ${v?"":"none"}" aria-label="${v?`Difficoltà ${v} su 5`:"Difficoltà non indicata"}">${[1,2,3,4,5].map(n=>`<svg viewBox="0 0 24 24" width="12" height="12" class="${n<=v?"on":""}"><path d="${DR_STAR}"/></svg>`).join("")}</span>`:"";
 function drCardHTML(d,i,extra){return `<div class="dr-item" data-dri="${i}"><div class="dr-thumb ${d.nodraw?"nd":""}">${d.nodraw?'<svg viewBox="0 0 48 32" width="44" height="30" aria-hidden="true"><path d="M13 9h22M13 15h22M13 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>':drillSVG(d.draw,{uid:"t"+i})}</div><div class="dr-it"><b>${esc(d.title||"Esercizio senza nome")}</b>${drStarsTxt(+d.diff||0)}<small>${d.by?`<span class="dr-by">di ${esc(d.by)}</span> · `:""}${d.dur?esc(d.dur)+" min":"durata da inserire"}${d.desc?" · "+esc(String(d.desc).slice(0,60))+(String(d.desc).length>60?"…":""):""}</small>${(d.ser&&d.ser.length)||grpSizes(d.grp).length?`<span class="dr-tags">${d.ser&&d.ser.length?`<i>${esc(serTxt(d.ser))}</i>`:""}${grpSizes(d.grp).length?`<i>${esc(grpTxt(d.grp))}</i>`:""}</span>`:""}</div>${extra||""}</div>`}
 function tacCardHTML(d,i,extra){const nt=String(d.note||"").trim();return `<div class="dr-item" data-dri="${i}"><div class="dr-thumb">${drillSVG(d.draw,{uid:"tt"+i})}</div><div class="dr-it"><b>${esc(d.title||"Tattica senza nome")}</b><small>${d.by?`<span class="dr-by">di ${esc(d.by)}</span>${nt?" · ":""}`:""}${nt?esc(nt.slice(0,80))+(nt.length>80?"…":""):(d.by?"":"nessuna nota")}</small></div>${extra||""}</div>`}
+/* tattiche collegate a un tempo di una partita: le guardi, ne crei una nuova dalla formazione del tempo o la prendi dall'archivio */
+function openTacLinks(mid,per){const e=S.events.find(x=>x.id===mid);if(!e||!canEdit||FAM)return;
+  const P=()=>tacOf(mid,per).periods[per],arch=()=>S.tacArch||[],ids=()=>(P().tacs||[]).filter(id=>arch().some(x=>x.id===id));
+  const back=()=>{lockScroll(true);openTacLinks(mid,per)};
+  const open=id=>{closeSheet();setTimeout(()=>openDrill({kind:"tac",get:()=>arch().find(x=>x.id===id),remove:()=>{S.tacArch=arch().filter(x=>x.id!==id);if(!S.tacArch.length)delete S.tacArch;Object.values(S.tactics||{}).forEach(t=>(t.periods||[]).forEach(pp=>{if(pp.tacs)pp.tacs=pp.tacs.filter(x=>x!==id)}))},back:()=>{render();back()}}),180)};
+  const list=ids().map(id=>{const t=arch().find(x=>x.id===id);return `<div class="tl-row"><button type="button" class="tl-open" data-tlo="${id}"><span class="tl-th">${drillSVG(t.draw,{uid:"tl"+id})}</span><span class="tl-t"><b>${esc(t.title||"Tattica senza nome")}</b><small>${esc(String(t.note||"").trim().slice(0,70)||"Nessuna nota")}</small></span></button><button type="button" class="tl-x" data-tlx="${id}" aria-label="Scollega">×</button></div>`}).join("");
+  sheet(`<h3>Tattiche · ${per+1}° tempo</h3><p class="sheet-sub">vs ${esc(e.opponent||"")} · ${esc(dayLabel(e.date))}</p>
+    <div class="tl-list">${list||'<div class="card sk-empty">Nessuna tattica per questo tempo. Creane una dalla formazione del tempo, oppure scegline una dall\'archivio.</div>'}</div>
+    <div class="sheet-actions"><button class="btn" id="tl_arch">Scegli dall'archivio</button><div><button class="btn" id="tl_x">Chiudi</button><button class="btn primary" id="tl_new">+ Nuova tattica</button></div></div>`,bg=>{
+    bg.querySelectorAll("[data-tlo]").forEach(b=>b.onclick=()=>open(b.dataset.tlo));
+    bg.querySelectorAll("[data-tlx]").forEach(b=>b.onclick=()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent="Scollega?";b.classList.add("c");return}const pp=P();pp.tacs=(pp.tacs||[]).filter(x=>x!==b.dataset.tlx);if(!pp.tacs.length)delete pp.tacs;dirty=true;autosave();closeSheet();render();setTimeout(()=>openTacLinks(mid,per),200)});
+    bg.querySelector("#tl_x").onclick=closeSheet;
+    bg.querySelector("#tl_arch").onclick=()=>{closeSheet();setTimeout(()=>openArchive("tac",{mid,per},()=>{render()}),180)};
+    bg.querySelector("#tl_new").onclick=()=>{const t=tacNew(P());t.title=`vs ${e.opponent||""} · ${per+1}° tempo`;t.created=Date.now();if(ABD_ME&&ABD_ME.first)t.by=ABD_ME.first;S.tacArch=[...arch(),t];const pp=P();pp.tacs=[...(pp.tacs||[]),t.id];dirty=true;autosave();render();open(t.id)}})}
 /* scheda di un allenamento: elenco degli esercizi */
 function openPlan(eid){
   const E=()=>S.events.find(x=>x.id===eid);if(!E()||!canEdit||FAM)return;
@@ -2137,7 +2194,7 @@ const ARCH_CFG={
     card:(d,i,x)=>drCardHTML(d,i,x),choose:cb=>drChoose(cb),mk:nd=>drNew(nd)},
   tac:{lk:"tacArch",fk:"tacFolders",kind:"tac",title:"Archivio tattiche",all:"Tutte le tattiche",one:"tattica",many:"tattiche",nw:"Nuova tattica",diff:false,fph:"Es. Uscita dal basso, Pressing, Palle inattive",fsub:"Per fase di gioco, modulo o avversario",
     empty:cur=>cur==="*"?"L'archivio è vuoto. Crea la prima tattica: disegnala sul campo e aggiungi le note.":"Questa cartella è vuota. Crea una tattica qui, oppure spostala da un'altra cartella aprendola.",
-    card:(d,i,x)=>tacCardHTML(d,i,x),choose:cb=>cb(false),mk:()=>({id:drId(),title:"",note:"",draw:{field:"full",items:[]}})}
+    card:(d,i,x)=>tacCardHTML(d,i,x),choose:cb=>cb(false),mk:()=>tacNew()}
 };
 function openArchive(T,pickFor,after){const C=ARCH_CFG[T];
   if(!canEdit||FAM)return;const old=$("#daOpen");if(old)old.remove();
@@ -2163,7 +2220,7 @@ function openArchive(T,pickFor,after){const C=ARCH_CFG[T];
     if(cur===null){const noF=ar.filter(x=>inF(x,"-")).length;
       const tile=(id,name,n,cls="",c)=>`<button type="button" class="da-fold ${cls}" data-fo="${id}" style="--fc:${c}">${drFolderSVG(c,n)}<span class="fo-n">${n}</span><b>${esc(name)}</b><small>${n?n+" "+(n===1?C.one:C.many):"vuota"}</small></button>`;
       const stars=!C.diff?0:ar.filter(x=>+x.diff).length?(ar.reduce((a,x)=>a+(+x.diff||0),0)/ar.filter(x=>+x.diff).length):0;
-      body=`<div class="da-hero"><small>${pickFor?"Scegli un esercizio da aggiungere":"Condiviso tra tutti i mister dell'annata"}</small><h2>${C.title}</h2>
+      body=`<div class="da-hero"><small>${pickFor?(T==="tac"?"Scegli una tattica da collegare":"Scegli un esercizio da aggiungere"):"Condiviso tra tutti i mister dell'annata"}</small><h2>${C.title}</h2>
         <div class="da-stats"><div><b data-count="${ar.length}">${ar.length}</b><span>${ar.length===1?C.one:C.many}</span></div><div><b data-count="${F.length}">${F.length}</b><span>cartell${F.length===1?"a":"e"}</span></div>${stars?`<div><b>${stars.toFixed(1).replace(".",",")}</b><span>difficoltà media</span></div>`:""}</div>
         <svg class="da-hero-art" viewBox="0 0 200 120" aria-hidden="true"><rect x="10" y="10" width="180" height="100" rx="10" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><path d="M100 10v100" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><circle cx="100" cy="60" r="16" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><path class="da-art-a" d="M40 85Q70 40 120 50" fill="none" stroke="#46c8ff" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/><circle cx="40" cy="85" r="6" fill="#f0a81c"/><circle cx="120" cy="50" r="6" fill="#fff"/><circle cx="150" cy="75" r="6" fill="#e0453a"/></svg></div>
         <div class="da-folds">${tile("*",C.all,ar.length,"all","#2a4bd0")}${F.map((f,k)=>tile(f.id,f.name,ar.filter(x=>x.folder===f.id).length,"",f.c||DR_FOLD_COL[k%DR_FOLD_COL.length])).join("")}${F.length&&noF?tile("-","Senza cartella",noF,"none","#8a93ad"):""}
@@ -2174,7 +2231,7 @@ function openArchive(T,pickFor,after){const C=ARCH_CFG[T];
       body=`<div class="dr-top"><button type="button" class="da-up" id="da_up"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Cartelle</button>
           <h2 ${real?'class="da-ren" id="da_ren" role="button" tabindex="0" title="Rinomina"':""} style="--fc:${cur==="*"?"#2a4bd0":cur==="-"?"#8a93ad":((folders().find(f=>f.id===cur)||{}).c||"#f0a81c")}"><i class="da-dot"></i>${esc(fname(cur))}${real?'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>':""}</h2><span>${list.length} ${list.length===1?C.one:C.many}</span></div>
         <div class="da-sort"><span>Ordina per</span><div class="dr-seg">${sb("name","Nome")}${sb("date","Data")}${C.diff?sb("diff","Difficoltà"):""}</div></div>
-        <div class="dr-list">${list.map(x=>C.card(x,ar.indexOf(x),pickFor?'<span class="dr-pick">Aggiungi</span>':"")).join("")||`<div class="card sk-empty">${C.empty(cur)}</div>`}</div>
+        <div class="dr-list">${list.map(x=>C.card(x,ar.indexOf(x),pickFor?`<span class="dr-pick">${T==="tac"?"Collega":"Aggiungi"}</span>`:"")).join("")||`<div class="card sk-empty">${C.empty(cur)}</div>`}</div>
         ${pickFor?"":`<div class="dr-add"><button class="btn primary" id="da_new">+ ${C.nw}</button></div>`}`}
     /* FLIP: quando cambia l'ordinamento le schede scivolano al loro nuovo posto */
     const before={};if(mode==="sort")ov.querySelectorAll(".dr-item[data-dri]").forEach(el=>before[el.dataset.dri]=el.getBoundingClientRect().top);
@@ -2191,6 +2248,7 @@ function openArchive(T,pickFor,after){const C=ARCH_CFG[T];
     ov.querySelectorAll("[data-so]").forEach(b=>b.onclick=()=>{const k=b.dataset.so;if(drSort.k===k)drSort.dir*=-1;else drSort={k,dir:k==="name"?1:-1};try{localStorage.setItem("ab_drsort",JSON.stringify(drSort))}catch(_){}view("sort")});
     const edit=idd=>openDrill({kind:C.kind,get:()=>(S[C.lk]||[]).find(x=>x.id===idd),remove:()=>{S[C.lk]=(S[C.lk]||[]).filter(x=>x.id!==idd);if(!S[C.lk].length)delete S[C.lk]},back:()=>{if(ov.isConnected){lockScroll(true);view("none")}}});
     ov.querySelectorAll("[data-dri]").forEach(c=>c.onclick=()=>{const src=(S[C.lk]||[])[+c.dataset.dri];if(!src)return;
+      if(pickFor&&T==="tac"){const P=tacOf(pickFor.mid,pickFor.per).periods[pickFor.per];P.tacs=P.tacs||[];if(!P.tacs.includes(src.id))P.tacs.push(src.id);dirty=true;autosave();toast("Tattica collegata al "+(pickFor.per+1)+"° tempo");close();return}
       if(pickFor){const e=S.events.find(x=>x.id===pickFor);if(!e)return;const cp=JSON.parse(JSON.stringify(src));delete cp.folder;delete cp.created;cp.src=src.id;cp.id=drId();e.plan=e.plan||[];e.plan.push(cp);dirty=true;autosave();toast("Esercizio aggiunto all'allenamento");close()}
       else edit(src.id)});
     const nb=ov.querySelector("#da_new");if(nb)nb.onclick=()=>C.choose(nd=>{S[C.lk]=S[C.lk]||[];const d=C.mk(nd);d.created=Date.now();if(ABD_ME&&ABD_ME.first)d.by=ABD_ME.first;if(cur&&cur!=="*"&&cur!=="-")d.folder=cur;S[C.lk].push(d);dirty=true;autosave();view("none");edit(d.id)})};
@@ -2306,6 +2364,7 @@ function openDrillPdf(o,btn){
         const a=document.createElement("a"),u=URL.createObjectURL(pdf);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}})})
   .catch(err=>{console.error(err);if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.l}toast("Non sono riuscito a creare il PDF")})}
 document.addEventListener("click",ev=>{if(ev.target.closest&&ev.target.closest("#drArch"))openDrills(null,()=>{if(typeof render==="function")render()})});
+document.addEventListener("click",ev=>{if(ev.target.closest&&ev.target.closest("#tView"))openTacLinks(tMatch,tPer)});
 document.addEventListener("click",ev=>{if(ev.target.closest&&ev.target.closest("#tacArch"))openTactics(()=>{if(typeof render==="function")render()})});
 /* tastiera: un tocco fuori dai campi la chiude, senza chiudere la finestra aperta */
 (()=>{let blurAt=0;
@@ -2926,10 +2985,12 @@ function vTattica(){
       <span class="tok-n">${p?jersey(i===0?{...p,role:"Portiere"}:{...p,role:p.role==="Portiere"?"Difensore":p.role}):"+"}</span>
       <span class="tok-l">${p?esc(surname):"Libero"}</span></button>`};
   return `<section class="tsec"><h2>Partita</h2>${chips}${hero}</section>
+  ${canEdit&&!FAM?`<section><button type="button" class="dr-archbtn" id="tacArch"><span class="dab-ic">${drFolderSVG("#2fbf71",(S.tacArch||[]).length)}</span><span><em>Le idee della squadra</em><b>Archivio tattiche</b><small>${(S.tacArch||[]).length?`${S.tacArch.length} ${S.tacArch.length>1?"tattiche":"tattica"} · condiviso tra i mister`:"Disegna e salva le tattiche, con le note"}</small></span><i>›</i></button></section>`:""}
   <section><h2>Modulo · ${tPer+1}° tempo</h2>
     <div class="mods">${Object.keys(MODULI).map(m=>`<button class="mod ${T.module===m?"on":""}" data-mod="${m}" ${can?"":"disabled"}>${miniForm(m)}<span>${m}</span></button>`).join("")}</div></section>
   <section><h2>Tempo</h2>
-    <div class="tper" style="--i:${tPer}"><span class="tper-ind" aria-hidden="true"></span>${[0,1,2,3].map(i=>`<button class="${i===tPer?"on":""}" data-per="${i}"><b>${i+1}°</b><small>${TM.periods[i]?esc(TM.periods[i].module):"—"}</small></button>`).join("")}</div></section>
+    <div class="tper" style="--i:${tPer}"><span class="tper-ind" aria-hidden="true"></span>${[0,1,2,3].map(i=>`<button class="${i===tPer?"on":""}" data-per="${i}"><b>${i+1}°</b><small>${TM.periods[i]?esc(TM.periods[i].module):"—"}</small></button>`).join("")}</div>
+    ${can?(()=>{const n=(T.tacs||[]).filter(id=>(S.tacArch||[]).some(x=>x.id===id)).length;return `<button type="button" class="btn tview" id="tView"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9l3 3-3 3"/></svg><span>Vedi tattica · ${tPer+1}° tempo</span>${n?`<b class="tview-n">${n}</b>`:""}</button>`})():""}</section>
   <section class="tsec-pitch"><h2 class="h-form">${T.sug?"Formazione":`Formazione · ${tPer+1}° tempo`}${T.sug?`<span class="sugg">Consigliata</span>`:""}${can?`<span class="hist"><button id="tUndo" aria-label="Annulla" ${H.p.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="tRedo" aria-label="Ripeti" ${H.f.length?"":"disabled"}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>`:""}</h2>
     <div class="pitch ${ed?"editing":""} ${HZ()?"hz":""}" id="pitch">
       <div class="p-crest" style="background-image:url('${L[S.team]||LOGO}')" aria-hidden="true"></div>
@@ -2954,7 +3015,7 @@ function vTattica(){
     <div class="bench">${bench.map(p=>`<button class="bch ${ed&&tSel!==null?"pick":""}" data-bench="${p.id}" style="--rc:${RCOL[p.role]}" ${ed?"":"disabled"}><span class="tok-n">${jersey(p)}</span><span class="bfit" aria-hidden="true"></span><span class="bch-t"><b>${nameHTML(p.name)}</b><small>${esc(POSS[(p.pos1||[])[0]]||p.role)}</small></span></button>`).join("")||'<div class="card empty" style="width:100%">Tutti in campo.</div>'}</div></section>
   <section><h2>Note per la partita</h2>
     <div class="chalk"><div class="chalk-h"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Lavagna del mister</div>
-    <textarea id="t_note" class="tnote" rows="4" placeholder="Es. pressare alto, uscire palla a terra dal portiere…" ${can?"":"readonly"}>${esc(TM.note||"")}</textarea></div></section>${canEdit&&!FAM?`<section><button type="button" class="dr-archbtn" id="tacArch"><span class="dab-ic">${drFolderSVG("#2fbf71",(S.tacArch||[]).length)}</span><span><em>Le idee della squadra</em><b>Archivio tattiche</b><small>${(S.tacArch||[]).length?`${S.tacArch.length} ${S.tacArch.length>1?"tattiche":"tattica"} · condiviso tra i mister`:"Disegna e salva le tattiche, con le note"}</small></span><i>›</i></button></section>`:""}`;
+    <textarea id="t_note" class="tnote" rows="4" placeholder="Es. pressare alto, uscire palla a terra dal portiere…" ${can?"":"readonly"}>${esc(TM.note||"")}</textarea></div></section>`;
 }
 function e2sum(e){const d=pd(e.date);return `${e.note?e.note+" · ":""}${dayLabel(e.date)}, ore ${e.time} · ${e.home?"in casa":"in trasferta"}`}
 function setSel(i){tSel=i;

@@ -2532,3 +2532,18 @@ body{min-height:100vh;min-height:100dvh}
 .kg-in{animation:kgIn .35s ease both}@keyframes kgIn{from{opacity:.3}to{opacity:1}}
 #tmTrain[hidden],#tmMatch[hidden]{display:none}
 .m-map{text-decoration:none;justify-content:flex-start}.m-map span{flex:1;min-width:0;text-align:left;line-height:1.3}.m-map .m-map-go{opacity:.6;flex:none}
+.tview{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:13px 16px;border-radius:16px;font:700 15px var(--f-ui);color:var(--pitch);background:var(--surface);border:1px solid var(--card-border)}
+:root[data-theme="dark"] .tview{color:var(--bib)}
+.tview-n{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--pitch);color:#fff;font:800 12px/22px var(--f-ui)}
+:root[data-theme="dark"] .tview-n{background:var(--bib);color:#0b1430}
+.tl-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px;max-height:52vh;overflow:auto}
+.tl-row{display:flex;align-items:center;gap:8px}
+.tl-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:left;color:var(--ink);cursor:pointer}
+.tl-th{width:96px;flex:none;border-radius:10px;overflow:hidden;line-height:0}.tl-th svg{width:100%;height:auto}
+.tl-t{display:flex;flex-direction:column;gap:2px;min-width:0}.tl-t b{font:800 15px var(--f-ui)}.tl-t small{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-x{flex:none;min-width:36px;height:36px;border-radius:999px;border:0;background:var(--chip);color:var(--muted);font:700 16px var(--f-ui);cursor:pointer}.tl-x.c{background:#e0453a;color:#fff;font-size:12px;padding:0 10px}
+.sheet-sub{margin:-4px 0 4px;color:var(--muted);font-size:14px}
+.dr-tren{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.dr-mods{flex-wrap:wrap;align-items:center}.dr-mods .dr-tl{margin-right:4px}
+.dr-pick{display:inline-flex;align-items:center;gap:8px;padding:4px 6px 4px 12px}.dr-pick span{font:700 12px var(--f-ui);color:var(--muted)}
+.dr-pick select,.dr-pick input{border:0;border-radius:10px;background:var(--chip);color:var(--ink);font:700 14px var(--f-ui);padding:7px 8px;max-width:190px}.dr-pick input{width:64px}
