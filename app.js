@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1798070238";
+const APP_V="1798075449";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -141,6 +141,22 @@ async function pushSub(ask){
 async function pushForget(){try{if(!pushOK()||!SB||!MYID)return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
   if(sub)await SB.from("ab_push").delete().eq("endpoint",sub.endpoint).eq("user_id",MYID)}catch(_){}}
 /* strumenti di prova: solo sull'account di Mattia */
+/* backup completo, solo per l'account di Mattia: tutti i dati e i file delle cartelle private in uno zip */
+let BK_RUN=false;
+function loadJSZip(){return window.JSZip?Promise.resolve(window.JSZip):new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";sc.onload=()=>window.JSZip?ok(window.JSZip):ko(new Error("zip"));sc.onerror=()=>ko(new Error("zip"));document.head.appendChild(sc)})}
+async function doBackup(btn){if(BK_RUN||!isOwnerAcc()||!SB)return;BK_RUN=true;const lab=btn&&btn.querySelector("span:last-child"),old=lab?lab.textContent:"",say=t=>{if(lab)lab.textContent=t};
+  try{say("Preparo il backup…");const JSZip=await loadJSZip(),zip=new JSZip(),d=new Date(),stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    for(const t of ["app_state","app_public"]){const {data,error}=await SB.from(t).select("*");if(!error)zip.file(`dati/${t}.json`,JSON.stringify(data,null,1))}
+    let n=0;const list=async(b,pre)=>{let out=[],off=0;for(;;){const {data,error}=await SB.storage.from(b).list(pre,{limit:1000,offset:off});if(error||!data)return out;for(const it of data){const p=(pre?pre+"/":"")+it.name;if(it.id==null)out=out.concat(await list(b,p));else out.push(p)}if(data.length<1000)return out;off+=1000}};
+    for(const b of ["foto","convocazioni","schede"]){const fs=await list(b,"");for(const p of fs){const {data}=await SB.storage.from(b).download(p);if(data){zip.file(`file/${b}/${p}`,data);n++;say(`Scarico i file… ${n}`)}}}
+    zip.file("LEGGIMI.txt","Backup di Alta Brianza Calcio del "+stamp+".\ndati/: tutti i dati dell'app (app_state) e la copia per le famiglie (app_public).\nfile/: foto, convocazioni e PDF delle schede.\n");
+    say("Comprimo…");const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}}),name=`backup-alta-brianza-${stamp}.zip`;
+    const f=new File([blob],name,{type:"application/zip"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({files:[f],title:name})}catch(_){}}
+    else{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+    toast(`Backup pronto: ${n} file e tutti i dati`)}
+  catch(e){toast("Backup non riuscito: controlla la connessione e riprova")}
+  finally{BK_RUN=false;say(old)}}
 function isOwnerAcc(){if(FAM)return false;const a=accList().find(x=>x.id===MYID);return !!a&&a.email==="mattia.carbone@altabrianza.app"}
 function pushState(){if(!pushOK())return "no";return Notification.permission}
 /* manda la notifica tramite la funzione "notify" su Supabase; restituisce quanti dispositivi l'hanno ricevuta */
@@ -3735,6 +3751,7 @@ function drawerHTML(){const me=ABD_ME,th=curTheme();
       <small class="dr-note">${(()=>{const n=+APP_V;if(!(n>1e9))return "Si aggiorna da sola";const d=new Date(n*1000);return `Aggiornata il ${d.getDate()} ${MESI[d.getMonth()].toLowerCase()} ${d.getFullYear()} · si aggiorna da sola`})()}</small>
     </div></div>
     <button type="button" class="dr-btn" id="drPriv"><span class="dr-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>Informativa sulla privacy<span class="dr-chev r" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
+    ${isOwnerAcc()?`<button type="button" class="dr-btn" id="drBackup"><span class="dr-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><span>Scarica backup</span></button>`:""}
     ${me?`<div class="dr-prof">
       <div class="dr-pan up" id="drProfP"><div class="dr-in">
         ${accHTML()}
@@ -3769,6 +3786,7 @@ function openDrawer(){if($("#drawer"))return;
   bindFollowRows(d,closeDrawer);
   const aa=q("#accAdd");if(aa)aa.onclick=()=>{closeDrawer();setTimeout(accAdd,200)};
   q("#drPriv").onclick=()=>{closeDrawer();setTimeout(openPrivacy,180)};
+  const dbk=q("#drBackup");if(dbk)dbk.onclick=()=>doBackup(dbk);
   const me=q("#drMe");if(me)me.onclick=()=>tg(me,q("#drProfP"));
   const ed=q("#drEdit");if(ed)ed.onclick=()=>{closeDrawer();setTimeout(editProfile,180)};
   const ou=q("#drOut");if(ou)ou.onclick=()=>{if(!ou.dataset.c){ou.dataset.c=1;ou.lastChild.textContent=FAM&&CUR_F?"Tocca di nuovo per confermare":"Tocca di nuovo per uscire";setTimeout(()=>{if(ou.isConnected){delete ou.dataset.c;ou.lastChild.textContent=outLabel()}},4000);return}closeDrawer();doLogout()};

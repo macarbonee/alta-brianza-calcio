@@ -1,0 +1,16 @@
+# Tiene sveglio il database: Supabase gratuito va in pausa dopo 7 giorni senza uso.
+name: Keep-alive database
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Una richiesta al database
+        run: python3 .github/scripts/keepalive.py
