@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1798139999";
+const APP_V="1798140528";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1394,7 +1394,7 @@ function matchSheetHTML(e){
     ${e.place?`<a class="btn m-info m-map" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(e.place)}" target="_blank" rel="noopener" aria-label="Apri ${esc(e.place)} in Google Maps"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>${esc(e.place)}</span><svg class="m-map-go" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>`:""}
     ${scoreEditor}
     <div class="card pers"><div class="pers-h"><span>Tempi</span><small>${esc(Hn)} – ${esc(An)}</small></div>${P.map(per).join("")}</div>
-    ${can?convEditHTML(e):convView(e)}
+    ${can?convEditHTML(e):cvPubHTML(e)+convView(e)}
     ${canEdit&&!FAM?`<button class="btn m-info" id="m_conv"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5h6v3H9z"/></svg><span>Convocazioni e PDF</span></button>`:""}
     ${veoCard(e)}
     ${can?`<button class="btn m-info" id="m_info"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Modifica data, orario e luogo</span></button>`:""}
@@ -1449,6 +1449,7 @@ function drawMatch(){
     mo.observe(document.body,{childList:true});mo.observe(bg,{attributes:true,attributeFilter:["id"]})};
   /* elimina: primo tocco chiede conferma, secondo elimina; dopo 4 secondi la richiesta si annulla */
   const mc=q("#m_conv");if(mc)mc.onclick=()=>openConv(e.id,mc);
+  bindCvPub(ov,()=>{if(mOpen===e.id){ov.dataset.drawn="";drawMatch()}});
   const md=q("#m_del");if(md)md.onclick=()=>{
     if(!md.dataset.c){md.dataset.c=1;md.classList.add("arm");md.querySelector("span").textContent="Tocca di nuovo per eliminare";clearTimeout(md._t);
       md._t=setTimeout(()=>{if(!md.isConnected)return;delete md.dataset.c;md.classList.remove("arm");md.querySelector("span").textContent="Elimina partita"},4000);return}
