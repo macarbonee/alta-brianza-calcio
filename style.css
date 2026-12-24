@@ -2559,3 +2559,8 @@ body{min-height:100vh;min-height:100dvh}
 
 /* niente effetto elastico quando la pagina è già in cima o in fondo: la striscia blu resta ferma */
 html,body{overscroll-behavior-y:none}
+/* famiglie: elenco dei convocati staccato dalla miniatura del PDF */
+.cv-pub.inl+.cv-card{margin-top:20px}
+/* il PDF si guarda e basta: niente menu "salva/condividi" tenendo premuto */
+.cv-thumb img{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
+html.fam .pz img,html.fam .cv-pub{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}

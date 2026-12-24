@@ -3,7 +3,7 @@
 const ROLES=["Portiere","Difensore","Centrocampista","Attaccante"];
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
-const APP_V="1798139316";
+const APP_V="1798139999";
 const TRAIN="img/train.webp", MATCHBG="img/match.webp", LOGO="img/logo.webp";
 /* dati: arrivano dal database condiviso; sul telefono resta una copia per aprire subito l'app (anche offline) */
 const LOGOS=window.AB_LOGOS||{};
@@ -1306,6 +1306,7 @@ function bindCvPub(root,onChange){(root||document).querySelectorAll("[data-cvimg
           ok.disabled=true;const r=await cvUnpublish(e);closeSheet();toast(r?"Convocazioni pubblicate eliminate":"Non riesco a eliminarle ora: riprova");if(onChange)onChange()}})},550)});
     ["pointerup","pointerleave","pointercancel"].forEach(t=>b.addEventListener(t,cancel));
     b.addEventListener("pointermove",ev=>{if(lp&&(Math.abs(ev.movementX)>6||Math.abs(ev.movementY)>6))cancel()})}
+  if(FAM)b.addEventListener("contextmenu",ev=>ev.preventDefault());
   const th=b.querySelector(".cv-thumb");
   cvImgURL(e).then(u=>{if(th&&u)th.innerHTML=`<img src="${u}" alt="">`}).catch(()=>{if(th)th.innerHTML='<span class="cv-err">!</span>'});
   b.onclick=()=>{if(long){long=false;return}cvImgURL(e).then(u=>u&&openZoom(u,"Convocazioni vs "+e.opponent)).catch(()=>toast("Non riesco ad aprire le convocazioni: controlla la connessione"))}})}
@@ -1314,6 +1315,7 @@ function openZoom(src,label,share){
   const ov=document.createElement("div");ov.className="pz";ov.setAttribute("role","dialog");ov.setAttribute("aria-label",label||"Immagine");
   ov.innerHTML=`<button type="button" class="pz-x" aria-label="Chiudi">×</button>${share?`<button type="button" class="btn primary pz-share">${esc(share.label||"Condividi")}</button>`:""}<div class="pz-stage"><img src="${src}" alt="${esc(label||"")}" draggable="false"></div><small class="pz-hint">Pizzica dove vuoi per ingrandire · doppio tocco per tornare intero</small>`;
   document.body.appendChild(ov);const img=ov.querySelector("img"),st=ov.querySelector(".pz-stage");
+  img.addEventListener("contextmenu",ev=>ev.preventDefault());
   const fit=()=>{if(!img.naturalWidth)return;const cs=getComputedStyle(st),aw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
     const k=Math.min(aw/img.naturalWidth,ah/img.naturalHeight);img.style.width=Math.floor(img.naturalWidth*k)+"px";img.style.height=Math.floor(img.naturalHeight*k)+"px";s=1;x=0;y=0;apply(false)};
   if(img.complete)requestAnimationFrame(fit);else img.onload=fit;addEventListener("resize",fit);
